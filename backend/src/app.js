@@ -52,6 +52,8 @@ app.get('/api/health', (req, res) => {
         status: 'OK',
         service: 'MAK DC Investment API',
         version: '1.0.0',
+        commit: process.env.RENDER_GIT_COMMIT || 'local',
+        transportRoutes: true,
         timestamp: new Date().toISOString()
     });
 });
@@ -104,6 +106,18 @@ app.use('/api/testimonials', testimonialRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/content', contentRoutes);
+// ===== USAFIRI: zimesajiliwa moja kwa moja =====
+const orderController = require('./controllers/order.controller');
+const { authenticate, requireRole } = require('./middleware/auth');
+app.post('/api/orders/:orderId/transport/negotiate', orderController.customerNegotiateTransport);
+app.post('/api/orders/:orderId/transport/accept', orderController.customerAcceptTransport);
+app.get('/api/orders/:orderId/transport/negotiations', authenticate,
+    requireRole('Sales', 'SuperAdmin', 'Finance', 'Manager', 'CEO'),
+    orderController.getTransportNegotiations);
+app.put('/api/orders/:orderId/transport/respond', authenticate,
+    requireRole('Sales', 'SuperAdmin'),
+    orderController.salesRespondTransport);
+
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/audit', auditRoutes);

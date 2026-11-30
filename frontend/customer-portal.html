@@ -3,19 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Portal - MAK DC Investment Company</title>
+    <title>Customer Portal — MAK DC Investment</title>
+    <meta name="description" content="Place orders, review products and delivery details, and track your MAK DC Investment order.">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,600&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="makdc-logo.jpg">
     <link rel="apple-touch-icon" href="makdc-logo.jpg">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://makdcinvestments.co.tz/">
-    <meta property="og:title" content="MAK DC Investment Company - Quality Service is Our Priority(Huduma bora ni Kipaombele chetu)">
-    <meta property="og:description" content="A trusted partner in quality concrete blocks, building materials, and services that support Tanzania's sustainable growth.">
-    <meta property="og:image" content="https://makdcinvestments.co.tz/assets/og-image.jpg">
+    <meta property="og:title" content="Customer Portal — MAK DC Investment">
+    <meta property="og:description" content="Place and track your MAK DC Investment orders, products and delivery details.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="MAK DC Investment Company">
     <meta name="twitter:description" content="A trusted partner in quality concrete blocks, building materials, and services that support Tanzania's sustainable growth.">
-    <meta name="twitter:image" content="https://makdcinvestments.co.tz/assets/og-image.jpg">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -520,13 +519,216 @@
             .cp-confirm-box { max-width: 95vw; }
             .cp-toast { min-width: 280px; width: calc(100vw - 40px); }
         }
+        /* ===== PREVIEW CARDS ===== */
+        .preview-card {
+            background: var(--cream);
+            border: 1px solid var(--gray-200);
+            border-radius: 14px;
+            padding: 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(2, 136, 209, 0.04);
+            transition: all 0.3s;
+        }
+        .preview-card:hover {
+            box-shadow: 0 8px 28px rgba(2, 136, 209, 0.08);
+            border-color: var(--gray-300);
+        }
+        .preview-card-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 22px;
+            padding-bottom: 18px;
+            border-bottom: 2px solid var(--gray-200);
+        }
+        .preview-card-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .preview-card-title {
+            font-family: 'Fraunces', serif;
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 3px;
+        }
+        .preview-card-sub {
+            font-size: 12.5px;
+            color: var(--gray-500);
+            font-weight: 500;
+        }
+    
+/* MAK DC — companion design for Review Order */
+:root {
+ --paper:#f0f7fc; --cream:#ffffff; --ink:#0a0e14; --ink-2:#1c2740;
+ --blue-deep:#0288D1; --blue-deep-2:#01579B; --blue-dark:#013a6b;
+ --gold:#d4af37; --gold-light:#f3d15e; --gold-soft:rgba(212,175,55,.12);
+ --surface-blue:#e3f2fc; --on-brand:#ffffff; --on-brand-muted:rgba(255,255,255,.75);
+ --border-soft:#e2e8f0; --border-dashed:#cbd5e1; --focus-ring:rgba(2,136,209,.15);
+ --shadow-card:0 1px 0 rgba(2,40,70,.04),0 10px 30px -14px rgba(2,40,70,.18);
+ --shadow-action:0 10px 24px -10px rgba(212,175,55,.55);
+ --pattern-dot:rgba(2,40,70,.05); --transition:.25s cubic-bezier(.4,0,.2,1);
+}
+html { scroll-behavior:smooth; scroll-padding-top:110px; }
+html,body { cursor:auto; }
+body { line-height:1.5; -webkit-font-smoothing:antialiased; background-color:var(--paper);
+ background-image:radial-gradient(var(--pattern-dot) 1px,transparent 1px); background-size:22px 22px; }
+a,button,[onclick],.option-card,.radio-option { cursor:pointer; }
+input,textarea { cursor:text; } select { cursor:pointer; }
+.cursor-dot,.cursor-ring { display:none; }
+.page-content { min-height:calc(100vh - 145px); }
+.nav-wrapper { position:sticky; top:0; left:auto; transform:none; width:100%; max-width:none; }
+.nav-pill { background:var(--blue-deep-2); border:0; border-bottom:3px solid var(--gold);
+ border-radius:0; padding:14px max(20px,calc((100% - 1100px)/2)); box-shadow:none; gap:16px; }
+.nav-logo { width:42px; height:42px; border-radius:10px; padding:0; flex-shrink:0; }
+.nav-brand { min-width:0; }
+.nav-brand-name { font-size:15px; color:var(--on-brand); line-height:1.35; }
+.nav-brand-name span { color:var(--on-brand); }
+.nav-brand-motto { font-size:10px; font-style:normal; color:var(--gold-light); margin-top:2px; }
+.nav-link-btn { color:var(--on-brand); background:transparent; border:1px solid var(--on-brand-muted);
+ border-radius:999px; padding:9px 16px; font-size:13px; font-weight:600; white-space:nowrap; }
+.nav-link-btn:hover { background:var(--gold); color:var(--ink); border-color:var(--gold); transform:none; box-shadow:none; }
+.portal-hero { width:100%; max-width:1140px; margin:0 auto; padding:44px 20px 28px;
+ background:none; color:var(--ink); text-align:left; overflow:visible; }
+.portal-hero::before { display:none; }
+.portal-hero .welcome-label { justify-content:flex-start; color:var(--blue-deep); font-size:11px; margin-bottom:12px; font-weight:700; }
+.portal-hero .welcome-label::before { content:''; width:22px; height:2px; background:var(--gold); }
+.portal-hero .welcome-label::after { display:none; }
+.portal-hero h2 { font-size:48px; font-weight:600; line-height:1.12; margin-bottom:12px; max-width:800px; }
+.portal-hero h2 span { color:var(--blue-deep); }
+.portal-hero h3 { color:var(--gray-600); font-size:15px; margin-bottom:6px; }
+.portal-hero p { color:var(--gray-500); font-size:14px; max-width:none; margin:0; }
+.main-options { max-width:1140px; width:100%; margin:0 auto 32px; padding:0 20px; grid-template-columns:1fr 1fr; gap:24px; }
+.option-card { border:1px solid var(--border-soft); border-radius:8px; padding:24px;
+ box-shadow:var(--shadow-card); text-align:left; display:grid; grid-template-columns:44px 1fr; column-gap:16px; align-items:start; }
+.option-card::before { display:none; }
+.option-card:hover { transform:translateY(-2px); border-color:var(--blue-deep); box-shadow:var(--shadow-card); }
+.option-card .option-icon { grid-row:1 / 4; width:44px; height:44px; margin:0; border:0;
+ border-radius:8px; background:var(--surface-blue); font-size:22px; }
+.option-card:nth-child(2) .option-icon { background:var(--gold-soft); }
+.option-card h3 { font-size:23px; font-weight:600; margin-bottom:6px; }
+.option-card p { font-size:13px; margin-bottom:16px; max-width:350px; }
+.option-card .option-btn { justify-self:start; font-size:13px; font-weight:700; padding:10px 20px; border-radius:999px; text-transform:none; }
+.option-card:nth-child(2) .option-btn { background:transparent; color:var(--blue-deep-2); border:1px solid var(--border-dashed); }
+.option-card:nth-child(2) .option-btn:hover { background:var(--surface-blue); border-color:var(--blue-deep); }
+.track-section,.place-order-section { max-width:1140px; width:100%; padding:0 20px; margin-bottom:56px; scroll-margin-top:105px; }
+.place-order-section.show { grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); gap:24px; }
+.sec-header { text-align:left; margin:8px 0 0; }
+.sec-title { font-size:32px; font-weight:600; margin-bottom:8px; }
+.sec-sub { font-size:14px; }
+.sec-divider { justify-content:flex-start; margin-top:18px; }
+.sec-divider-line { background:var(--border-dashed); }
+.how-it-works { padding:20px 12px 0 0; }
+.how-it-works h3 { font-size:23px; font-weight:600; }
+.how-it-works > p { font-size:13px; margin-bottom:16px; }
+.how-step { gap:14px; padding:18px 0; border-bottom:1px dashed var(--border-dashed); }
+.how-step-num { width:30px; height:30px; font-size:12px; background:var(--surface-blue); border:0; }
+.how-step-info h4 { font-size:14px; font-weight:600; }
+.how-step-info p { font-size:12.5px; }
+.order-form-wrapper { border-radius:8px; padding:26px; box-shadow:var(--shadow-card); min-width:0; }
+.order-form-wrapper > h3 { font-size:23px; font-weight:600; padding-bottom:18px; border-bottom:1px dashed var(--border-dashed); }
+.customer-info,.delivery-grid { gap:18px; margin-bottom:26px; }
+.form-label { font-size:11px; font-weight:700; color:var(--gray-600); }
+.form-input,.form-select,.form-textarea { background:var(--cream); padding:12px 14px; font-size:14px; border-radius:8px; }
+.form-input:focus,.form-select:focus,.form-textarea:focus { box-shadow:0 0 0 3px var(--focus-ring); }
+.items-header h3 { margin:0; font-family:inherit; font-size:14px; font-weight:700; }
+.items-header { gap:12px; }
+.add-item-btn { border-radius:999px; padding:9px 14px; font-size:12px; white-space:nowrap; }
+.items-table { box-shadow:none; table-layout:fixed; }
+.items-table th { font-size:10px; padding:12px 8px; background:var(--surface-blue); }
+.items-table td { padding:12px 8px; border-bottom:1px dashed var(--border-dashed); }
+.items-table select,.items-table input { background:var(--cream); padding:10px 8px; }
+.item-subtotal { font-size:12px; white-space:normal; overflow-wrap:anywhere; }
+.order-summary { background:var(--cream); padding:0; border-radius:0; margin-bottom:28px; }
+.order-summary .summary-row { padding:10px 0; font-size:13px; border-bottom:1px dashed var(--border-dashed); }
+.order-summary .summary-row.total { border:0; margin-top:16px; padding:24px; border-radius:8px 8px 0 0;
+ background:var(--blue-deep-2); color:var(--on-brand); position:relative; gap:12px; align-items:flex-start; }
+.order-summary .summary-row.total::after { content:''; position:absolute; bottom:-8px; left:0; right:0; height:12px;
+ background:radial-gradient(circle at 8px 12px,var(--cream) 7px,transparent 7.5px) repeat-x; background-size:16px 12px; }
+.order-summary .summary-row.total .label { color:var(--gold-light); font-size:11px; margin-top:8px; }
+.order-summary .summary-row.total .value { color:var(--on-brand); font-family:'Fraunces',serif; font-size:28px; font-weight:600; text-align:right; overflow-wrap:anywhere; }
+.radio-group { gap:12px; }
+.radio-option { min-width:0; padding:14px; gap:10px; background:var(--cream); }
+.radio-option .radio-info { min-width:0; }
+.radio-option .radio-info strong { font-size:13px; font-weight:600; }
+.radio-option .radio-info small { font-size:12px; }
+.radio-option input { flex-shrink:0; }
+.radio-option.selected { background:var(--surface-blue); box-shadow:none; }
+.submit-order-btn { padding:16px 20px; border-radius:999px; font-size:14px; text-transform:none;
+ box-shadow:var(--shadow-action); font-weight:700; }
+.track-section .sec-header { margin-bottom:24px; }
+#trackSection > form { max-width:none!important; background:var(--cream); padding:26px; border:1px solid var(--border-soft); border-radius:8px; box-shadow:var(--shadow-card); }
+.track-result { max-width:none; }
+.preview-card,.result-body,.payment-instructions,.delivery-confirm-box,.receipt-box,.tracking-display { border-radius:8px; box-shadow:none; }
+.preview-card { padding:24px; }
+.preview-card-header { border-bottom:1px dashed var(--border-dashed); }
+.preview-card-title,.result-header h3 { font-weight:600; }
+.info-item { background:transparent; padding:14px 0; border-bottom:1px dashed var(--border-dashed); border-radius:0; }
+.result-header { border-radius:8px 8px 0 0; }
+.preview-box,.success-box,.cp-confirm-box,.delivery-success-box { border-radius:8px; max-height:calc(100dvh - 32px); overflow-y:auto; }
+.preview-box { overflow:hidden; }
+.site-footer { background:var(--blue-dark); padding:26px 20px; border-top:0; margin-top:auto; }
+.site-footer .footer-brand { font-size:18px; font-weight:600; margin-bottom:4px; }
+.site-footer p { font-size:13px; margin-bottom:4px; }
+.site-footer small { font-size:11px; }
+.cp-toast { position:relative; }
+button,a,input,select,textarea { transition:var(--transition); }
+button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid var(--gold); outline-offset:4px; }
+*,*::before,*::after { letter-spacing:0!important; }
+@media (max-width:900px) {
+ .place-order-section.show { grid-template-columns:minmax(0,1fr); }
+ .how-it-works { padding:0; } .how-it-works > p { max-width:650px; }
+ .portal-hero h2 { font-size:40px; }
+}
+@media (max-width:600px) {
+ .nav-pill { padding:12px 14px; gap:10px; } .nav-brand { gap:8px; }
+ .nav-brand-name { font-size:11px; } .nav-brand-motto { display:none; }
+ .nav-logo { width:34px; height:34px; } .nav-link-btn { font-size:11px; padding:8px 10px; }
+ .portal-hero { padding:28px 14px 24px; } .portal-hero h2 { font-size:32px; }
+ .main-options { grid-template-columns:1fr; padding:0 14px; gap:14px; margin-bottom:26px; }
+ .option-card { padding:20px; gap:12px; } .option-card h3 { font-size:21px; }
+ .track-section,.place-order-section { padding:0 14px; margin-bottom:36px; }
+ .sec-title { font-size:27px; } .order-form-wrapper { padding:20px 16px; }
+ .customer-info,.delivery-grid { grid-template-columns:minmax(0,1fr); }
+ .radio-group { flex-direction:column; } .radio-option { flex:auto; width:100%; }
+ .items-table,.items-table tbody { display:block; } .items-table thead { display:none; }
+ .items-table tr { display:grid; grid-template-columns:minmax(0,1fr) 42px; padding:12px 0; border-bottom:1px dashed var(--border-dashed); gap:8px; }
+ .items-table td { border:0; padding:0; min-width:0; }
+ .items-table td:first-child { grid-column:1 / -1; }
+ .items-table td:nth-child(2) { grid-column:1; grid-row:2; }
+ .items-table td:nth-child(2)::before { content:'Quantity'; display:block; font-size:11px; color:var(--gray-500); margin-bottom:4px; }
+ .items-table td:nth-child(2) input { width:100px; }
+ .items-table td:nth-child(3) { grid-column:1; grid-row:3; }
+ .items-table td:nth-child(4) { grid-column:2; grid-row:2; align-self:end; }
+ .item-subtotal { font-size:14px; } .remove-btn { width:40px; height:40px; }
+ .order-summary .summary-row.total { padding:20px 16px; flex-direction:column; gap:4px; }
+ .order-summary .summary-row.total .value { font-size:30px; text-align:left; }
+ #trackSection > form { padding:20px 16px; }
+ #trackSection > form > div:first-child { grid-template-columns:minmax(0,1fr)!important; }
+ #trackSection > form button { border-radius:999px!important; }
+ .info-grid,.preview-info-grid { grid-template-columns:minmax(0,1fr); }
+ .preview-actions,.success-actions,.delivery-success-actions { flex-direction:column; }
+ .cp-toast-container { top:12px; right:12px; } .cp-toast { min-width:0; width:calc(100vw - 24px); padding:16px; }
+ .tracking-display .code { font-size:24px; overflow-wrap:anywhere; }
+ .success-box { padding:28px 20px; }
+ #previewPageSection { padding:0 14px!important; }
+}
+@media (prefers-reduced-motion:reduce) {
+ html { scroll-behavior:auto; } *,*::before,*::after { animation:none!important; transition:none!important; }
+}
+
     </style>
 </head>
 <body>
 
     <!-- CUSTOM CURSOR -->
-    <div class="cursor-dot" id="cursorDot"></div>
-    <div class="cursor-ring" id="cursorRing"></div>
+
 
     <div class="page-content">
 
@@ -549,22 +751,22 @@
         <!-- PORTAL HERO -->
         <div class="portal-hero">
             <div class="welcome-label">Customer Portal</div>
-            <h2>Dear Customer, <span>Welcome</span> to MAK DC Investment</h2>
-            <h3>We highly value your presence</h3>
+            <h2>MAK DC <span>Customer Portal</span></h2>
+            <h3>Dear Customer, welcome. We highly value your presence.</h3>
             <p>Place a new order or track your existing order easily and accurately.</p>
         </div>
 
         <!-- MAIN OPTIONS -->
         <div class="main-options">
             <div class="option-card" onclick="showPlaceOrderSection()">
-                <div class="option-icon">📝</div>
+                <div class="option-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16 3l5 5-12 12H4v-5z"/></svg></div>
                 <h3>Place an Order</h3>
                 <p>Add multiple products in one order and get a Tracking ID to follow up.</p>
                 <button class="option-btn">Place Order →</button>
             </div>
 
             <div class="option-card" onclick="showTrackSection()">
-                <div class="option-icon">🔍</div>
+                <div class="option-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></div>
                 <h3>Track Your Order</h3>
                 <p>Enter your Tracking ID and see the current status of your order.</p>
                 <button class="option-btn">Track Order →</button>
@@ -586,7 +788,7 @@
             <form onsubmit="return trackOrder(event)" style="max-width: 800px; margin: 0 auto;">
                 <div style="display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end;">
                     <div class="form-group">
-                        <label class="form-label">Tracking ID <span class="required">*</span></label>
+                        <label class="form-label" for="trackId">Tracking ID <span class="required">*</span></label>
                         <input type="text" id="trackId" class="form-input" placeholder="MAK-2026-XXXX" required>
                     </div>
                     <button type="submit" style="padding: 14px 32px; background: var(--blue-deep); color: var(--cream); border: none; border-radius: 8px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; text-transform: uppercase;">
@@ -594,12 +796,10 @@
                     </button>
                 </div>
                 <div style="margin-top: 16px; text-align: center;">
-                    <details style="font-size: 13px; color: var(--gray-500);">
-                        <summary style="cursor: pointer; font-weight: 600;">🔒 Want more security? (Optional)</summary>
-                        <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; align-items: center;">
-                            <input type="tel" id="trackPhone" class="form-input" placeholder="Phone number (optional)" style="max-width: 240px; padding: 10px 14px; font-size: 13px;">
-                        </div>
-                    </details>
+                    <div class="form-group" style="margin-top:16px;">
+                        <label class="form-label" for="trackPhone">Namba ya simu uliyotumia kwenye order <span class="required">*</span></label>
+                        <input type="tel" id="trackPhone" class="form-input" placeholder="+255 XXX XXX XXX" required>
+                    </div>
                 </div>
             </form>
             <div class="track-result" id="trackResult"></div>
@@ -651,25 +851,25 @@
 
                 <div class="customer-info">
                     <div class="form-group">
-                        <label class="form-label">Full Name <span class="required">*</span></label>
+                        <label class="form-label" for="orderName">Full Name <span class="required">*</span></label>
                         <input type="text" id="orderName" class="form-input" placeholder="Your name" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Phone Number <span class="required">*</span></label>
+                        <label class="form-label" for="orderPhone">Phone Number <span class="required">*</span></label>
                         <input type="tel" id="orderPhone" class="form-input" placeholder="+255 XXX XXX XXX" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Email (For Tracking ID) <span class="required">*</span></label>
+                        <label class="form-label" for="orderEmail">Email (For Tracking ID) <span class="required">*</span></label>
                         <input type="email" id="orderEmail" class="form-input" placeholder="your@email.com" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Region <span class="required">*</span></label>
+                        <label class="form-label" for="orderRegion">Region <span class="required">*</span></label>
                         <select id="orderRegion" class="form-select" onchange="updateDistricts()" required>
                             <option value="">-- Select Region --</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">District <span class="required">*</span></label>
+                        <label class="form-label" for="orderDistrict">District <span class="required">*</span></label>
                         <select id="orderDistrict" class="form-select" required>
                             <option value="">-- Select District --</option>
                         </select>
@@ -714,8 +914,9 @@
                     <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 16px;">🚚 Delivery Details</h3>
 
                     <div class="delivery-grid">
+                        <!-- DELIVERY TYPE -->
                         <div class="form-group full">
-                            <label class="form-label">Delivery Type <span class="required">*</span></label>
+                            <label class="form-label" for="orderDeliveryAddress">Delivery Type <span class="required">*</span></label>
                             <div class="radio-group">
                                 <label class="radio-option" onclick="selectDelivery(this)">
                                     <input type="radio" name="deliveryType" value="company" required>
@@ -734,18 +935,42 @@
                             </div>
                         </div>
 
-                        <div class="form-group full" id="deliveryAddressGroup">
+                        <!-- DELIVERY ADDRESS (Inaonekana tu kama Company Delivery) -->
+                        <div class="form-group full" id="deliveryAddressGroup" style="display: none;">
                             <label class="form-label">Full Site Address (Delivery Address) <span class="required">*</span></label>
                             <textarea id="orderDeliveryAddress" class="form-textarea" placeholder="Describe the complete site location: street, district, landmarks..."></textarea>
                         </div>
 
+                        <!-- TRANSPORT MODE (Inaonekana tu kama Company Delivery) -->
+                        <div class="form-group full" id="companyDeliveryOptions" style="display: none;">
+                            <label class="form-label" for="orderExpectedDate">Transportation Fee — Chagua Aina <span class="required">*</span></label>
+                            <div class="radio-group" style="flex-direction: column; gap: 12px;">
+                                <label class="radio-option" onclick="selectTransportMode(this, 'customer')">
+                                    <input type="radio" name="transportMode" value="customer">
+                                    <div class="radio-info">
+                                        <strong>💰 Nitatoa Offer Yangu</strong>
+                                        <small>Utaweka bei yako ya usafiri kwenye ukurasa wa kureview order.</small>
+                                    </div>
+                                </label>
+                                <label class="radio-option" onclick="selectTransportMode(this, 'company')">
+                                    <input type="radio" name="transportMode" value="company">
+                                    <div class="radio-info">
+                                        <strong>🏢 Acha Kampuni Ijaze</strong>
+                                        <small>Sales wataweka bei ya usafiri na watawasiliana nawe.</small>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- EXPECTED DATE -->
                         <div class="form-group">
                             <label class="form-label">Expected Date</label>
                             <input type="date" id="orderExpectedDate" class="form-input">
                         </div>
 
+                        <!-- PREFERRED TIME -->
                         <div class="form-group">
-                            <label class="form-label">Preferred Time (Optional)</label>
+                            <label class="form-label" for="orderTimeSlot">Preferred Time (Optional)</label>
                             <select id="orderTimeSlot" class="form-select">
                                 <option value="">-- Select Time --</option>
                                 <option value="Morning (8:00 - 12:00)">Morning (8:00 - 12:00)</option>
@@ -754,8 +979,9 @@
                             </select>
                         </div>
 
+                        <!-- ADDITIONAL NOTES -->
                         <div class="form-group full">
-                            <label class="form-label">Additional Notes</label>
+                            <label class="form-label" for="orderNotes">Additional Notes</label>
                             <textarea id="orderNotes" class="form-textarea" placeholder="Special requirements, comments, or other notes..."></textarea>
                         </div>
                     </div>
@@ -763,6 +989,29 @@
 
                 <button class="submit-order-btn" onclick="previewOrder()">
                     👁️ Preview Order Before Submitting
+                </button>
+            </div>
+        </div>
+        <!-- 🆕 PREVIEW PAGE (Badala ya Dialog) -->
+        <div class="track-section" id="previewPageSection" style="max-width: 1100px; margin: 0 auto 80px; padding: 0 40px;">
+            <div class="sec-header" style="margin-bottom: 30px;">
+                <h2 class="sec-title">📋 Review Your Order</h2>
+                <p class="sec-sub">Please confirm all details are correct before submitting</p>
+                <div class="sec-divider">
+                    <span class="sec-divider-line"></span>
+                    <span class="sec-divider-diamond">✦</span>
+                    <span class="sec-divider-line"></span>
+                </div>
+            </div>
+
+            <div id="fullPreviewBody"></div>
+
+            <div style="margin-top: 32px; display: flex; gap: 16px; flex-wrap: wrap;">
+                <button onclick="backToEditOrder()" style="flex: 1; min-width: 200px; padding: 18px; background: var(--gray-200); color: var(--gray-700); border: none; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all 0.3s; text-transform: uppercase;">
+                    ← Edit Order
+                </button>
+                <button onclick="confirmAndSubmitOrder()" id="previewConfirmBtn" style="flex: 2; min-width: 200px; padding: 18px; background: var(--gold); color: var(--ink); border: none; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all 0.3s; text-transform: uppercase; box-shadow: 0 8px 24px rgba(212,175,55,0.3);">
+                    ✅ Confirm & Submit Order
                 </button>
             </div>
         </div>
@@ -912,6 +1161,9 @@
     <div class="cp-toast-container" id="cpToastContainer"></div>
 
     <script>
+        let currentTrackPhone = '';
+        const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         // ===== CUSTOM CURSOR LOGIC =====
         (function initCustomCursor() {
             const dot = document.getElementById('cursorDot');
@@ -999,6 +1251,11 @@
             'Tanga': ['Handeni District', 'Handeni Town', 'Kilindi', 'Korogwe District', 'Korogwe Town', 'Lushoto', 'Mkinga', 'Muheza', 'Pangani', 'Tanga City']
         };
         let PRODUCTS = {};
+        // 🆕 TRANSPORT NEGOTIATION STATE
+        let currentTransportFee = 0;           // Bei iliyokubaliwa (0 hadi wakubaliane)
+        let currentTransportStatus = 'not-required';
+        let currentTransportNote = '';
+        let customerNegotiatedOffer = null;    // { amount, note } — offer ya mteja
         let PRODUCTS_LIST = [];
 
        async function loadProductsFromAPI() {
@@ -1077,75 +1334,153 @@
         }
 
         function updateTotals() {
-            const rows = document.querySelectorAll('#itemsBody tr');
-            let totalItems = 0;
-            let totalQuantity = 0;
-            let grandTotal = 0;
+        const rows = document.querySelectorAll('#itemsBody tr');
+        let totalItems = 0;
+        let totalQuantity = 0;
+        let itemsTotal = 0;
 
-            rows.forEach(row => {
-                const select = row.querySelector('.product-select');
-                const qtyInput = row.querySelector('.qty-input');
-                const subtotalEl = row.querySelector('.item-subtotal');
+        rows.forEach(row => {
+            const select = row.querySelector('.product-select');
+            const qtyInput = row.querySelector('.qty-input');
+            const subtotalEl = row.querySelector('.item-subtotal');
 
-                if (!subtotalEl) return;
+            if (!subtotalEl) return;
 
-                if (select && select.value && PRODUCTS[select.value]) {
-                    const qty = parseInt(qtyInput.value) || 0;
-                    const price = PRODUCTS[select.value];
-                    const subtotal = price * qty;
+            if (select && select.value && PRODUCTS[select.value]) {
+                const qty = parseInt(qtyInput.value) || 0;
+                const price = PRODUCTS[select.value];
+                const subtotal = price * qty;
 
-                    subtotalEl.textContent = 'TSh ' + subtotal.toLocaleString();
-                    totalItems++;
-                    totalQuantity += qty;
-                    grandTotal += subtotal;
-                } else {
-                    subtotalEl.textContent = 'TSh 0';
-                }
+                subtotalEl.textContent = 'TSh ' + subtotal.toLocaleString();
+                totalItems++;
+                totalQuantity += qty;
+                itemsTotal += subtotal;
+            } else {
+                subtotalEl.textContent = 'TSh 0';
+            }
+        });
+
+        document.getElementById('totalItems').textContent = totalItems;
+        document.getElementById('totalQuantity').textContent = totalQuantity;
+        const grandTotalEl = document.getElementById('grandTotal');
+        
+        if (currentTransportStatus === 'agreed' && currentTransportFee > 0) {
+            const grandTotal = itemsTotal + currentTransportFee;
+            grandTotalEl.innerHTML = 
+                'TSh ' + grandTotal.toLocaleString() +
+                `<br><small style="font-size:10px;color:var(--gray-500);font-weight:600;">` +
+                `Bidhaa: TSh ${itemsTotal.toLocaleString()} + Usafiri: TSh ${currentTransportFee.toLocaleString()}` +
+                `</small>`;
+        } else if (currentTransportStatus === 'negotiation-requested' || currentTransportStatus === 'counter-offered') {
+            grandTotalEl.innerHTML = 
+                'TSh ' + itemsTotal.toLocaleString() +
+                `<br><small style="font-size:10px;color:var(--gold-dark);font-weight:700;">` +
+                `🚚 Usafiri: Inasubiri makubaliano` +
+                `</small>`;
+        } else {
+            grandTotalEl.textContent = 'TSh ' + itemsTotal.toLocaleString();
+        }
+    }
+        // ===== TRANSPORT MODE STATE =====
+        let transportMode = null; // 'customer' | 'company' | null
+
+        function selectTransportMode(label, mode) {
+            document.querySelectorAll('input[name="transportMode"]').forEach(r => {
+                const parent = r.closest('.radio-option');
+                if (parent) parent.classList.remove('selected');
             });
-
-            document.getElementById('totalItems').textContent = totalItems;
-            document.getElementById('totalQuantity').textContent = totalQuantity;
-            document.getElementById('grandTotal').textContent = 'TSh ' + grandTotal.toLocaleString();
+            label.classList.add('selected');
+            const radio = label.querySelector('input');
+            if (radio) radio.checked = true;
+            transportMode = mode;
         }
 
         function selectDelivery(label) {
-            document.querySelectorAll('.radio-option').forEach(opt => opt.classList.remove('selected'));
+            // Reset all delivery radio options
+            document.querySelectorAll('input[name="deliveryType"]').forEach(r => {
+                const parent = r.closest('.radio-option');
+                if (parent) parent.classList.remove('selected');
+            });
             label.classList.add('selected');
 
             const radio = label.querySelector('input[type="radio"]');
-            radio.checked = true;
+            if (radio) radio.checked = true;
 
             const addressGroup = document.getElementById('deliveryAddressGroup');
-            if (radio.value === 'company') {
-                addressGroup.style.display = 'flex';
+            const companyOptions = document.getElementById('companyDeliveryOptions');
+
+            if (radio && radio.value === 'company') {
+                if (addressGroup) addressGroup.style.display = 'flex';
+                if (companyOptions) companyOptions.style.display = 'flex';
             } else {
-                addressGroup.style.display = 'none';
+                if (addressGroup) addressGroup.style.display = 'none';
+                if (companyOptions) companyOptions.style.display = 'none';
+
+                // Reset transport state
+                transportMode = null;
+                document.querySelectorAll('input[name="transportMode"]').forEach(r => {
+                    r.checked = false;
+                    const parent = r.closest('.radio-option');
+                    if (parent) parent.classList.remove('selected');
+                });
             }
         }
 
         function previewOrder() {
-            const name = document.getElementById('orderName').value.trim();
-            const phoneRaw = document.getElementById('orderPhone').value.trim();
-            const phone = normalizePhone(phoneRaw);
-            const email = document.getElementById('orderEmail').value.trim();
-            const region = document.getElementById('orderRegion').value;
-            const district = document.getElementById('orderDistrict').value;
-            const deliveryAddress = document.getElementById('orderDeliveryAddress').value.trim();
-            const expectedDate = document.getElementById('orderExpectedDate').value;
-            const timeSlot = document.getElementById('orderTimeSlot').value;
-            const notes = document.getElementById('orderNotes').value.trim();
-            const deliveryType = document.querySelector('input[name="deliveryType"]:checked');
+            // ============================================================
+            // 1. COLLECT DATA KUTOKA FORM
+            // ============================================================
+            const nameEl = document.getElementById('orderName');
+            const phoneEl = document.getElementById('orderPhone');
+            const emailEl = document.getElementById('orderEmail');
+            const regionEl = document.getElementById('orderRegion');
+            const districtEl = document.getElementById('orderDistrict');
+            const addressEl = document.getElementById('orderDeliveryAddress');
+            const expectedDateEl = document.getElementById('orderExpectedDate');
+            const timeSlotEl = document.getElementById('orderTimeSlot');
+            const notesEl = document.getElementById('orderNotes');
 
+            const name = nameEl ? nameEl.value.trim() : '';
+            const phoneRaw = phoneEl ? phoneEl.value.trim() : '';
+            const phone = normalizePhone(phoneRaw);
+            const email = emailEl ? emailEl.value.trim() : '';
+            const region = regionEl ? regionEl.value : '';
+            const district = districtEl ? districtEl.value : '';
+            const deliveryAddress = addressEl ? addressEl.value.trim() : '';
+            const expectedDate = expectedDateEl ? expectedDateEl.value : '';
+            const timeSlot = timeSlotEl ? timeSlotEl.value : '';
+            const notes = notesEl ? notesEl.value.trim() : '';
+            
+            const deliveryTypeEl = document.querySelector('input[name="deliveryType"]:checked');
+            const isCompany = deliveryTypeEl && deliveryTypeEl.value === 'company';
+            const deliveryType = isCompany ? 'Company Delivery' : 'Self Pickup';
+
+            // ============================================================
+            // 2. VALIDATION
+            // ============================================================
             if (!name) { cpToast('Missing Info', 'Please enter your Full Name.', 'warning'); return; }
             if (!phone) { cpToast('Missing Info', 'Please enter your Phone Number.', 'warning'); return; }
             if (!email) { cpToast('Missing Info', 'Please enter your Email.', 'warning'); return; }
             if (!region) { cpToast('Missing Info', 'Please select Region.', 'warning'); return; }
             if (!district) { cpToast('Missing Info', 'Please select District.', 'warning'); return; }
-            if (!deliveryType) { cpToast('Missing Info', 'Please select a Delivery Type.', 'warning'); return; }
-            if (deliveryType.value === 'company' && !deliveryAddress) {
-                cpToast('Missing Info', 'Please provide the Site Address for company delivery.', 'warning'); return;
+            if (!deliveryTypeEl) { cpToast('Missing Info', 'Please select a Delivery Type.', 'warning'); return; }
+            if (isCompany && !deliveryAddress) { 
+                cpToast('Missing Info', 'Please provide the Site Address for company delivery.', 'warning'); 
+                return; 
             }
+            if (isCompany && !transportMode) { 
+                cpToast('Missing Info', 'Please choose how to handle Transportation Fee.', 'warning'); 
+                return; 
+            }
+            // Offer ya usafiri inawekwa kwenye preview-order.html (ihifadhi kama ipo)
+            const previous = JSON.parse(localStorage.getItem('pending_order_data') || '{}');
+            const keepOffer = isCompany && transportMode === 'customer';
+            const customerOffer = keepOffer ? (previous.customerOffer || 0) : 0;
+            const customerNote = keepOffer ? (previous.customerNote || '') : '';
 
+            // ============================================================
+            // 3. COLLECT ITEMS
+            // ============================================================
             const rows = document.querySelectorAll('#itemsBody tr');
             const items = [];
 
@@ -1167,206 +1502,135 @@
             });
 
             if (items.length === 0) {
-                cpToast('Missing Products', 'Please add at least one product.', 'warning'); return;
+                cpToast('Missing Products', 'Please add at least one product.', 'warning'); 
+                return;
             }
 
-            const totalItems = items.length;
-            const totalQuantity = items.reduce((sum, i) => sum + i.quantity, 0);
-            const grandTotal = items.reduce((sum, i) => sum + i.subtotal, 0);
+            const itemsTotal = items.reduce((sum, i) => sum + i.subtotal, 0);
 
-            const itemsHtml = items.map(item => `
-                <div class="preview-item-row">
-                    <span class="preview-item-name">
-                        <span class="preview-item-qty">${item.quantity}×</span>
-                        ${item.productName}
-                    </span>
-                    <span class="preview-item-price">TSh ${item.subtotal.toLocaleString()}</span>
-                </div>
-            `).join('');
+            // ============================================================
+            // 4. HIFADHI KWENYE localStorage
+            // ============================================================
+            const orderDataToSave = {
+                name,
+                phone,
+                email,
+                region,
+                district,
+                deliveryAddress,
+                expectedDate,
+                timeSlot,
+                notes,
+                deliveryType,
+                items,
+                itemsTotal,
+                transportMode: isCompany ? transportMode : null,
+                customerOffer,
+                customerNote
+            };
 
-            document.getElementById('previewBody').innerHTML = `
-                <div class="preview-section">
-                    <div class="preview-section-title">👤 Customer Information</div>
-                    <div class="preview-info-grid">
-                        <div class="preview-info-item">
-                            <div class="preview-info-label">Full Name</div>
-                            <div class="preview-info-value">${name}</div>
-                        </div>
-                        <div class="preview-info-item">
-                            <div class="preview-info-label">Phone Number</div>
-                            <div class="preview-info-value">${phone}</div>
-                        </div>
-                        <div class="preview-info-item">
-                            <div class="preview-info-label">Email</div>
-                            <div class="preview-info-value">${email}</div>
-                        </div>
-                        <div class="preview-info-item">
-                            <div class="preview-info-label">Location</div>
-                            <div class="preview-info-value">${district}, ${region}</div>
-                        </div>
-                    </div>
-                </div>
+            localStorage.setItem('pending_order_data', JSON.stringify(orderDataToSave));
 
-                <div class="preview-section">
-                    <div class="preview-section-title">🚚 Delivery Details</div>
-                    <div class="preview-info-grid">
-                        <div class="preview-info-item ${deliveryType.value === 'company' ? '' : 'full'}">
-                            <div class="preview-info-label">Delivery Type</div>
-                            <div class="preview-info-value">
-                                ${deliveryType.value === 'company' ? '🚚 Company Delivery' : '🚗 Self Pickup'}
-                            </div>
-                        </div>
-                        ${deliveryType.value === 'company' ? `
-                            <div class="preview-info-item full">
-                                <div class="preview-info-label">Site Address</div>
-                                <div class="preview-info-value">${deliveryAddress}</div>
-                            </div>
-                        ` : ''}
-                        ${expectedDate ? `
-                            <div class="preview-info-item">
-                                <div class="preview-info-label">Expected Date</div>
-                                <div class="preview-info-value">${new Date(expectedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-                            </div>
-                        ` : ''}
-                        ${timeSlot ? `
-                            <div class="preview-info-item">
-                                <div class="preview-info-label">Preferred Time</div>
-                                <div class="preview-info-value">${timeSlot}</div>
-                            </div>
-                        ` : ''}
-                        ${notes ? `
-                            <div class="preview-info-item full">
-                                <div class="preview-info-label">Additional Notes</div>
-                                <div class="preview-info-value">${notes}</div>
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-
-                <div class="preview-section">
-                    <div class="preview-section-title">🛒 Order Items (${totalItems} products, ${totalQuantity} items)</div>
-                    <div class="preview-items-list">
-                        ${itemsHtml}
-                    </div>
-                    <div class="preview-grand-total">
-                        <span class="label">Grand Total</span>
-                        <span class="amount">TSh ${grandTotal.toLocaleString()}</span>
-                    </div>
-                </div>
-            `;
-
-            document.getElementById('previewModal').classList.add('show');
+            // ============================================================
+            // 5. REDIRECT KWENYE PREVIEW PAGE
+            // ============================================================
+            window.location.href = 'preview-order.html';
         }
+        // Rudisha taarifa za order mteja anapobonyeza "Edit Order"
+        function restorePendingOrder() {
+            let data;
+            try { data = JSON.parse(localStorage.getItem('pending_order_data')); } catch (e) { return; }
+            if (!data) return;
+            showPlaceOrderSection();
 
-        function closePreviewModal() {
-            document.getElementById('previewModal').classList.remove('show');
-        }
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            set('orderName', data.name);
+            set('orderPhone', data.phone);
+            set('orderEmail', data.email);
+            set('orderRegion', data.region);
+            updateDistricts();
+            set('orderDistrict', data.district);
+            set('orderDeliveryAddress', data.deliveryAddress);
+            set('orderExpectedDate', data.expectedDate);
+            set('orderTimeSlot', data.timeSlot);
+            set('orderNotes', data.notes);
 
-        async function confirmAndSubmitOrder() {
-            const btn = document.getElementById('previewConfirmBtn');
-            if (btn) {
-                btn.disabled = true;
-                btn.textContent = '⏳ Submitting your order...';
-            }
+            const type = data.deliveryType === 'Company Delivery' ? 'company' : 'self';
+            const typeRadio = document.querySelector(`input[name="deliveryType"][value="${type}"]`);
+            if (typeRadio) selectDelivery(typeRadio.closest('.radio-option'));
+            const modeRadio = document.querySelector(`input[name="transportMode"][value="${data.transportMode}"]`);
+            if (modeRadio) selectTransportMode(modeRadio.closest('.radio-option'), data.transportMode);
 
-            try {
-                const name = document.getElementById('orderName').value.trim();
-                const phoneRaw = document.getElementById('orderPhone').value.trim();
-                const phone = normalizePhone(phoneRaw);
-                const email = document.getElementById('orderEmail').value.trim();
-                const region = document.getElementById('orderRegion').value;
-                const district = document.getElementById('orderDistrict').value;
-                const deliveryAddress = document.getElementById('orderDeliveryAddress').value.trim();
-                const expectedDate = document.getElementById('orderExpectedDate').value;
-                const timeSlot = document.getElementById('orderTimeSlot').value;
-                const notes = document.getElementById('orderNotes').value.trim();
-                const deliveryType = document.querySelector('input[name="deliveryType"]:checked');
-
-                const rows = document.querySelectorAll('#itemsBody tr');
-                const items = [];
-
-                rows.forEach(row => {
-                    const select = row.querySelector('.product-select');
-                    const qtyInput = row.querySelector('.qty-input');
-
-                    if (select && select.value && PRODUCTS[select.value]) {
-                        const qty = parseInt(qtyInput.value) || 0;
-                        if (qty > 0) {
-                            items.push({
-                                productName: select.value,
-                                unitPrice: PRODUCTS[select.value],
-                                quantity: qty
-                            });
-                        }
-                    }
-                });
-
-                const response = await fetch('https://makdc-project.onrender.com/api/orders', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        customerName: name,
-                        phone,
-                        email,
-                        region,
-                        district,
-                        deliveryAddress: deliveryAddress || 'Self Pickup',
-                        deliveryType: deliveryType.value === 'company' ? 'Company Delivery' : 'Self Pickup',
-                        expectedDate: expectedDate || null,
-                        timeSlot: timeSlot || null,
-                        notes: notes || null,
-                        items,
-                        source: 'Customer Portal'
-                    })
-                });
-
-                if (!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(errData.error || 'Failed to submit order');
-                }
-
-                const data = await response.json();
-                const trackingId = data.order.orderId;
-
-                closePreviewModal();
-
-                document.getElementById('generatedTrackingId').textContent = trackingId;
-                document.getElementById('notifyEmail').textContent = email;
-                document.getElementById('notifyPhone').textContent = phone;
-                document.getElementById('successModal').classList.add('show');
-
-                resetForm();
-            } catch (err) {
-                console.error('Submit order error:', err);
-                cpToast('Submission Failed', err.message + '. Please try again.', 'error', 6000);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = '✅ Confirm & Submit Order';
-                }
-            }
+            document.getElementById('itemsBody').innerHTML = '';
+            (data.items || []).forEach(item => {
+                addItemRow();
+                const row = document.getElementById('itemsBody').lastElementChild;
+                row.querySelector('.product-select').value = item.productName;
+                row.querySelector('.qty-input').value = item.quantity;
+            });
+            updateTotals();
         }
 
         function resetForm() {
-            document.getElementById('orderName').value = '';
-            document.getElementById('orderPhone').value = '';
-            document.getElementById('orderEmail').value = '';
-            document.getElementById('orderRegion').value = '';
-            document.getElementById('orderDistrict').innerHTML = '<option value="">-- Select District --</option>';
-            document.getElementById('orderDeliveryAddress').value = '';
-            document.getElementById('orderExpectedDate').value = '';
-            document.getElementById('orderTimeSlot').value = '';
-            document.getElementById('orderNotes').value = '';
-            document.getElementById('itemsBody').innerHTML = '';
+            const setValue = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.value = value;
+            };
+
+            setValue('orderName', '');
+            setValue('orderPhone', '');
+            setValue('orderEmail', '');
+            setValue('orderRegion', '');
+            
+            const districtEl = document.getElementById('orderDistrict');
+            if (districtEl) districtEl.innerHTML = '<option value="">-- Select District --</option>';
+            
+            setValue('orderDeliveryAddress', '');
+            setValue('orderExpectedDate', '');
+            setValue('orderTimeSlot', '');
+            setValue('orderNotes', '');
+
+            const itemsBody = document.getElementById('itemsBody');
+            if (itemsBody) itemsBody.innerHTML = '';
+
             document.querySelectorAll('input[name="deliveryType"]').forEach(r => r.checked = false);
             document.querySelectorAll('.radio-option').forEach(o => o.classList.remove('selected'));
+
+            // Reset transport state
+            currentTransportFee = 0;
+            currentTransportStatus = 'not-required';
+            currentTransportNote = '';
+            customerNegotiatedOffer = null;
+            transportMode = null;
+
+            // Ficha company delivery options
+            const companyOptions = document.getElementById('companyDeliveryOptions');
+            if (companyOptions) companyOptions.style.display = 'none';
+
+            const addressGroup = document.getElementById('deliveryAddressGroup');
+            if (addressGroup) addressGroup.style.display = 'none';
+
+            // Reset transportMode radios
+            document.querySelectorAll('input[name="transportMode"]').forEach(r => {
+                r.checked = false;
+                const parent = r.closest('.radio-option');
+                if (parent) parent.classList.remove('selected');
+            });
+
             itemCounter = Date.now();
             addItemRow();
             updateTotals();
         }
-
         function closeSuccessModal() { document.getElementById('successModal').classList.remove('show'); }
-        function showTrackFromModal() { closeSuccessModal(); showTrackSection(); }
+       
+        function showTrackFromModal() {
+            const trackId = document.getElementById('generatedTrackingId')?.textContent || '';
+            const ph = document.getElementById('notifyPhone')?.textContent || '';
+            closeSuccessModal();
+            showTrackSection();
+            if (trackId) document.getElementById('trackId').value = trackId;
+            document.getElementById('trackPhone').value = ph;
+        }
 
         function showTrackSection() {
             document.getElementById('trackSection').classList.add('show');
@@ -1384,9 +1648,11 @@
             event.preventDefault();
 
             const trackingId = document.getElementById('trackId').value.trim().toUpperCase();
-            const phone = document.getElementById('trackPhone')?.value.trim() || null;
+            const phone = document.getElementById('trackPhone').value.trim();
 
             if (!trackingId) { cpToast('Missing Info', 'Please enter Tracking ID.', 'warning'); return false; }
+            if (!phone) { cpToast('Missing Info', 'Weka namba ya simu.', 'warning'); return false; }
+            currentTrackPhone = phone;
 
             const resultDiv = document.getElementById('trackResult');
             if (resultDiv) {
@@ -1457,7 +1723,53 @@
                 });
             }
         }
+        async function customerAcceptTransport(orderId) {
+            const ok = await cpConfirm({
+                title: '✅ Kubali Offer ya Usafiri?',
+                message: 'Unakubali gharama ya usafiri iliyotolewa na sales?',
+                detail: { label: 'Order ID', value: orderId },
+                warn: '⚠️ Ukikubali, huwezi kubadilisha tena.',
+                type: 'success', okText: '✅ Ndio, Nakubali', cancelText: 'Ghairi'
+            });
+            if (!ok.confirmed) return;
 
+            try {
+                const data = await API_PUBLIC('POST', `/orders/${orderId}/transport/accept`, { phone: currentTrackPhone });
+                cpToast('Imekubaliwa!', `Usafiri: TSh ${Number(data.order.transportFee).toLocaleString()}. Jumla: TSh ${Number(data.order.grandTotal).toLocaleString()}.`, 'success', 5000);
+                await trackOrder({ preventDefault() {} });
+            } catch (err) {
+                cpToast('Imeshindikana', err.message, 'error', 5000);
+            }
+        }
+
+        async function customerCounterTransport(orderId, currentSalesOffer) {
+            const offerStr = prompt(
+                (currentSalesOffer > 0 ? `Offer ya sasa ya sales: TSh ${Number(currentSalesOffer).toLocaleString()}\n\n` : '') +
+                'Weka bei yako mpya ya usafiri (TSh):');
+            if (offerStr === null) return;
+            const newOffer = parseFloat(offerStr);
+            if (!newOffer || newOffer <= 0) { cpToast('Bei Si Sahihi', 'Weka namba zaidi ya 0.', 'warning'); return; }
+            const noteStr = prompt('Maelezo (hiari):', '') || '';
+
+            try {
+                await API_PUBLIC('POST', `/orders/${orderId}/transport/negotiate`,
+                    { amount: newOffer, note: noteStr || null, phone: currentTrackPhone });
+                cpToast('Offer Imewasilishwa', `TSh ${newOffer.toLocaleString()} imewasilishwa. Sales watajibu.`, 'info', 5000);
+                await trackOrder({ preventDefault() {} });
+            } catch (err) {
+                cpToast('Imeshindikana', err.message, 'error', 5000);
+            }
+        }
+
+        async function API_PUBLIC(method, path, body) {
+            const res = await fetch('https://makdc-project.onrender.com/api' + path, {
+                method, headers: { 'Content-Type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        }
         function showTrackResult(order) {
             const resultDiv = document.getElementById('trackResult');
             if (!resultDiv) return;
@@ -1514,7 +1826,7 @@
                         <div class="instruction-title">💳 How to Make Payment</div>
                         <div class="instruction-step">
                             <span class="step-number">1</span>
-                            <span>Pay <strong>TSh ${Number(order.totalAmount || 0).toLocaleString()}</strong> using the account below:</span>
+                            <span>Pay <strong>TSh ${Number(order.grandTotal || order.totalAmount || 0).toLocaleString()}</strong> using the account below:</span>
                         </div>
                         <div class="payment-info-box">
                             <div class="info-label">${order.paymentAccount.type === 'Bank' ? '🏦 Bank Transfer' : '📱 Mobile Money'} — ${order.paymentAccount.name}</div>
@@ -1587,6 +1899,129 @@
                     </div>
                 `;
             }
+            // 🆕 TRANSPORT NEGOTIATION SECTION
+            let transportHtml = '';
+            const negotiations = order.transportNegotiations || [];
+            const isCompanyDelivery = order.deliveryType === 'Company Delivery' || order.deliveryType === 'company';
+
+            // Angalia kama kuna majadiliano au status inahitaji kuonyeshwa
+            if (isCompanyDelivery && (order.transportFeeStatus !== 'not-required' || negotiations.length > 0)) {
+                
+                // Tengeneza history ya negotiations
+                const negotiationsHistoryHtml = negotiations.length > 0 ? negotiations.map(n => {
+                    const isCustomer = n.proposedBy === 'customer';
+                   const statusLabel = n.status === 'accepted' ? 'Imekubaliwa'
+                        : n.status === 'rejected' ? 'Imekataliwa'
+                        : n.status === 'countered' ? 'Imejibiwa' : 'Inasubiri';
+                    const statusIcon = n.status === 'accepted' ? '✅': n.status === 'rejected' ? '❌': n.status === 'countered' ? '↪️' : '⏳';
+                    return `
+                        <div style="padding: 14px 16px; margin-bottom: 10px; border-radius: 10px; background: ${isCustomer ? 'rgba(2,136,209,0.06)' : 'rgba(212,175,55,0.08)'}; border-left: 4px solid ${isCustomer ? 'var(--blue-deep)' : 'var(--gold)'};">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <div style="font-size: 11px; font-weight: 800; color: var(--gray-500); text-transform: uppercase;">
+                                    ${isCustomer ? '👤 Wewe' : '🏢 Afisa wa Kampuni'}
+                                </div>
+                                <div style="font-size: 11px; color: var(--gray-400);">
+                                    ${new Date(n.createdAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                </div>
+                            </div>
+                            <div style="font-size: 22px; font-weight: 900; color: var(--ink); font-family: 'Courier New', monospace;">
+                                TSh ${Number(n.amount).toLocaleString()}
+                            </div>
+                            ${n.note ? `<div style="font-size: 13px; color: var(--gray-600); margin-top: 6px; font-style: italic;">"${n.note}"</div>` : ''}
+                            <div style="font-size: 11px; margin-top: 8px; font-weight: 700; color: ${n.status === 'accepted' ? 'var(--emerald)' : (n.status === 'rejected' ? 'var(--red-500)' : 'var(--gold-dark)')};">
+                                ${statusIcon} ${statusLabel}
+                            </div>
+                        </div>
+                    `;
+                }).join('') : '<div style="text-align: center; padding: 16px; color: var(--gray-400); font-size: 13px;">Hakuna majadiliano bado</div>';
+
+                // ... (baki ya actionButtonsHtml na transportHtml kama ilivyokuwa) ...
+                // Tengeneza action buttons kulingana na hali
+                let actionButtonsHtml = '';
+                const lastNegotiation = negotiations[negotiations.length - 1];
+                
+                if (order.transportFeeStatus === 'agreed') {
+                    // Tayari wamekubaliana
+                    actionButtonsHtml = `
+                        <div style="background: var(--emerald); color: white; padding: 16px 20px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 14px;">
+                            ✅ Usafiri Umekubaliwa: TSh ${Number(order.transportFee).toLocaleString()}
+                        </div>
+                    `;
+                } else if (lastNegotiation && lastNegotiation.proposedBy === 'sales' && lastNegotiation.status === 'pending') {
+                    // Sales amejibu — mteja anaweza kukubali au ku-counter
+                    actionButtonsHtml = `
+                        <div style="background: var(--paper-2); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; border-left: 4px solid var(--blue-deep);">
+                            <div style="font-size: 13px; color: var(--gray-600); margin-bottom: 10px;">
+                                🏢 Sales wamejibu offer yako. Unaweza kukubali au ku-counter:
+                            </div>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button onclick="customerAcceptTransport('${order.orderId}')" 
+                                        style="flex: 1; min-width: 140px; padding: 12px 20px; background: var(--emerald); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; text-transform: uppercase;">
+                                    ✅ Kubali TSh ${Number(lastNegotiation.amount).toLocaleString()}
+                                </button>
+                                <button onclick="customerCounterTransport('${order.orderId}', ${lastNegotiation.amount})" 
+                                        style="flex: 1; min-width: 140px; padding: 12px 20px; background: var(--gold); color: var(--ink); border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; text-transform: uppercase;">
+                                    💬 Toa Counter
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                
+                } else if (lastNegotiation && lastNegotiation.proposedBy === 'customer' && lastNegotiation.status === 'pending') {
+                    // Mteja ameomba — anasubiri sales
+                    actionButtonsHtml = `
+                        <div style="background: rgba(212,175,55,0.1); border-left: 4px solid var(--gold); border-radius: 10px; padding: 16px 20px; font-size: 13px; color: var(--gray-700);">
+                            ⏳ <strong>Inasubiri majibu ya Sales.</strong> Offer yako ya TSh ${Number(lastNegotiation.amount).toLocaleString()} imewasilishwa. Utapata taarifa sales wakijibu.
+                        </div>
+                    `;
+
+                } else if (order.transportFeeStatus === 'company-to-fill') {
+                actionButtonsHtml = `
+                    <div style="background: rgba(2,136,209,0.08); border-left: 4px solid var(--blue-deep); border-radius: 10px; padding: 16px 20px; font-size: 13px; color: var(--gray-700);">
+                        🏢 <strong>Kampuni itajaza gharama ya usafiri.</strong> Sales watapitia order yako na kukuwekea bei. Utapata taarifa kwenye tracking page.
+                    </div>
+                `;
+                } else if (order.transportFeeStatus === 'rejected') {
+                    // Sales amekataa
+                    actionButtonsHtml = `
+                        <div style="background: rgba(239,68,68,0.1); border-left: 4px solid var(--red-500); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; font-size: 13px; color: var(--gray-700);">
+                            ❌ <strong>Sales wamekataa offer yako.</strong> Unaweza kuweka offer mpya:
+                        </div>
+                        <button onclick="customerCounterTransport('${order.orderId}', 0)" 
+                                style="width: 100%; padding: 12px 20px; background: var(--blue-deep); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; text-transform: uppercase;">
+                            💬 Weka Offer Mpya
+                        </button>
+                    `;
+                } else if (order.transportFeeStatus === 'negotiation-requested') {
+                    // Negotiation ya kwanza tu (mteja ameomba)
+                    actionButtonsHtml = `
+                        <div style="background: rgba(212,175,55,0.1); border-left: 4px solid var(--gold); border-radius: 10px; padding: 16px 20px; font-size: 13px; color: var(--gray-700);">
+                            ⏳ <strong>Inasubiri majibu ya Sales.</strong> Offer yako imewasilishwa. Utapata taarifa sales wakijibu.
+                        </div>
+                    `;
+                }
+
+                transportHtml = `
+                    <div style="background: rgba(2,136,209,0.04); border: 2px solid var(--blue-deep); border-radius: 12px; padding: 24px; margin: 24px 0;">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid rgba(2,136,209,0.2);">
+                            <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--blue-deep); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px;">
+                                🚚
+                            </div>
+                            <div>
+                                <div style="font-size: 16px; font-weight: 800; color: var(--ink);">Transportation Fee</div>
+                                <div style="font-size: 12px; color: var(--gray-500);">Majadiliano ya gharama ya usafiri</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 16px;">
+                            <div style="font-size: 11px; font-weight: 800; color: var(--gray-500); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">📋 Historia ya Majadiliano</div>
+                            ${negotiationsHistoryHtml}
+                        </div>
+
+                        ${actionButtonsHtml}
+                    </div>
+                `;
+            }
 
             resultDiv.innerHTML = `
                 <div class="result-header">
@@ -1616,8 +2051,11 @@
                             <div class="value">${order.createdAt ? new Date(order.createdAt).toLocaleString() : '—'}</div>
                         </div>
                         <div class="info-item">
-                            <div class="label">Grand Total</div>
-                            <div class="value" style="color: var(--blue-deep); font-size: 18px;">TSh ${Number(order.totalAmount || 0).toLocaleString()}</div>
+                            <div class="label">${order.transportFee > 0 ? 'Grand Total (na usafiri)' : 'Grand Total'}</div>
+                            <div class="value" style="color: var(--blue-deep); font-size: 18px;">
+                                TSh ${Number(order.grandTotal || order.totalAmount || 0).toLocaleString()}
+                                ${order.transportFee > 0 ? `<div style="font-size: 11px; color: var(--gray-500); font-weight: 600; margin-top: 4px;">Bidhaa: TSh ${Number(order.totalAmount || 0).toLocaleString()} + Usafiri: TSh ${Number(order.transportFee || 0).toLocaleString()}</div>` : ''}
+                            </div>
                         </div>
                     </div>
 
@@ -1634,6 +2072,8 @@
                     <div class="timeline-steps">
                         ${timelineHtml}
                     </div>
+
+                    ${transportHtml}
 
                     ${paymentHtml}
                     ${receiptHtml}
@@ -1701,6 +2141,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
+                        phone: currentTrackPhone,
                         confirmedBy: 'Customer',
                         confirmedAt: new Date().toISOString()
                     })
@@ -1766,7 +2207,7 @@
             try {
                 console.log('📥 Downloading receipt for:', orderId);
 
-                const response = await fetch('https://makdc-project.onrender.com/api/orders/track/' + orderId);
+                const response = await fetch('https://makdc-project.onrender.com/api/orders/track/' + orderId + '?phone=' + encodeURIComponent(currentTrackPhone));
                 if (!response.ok) throw new Error('Order not found');
 
                 const order = await response.json();
@@ -1829,7 +2270,7 @@
                     '<thead><tr><th>Product Description</th><th style="text-align:center;">Quantity</th><th style="text-align:right;">Subtotal</th></tr></thead>' +
                     '<tbody>' + itemsHtml + '<\/tbody>' +
                     '<\/table>' +
-                    '<div class="total"><span>TOTAL PAID</span><span>TSh ' + Number(order.totalAmount || 0).toLocaleString() + '<\/span><\/div>' +
+                    '<div class="total"><span>TOTAL PAID</span><span>TSh ' + Number(order.grandTotal || order.totalAmount || 0).toLocaleString() + '<\/span><\/div>' +
                     '<div class="footer">Thank you for your business!<br>MAK DC Investment Company LTD</div>' +
                     '<\/body>' +
                     '<\/html>';
@@ -1972,7 +2413,8 @@
             if (e.key === 'Escape') {
                 const previewModal = document.getElementById('previewModal');
                 if (previewModal && previewModal.classList.contains('show')) {
-                    closePreviewModal();
+                    document.getElementById('previewPageSection').classList.remove('show');
+                    document.getElementById('placeOrderSection').classList.remove('show');
                 }
                 const successModal = document.getElementById('successModal');
                 if (successModal && successModal.classList.contains('show')) {
@@ -1990,37 +2432,79 @@
         });
 
         document.addEventListener('DOMContentLoaded', async function() {
-            // 1. Pakia bidhaa kwanza
-            await loadProductsFromAPI();
+    // ============================================================
+    // 1. PAKIA PRODUCTS
+    // ============================================================
+    await loadProductsFromAPI();
 
-            // 2. Kisha jaza mikoa
-            populateRegions();
+    // ============================================================
+    // 2. JAZA MIKOA
+    // ============================================================
+    populateRegions();
 
-            // 3. Kisha ongeza mstari mmoja wa bidhaa
-            addItemRow();
+    // ============================================================
+    // 3. ONGEZA ROW YA KWANZA YA BIDHAA
+    // ============================================================
+    addItemRow();
+    if (new URLSearchParams(window.location.search).has('edit')) restorePendingOrder();
 
-            // 4. Angalia URL parameters (kama zipo)
-            const urlParams = new URLSearchParams(window.location.search);
-            const trackId = urlParams.get('track');
-            const productName = urlParams.get('product');
+    // ============================================================
+    // 4. ANGALIA URL PARAMS
+    // ============================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const trackId = urlParams.get('track');
+    const productName = urlParams.get('product');
+    const successId = urlParams.get('success');
 
-            if (trackId) {
-                showTrackSection();
-                document.getElementById('trackId').value = trackId;
+    // ============================================================
+    // 5. TRACK ID KUTOKA URL
+    // ============================================================
+    if (trackId) {
+        showTrackSection();
+        document.getElementById('trackId').value = trackId;
+    }
+
+    // ============================================================
+    // 6. PRODUCT KUTOKA URL
+    // ============================================================
+    if (productName) {
+        showPlaceOrderSection();
+        setTimeout(() => {
+            const firstSelect = document.querySelector('#itemsBody .product-select');
+            if (firstSelect) {
+                firstSelect.value = productName;
+                updateTotals();
             }
+        }, 300);
+    }
 
-            if (productName) {
-                showPlaceOrderSection();
-                // Subiri kidogo ili DOM iwe tayari kisha chagua bidhaa
-                setTimeout(() => {
-                    const firstSelect = document.querySelector('#itemsBody .product-select');
-                    if (firstSelect) {
-                        firstSelect.value = productName;
-                        updateTotals();
-                    }
-                }, 300); // 🆕 Ongeza muda wa kusubiri
-            }
-        });
+    // ============================================================
+    // 7. 🆕 SUCCESS KUTOKA PREVIEW PAGE
+    // ============================================================
+    if (successId) {
+        const email = localStorage.getItem('last_notify_email') || '';
+        const phone = localStorage.getItem('last_notify_phone') || '';
+        
+        // Onyesha success modal
+        const trackingEl = document.getElementById('generatedTrackingId');
+        const emailEl = document.getElementById('notifyEmail');
+        const phoneEl = document.getElementById('notifyPhone');
+        const successModal = document.getElementById('successModal');
+        
+        if (trackingEl) trackingEl.textContent = successId;
+        if (emailEl) emailEl.textContent = email;
+        if (phoneEl) phoneEl.textContent = phone;
+        if (successModal) successModal.classList.add('show');
+        
+        // Safisha URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        
+        // Safisha localStorage
+        localStorage.removeItem('last_tracking_id');
+        localStorage.removeItem('last_notify_email');
+        localStorage.removeItem('last_notify_phone');
+    }
+});
     </script>
     <script src="assets/js/ui/receipt.js"></script>
 

@@ -14,6 +14,10 @@ const API = {
             const response = await fetch(url, { ...options, headers });
             if (response.status === 401) { Auth.logout(); return null; }
             const data = await response.json();
+            if (response.status === 404 && data.path) {
+                // Onyesha seva na njia iliyokosekana
+                throw new Error(`${data.error}: ${data.method} ${url}`);
+            }
             if (!response.ok) throw new Error(data.error || 'Request failed');
             return data;
         } catch (err) { console.error('API Error:', err); throw err; }
@@ -381,4 +385,9 @@ const API = {
     // AGGREGATED REPORTS
     createAggregatedReport(data) { return this.post('/reports/aggregated-reports', data); },
     getAggregatedReports() { return this.get('/reports/aggregated-reports'); },
+    // 🆕 TRANSPORT NEGOTIATION
+    getTransportNegotiations(orderId) { return this.get(`/orders/${orderId}/transport/negotiations`); },
+    customerNegotiateTransport(orderId, data) { return this.post(`/orders/${orderId}/transport/negotiate`, data); },
+    customerAcceptTransport(orderId, phone) { return this.post(`/orders/${orderId}/transport/accept`, { phone }); },
+    salesRespondTransport(orderId, data) { return this.put(`/orders/${orderId}/transport/respond`, data); },
 };

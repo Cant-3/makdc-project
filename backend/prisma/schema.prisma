@@ -115,6 +115,18 @@ model Order {
   receiptIssuer       User?           @relation("ReceiptIssuer", fields: [receiptIssuedBy], references: [id])
   salesReviewer       User?           @relation("SalesReviewer", fields: [reviewedBySales], references: [id])
   payments            Payment[]
+  // 🆕 TRANSPORTATION FEE
+  transportFee          Decimal  @default(0) @map("transport_fee") @db.Decimal(15, 2)
+  transportFeeEstimate  Decimal? @map("transport_fee_estimate") @db.Decimal(15, 2)
+  transportFeeStatus    String   @default("not-required") @map("transport_fee_status")
+  
+  transportFeeNote      String?  @map("transport_fee_note") @db.Text
+  grandTotal            Decimal? @map("grand_total") @db.Decimal(15, 2)
+
+  // 🆕 PRODUCTION / OUT-OF-STOCK
+  hasProductionItems    Boolean  @default(false) @map("has_production_items")
+
+  transportNegotiations TransportNegotiation[]
 
   @@map("orders")
 }
@@ -126,6 +138,14 @@ model OrderItem {
   unitPrice   Decimal @map("unit_price") @db.Decimal(15, 2)
   quantity    Int
   subtotal    Decimal @db.Decimal(15, 2)
+  
+  // 🆕 STOCK & PRODUCTION
+  availableQty         Int?      @default(0) @map("available_qty")
+  productionQty        Int?      @default(0) @map("production_qty")
+  productionStatus     String?   @default("in-stock") @map("production_status")
+  // "in-stock" | "partially-in-stock" | "out-of-stock"
+  estimatedReadyDate   DateTime? @map("estimated_ready_date")
+
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("order_items")
@@ -1672,4 +1692,26 @@ model Visitor {
   visitedAt   DateTime @default(now()) @map("visited_at")
 
   @@map("visitors")
+}
+// ================================================================
+// 🆕 TRANSPORT NEGOTIATION — Majadiliano ya usafiri
+// ================================================================
+model TransportNegotiation {
+  id           Int      @id @default(autoincrement())
+  orderId      String   @map("order_id")
+  
+  proposedBy   String   // "customer" | "sales" | "system"
+  proposedById Int?     @map("proposed_by_id")
+  amount       Decimal  @db.Decimal(15, 2)
+  note         String?  @db.Text
+  status       String   @default("pending") 
+  // "pending" | "accepted" | "rejected" | "countered"
+  
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([proposedBy])
+  @@map("transport_negotiations")
 }

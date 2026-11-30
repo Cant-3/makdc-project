@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadership & Board - MAK DC Investment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="makdc-logo.jpg">
+    
+    <style>
+        /* ===== RANGI ZA BRAND ===== */
+        :root {
+            --ink: #0c0f0a;
+            --paper: #f4f9fd;
+            --blue-deep: #0288D1;
+            --blue-dark: #01579B;
+            --blue-light: #e1f5fe;
+            --gold: #d4af37;
+            --gold-light: #f3d15e;
+            --gold-dark: #b8962e;
+            --cream: #FFFFFF;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --teal: #00695C;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ===== NAVBAR ===== */
+        .nav-wrapper {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; width: calc(100% - 40px); max-width: 1240px;
+        }
+        .nav-pill {
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(24px);
+            border: 1px solid rgba(2, 136, 209, 0.2); border-radius: 20px;
+            padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 8px 40px rgba(2, 136, 209, 0.15);
+        }
+        .nav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .nav-logo { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--gold); padding: 2px; background: white; }
+        .nav-brand-name { font-size: 14px; font-weight: 800; color: var(--blue-dark); }
+        .nav-brand-name span { color: var(--gold-dark); }
+        .nav-back-btn {
+            padding: 10px 24px; border-radius: 30px; font-size: 13px; font-weight: 700;
+            text-decoration: none; color: var(--blue-deep); border: 1.5px solid var(--blue-deep);
+            transition: all 0.3s;
+        }
+        .nav-back-btn:hover { background: var(--blue-deep); color: white; transform: translateY(-2px); }
+
+        /* ===== HERO ===== */
+        .page-hero {
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
+            color: white; padding: 160px 8vw 80px; text-align: center;
+            position: relative; overflow: hidden;
+        }
+        .page-hero::before {
+            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 800px; height: 100%; background: radial-gradient(ellipse at top, rgba(212, 175, 55, 0.2), transparent 70%);
+        }
+        .page-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(36px, 5vw, 64px); font-weight: 800; margin-bottom: 16px; position: relative; z-index: 2; }
+        .page-hero h1 em { color: var(--gold-light); font-style: italic; }
+        .page-hero p { font-size: 16px; color: rgba(255, 255, 255, 0.8); max-width: 600px; margin: 0 auto; position: relative; z-index: 2; }
+
+        /* ===== TABS (Windows) ===== */
+        .tabs-container {
+            max-width: 1240px; margin: -50px auto 0; padding: 0 8vw;
+            position: relative; z-index: 10;
+        }
+        .tabs-nav {
+            display: flex; justify-content: center; gap: 20px; margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 16px 40px; border-radius: 50px; border: 2px solid transparent;
+            background: var(--cream); color: var(--gray-600);
+            font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+            box-shadow: 0 8px 30px rgba(2, 136, 209, 0.1); transition: all 0.3s;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .tab-btn:hover { color: var(--blue-deep); transform: translateY(-2px); }
+        .tab-btn.active {
+            background: var(--blue-deep); color: white;
+            box-shadow: 0 12px 30px rgba(2, 136, 209, 0.3);
+            border-color: var(--blue-deep);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.5s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== SECTION TITLES ===== */
+        .sec-title {
+            font-family: 'Playfair Display', serif; font-size: 38px; font-weight: 800;
+            color: var(--blue-dark); text-align: center; margin-bottom: 8px;
+        }
+        .sec-subtitle {
+            text-align: center; color: var(--gray-500); font-size: 16px;
+            max-width: 600px; margin: 0 auto 20px; line-height: 1.7;
+        }
+
+        /* =========================================================
+           TREE STRUCTURE (Management) - SAHIHI
+           ========================================================= */
+        .tree-section { padding: 10px 0 60px; }
+        .tree-container { 
+            max-width: 1000px; margin: 0 auto; 
+            display: flex; flex-direction: column; align-items: center; 
+            position: relative; 
+        }
+        
+        /* Kadi za Tree */
+        .tree-node {
+            background: var(--cream); border-radius: 20px; padding: 25px;
+            text-align: center; box-shadow: 0 10px 30px rgba(2, 136, 209, 0.08);
+            border: 2px solid transparent; position: relative; width: 280px;
+            transition: all 0.3s; cursor: pointer; z-index: 2;
+        }
+        .tree-node:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(2, 136, 209, 0.15); border-color: var(--blue-light); }
+        
+        .tree-node.ceo { 
+            border-color: var(--gold); 
+            background: linear-gradient(135deg, #ffffff 0%, var(--blue-light) 100%);
+            width: 320px; padding: 30px;
+            box-shadow: 0 15px 40px rgba(212, 175, 55, 0.15);
+        }
+
+        .tree-avatar {
+            width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 15px;
+            background: var(--blue-deep); color: white; display: flex; align-items: center; justify-content: center;
+            border: 3px solid var(--gold); overflow: hidden;
+            box-shadow: 0 6px 15px rgba(2, 136, 209, 0.2);
+        }
+        .tree-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .tree-name { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 800; color: var(--blue-dark); margin-bottom: 4px; }
+        .tree-role { font-size: 11px; font-weight: 700; color: var(--gold-dark); text-transform: uppercase; letter-spacing: 1.5px; }
+        .tree-desc { font-size: 13px; color: var(--gray-500); margin-top: 10px; line-height: 1.5; }
+
+        .tree-click-hint {
+            display: inline-block; margin-top: 12px; padding: 5px 12px;
+            background: rgba(2, 136, 209, 0.1); color: var(--blue-deep);
+            font-size: 10px; font-weight: 700; border-radius: 12px;
+        }
+
+        /* Mistari ya Kuunganisha (Rectified) */
+        .tree-connector-container {
+            position: relative; width: 100%; height: 50px; 
+            display: flex; justify-content: center;
+        }
+        .tree-line-vertical-main {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 3px; height: 100%; 
+            background: linear-gradient(to bottom, var(--blue-deep) 50%, transparent 50%);
+            background-size: 100% 200%;
+            animation: flowDown 2s linear infinite;
+        }
+
+        /* Row ya Managers */
+        .tree-branch-row { 
+            display: flex; justify-content: space-between; 
+            width: 100%; position: relative; 
+            padding-top: 30px; /* Nafasi kwa ajili ya mistari */
+        }
+
+        /* Mistari ya kugawanya (Horizontal) */
+        .tree-line-horizontal {
+            position: absolute; top: 0; left: 16.66%; right: 16.66%; 
+            height: 3px;
+            background: linear-gradient(to right, transparent, var(--blue-deep), transparent);
+            background-size: 200% 100%;
+            animation: flowRight 3s linear infinite;
+        }
+
+        /* Mistari inayoshuka kwenye kila kadi */
+        .tree-branch-col { 
+            display: flex; flex-direction: column; align-items: center; 
+            width: 30%; position: relative; 
+        }
+        .tree-branch-col::before {
+            content: ''; position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+            width: 3px; height: 30px;
+            background: linear-gradient(to bottom, var(--blue-deep) 50%, transparent 50%);
+            background-size: 100% 200%;
+            animation: flowDown 2s linear infinite;
+        }
+
+        /* Keyframes za Animation */
+        @keyframes flowDown { 0% { background-position: 0% 0%; } 100% { background-position: 0% 200%; } }
+        @keyframes flowRight { 0% { background-position: 100% 0%; } 100% { background-position: -100% 0%; } }
+
+        /* =========================================================
+           BOARD OF DIRECTORS (CIRCULAR LAYOUT)
+           ========================================================= */
+        .board-circular-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            height: 700px;
+            margin: 40px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Logo ya Katikati */
+        .board-center-logo {
+            width: 180px;
+            height: 180px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 40px rgba(2, 136, 209, 0.2);
+            border: 5px solid var(--gold);
+            position: relative;
+            z-index: 10;
+            padding: 15px;
+            animation: pulseLogo 3s infinite alternate;
+        }
+        .board-center-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+        @keyframes pulseLogo {
+            0% { transform: scale(1); box-shadow: 0 10px 40px rgba(2, 136, 209, 0.2); }
+            100% { transform: scale(1.05); box-shadow: 0 15px 60px rgba(212, 175, 55, 0.4); }
+        }
+
+        /* Mistari ya mzunguko (Dashed Circle) */
+        .board-circle-line {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border: 2px dashed rgba(2, 136, 209, 0.3);
+            border-radius: 50%;
+            animation: rotateCircle 60s linear infinite;
+        }
+        @keyframes rotateCircle { to { transform: rotate(360deg); } }
+
+        /* Kadi za Directors */
+        .board-member-card {
+            position: absolute;
+            width: 150px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .board-member-card:hover {
+            transform: scale(1.1);
+            z-index: 20;
+        }
+
+        .board-member-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 4px solid var(--gold);
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .board-member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .board-member-name { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 800; color: var(--blue-dark); margin-bottom: 2px; }
+        .board-member-role { font-size: 10px; font-weight: 700; color: var(--gold-dark); text-transform: uppercase; }
+
+        /* Positioning Circles (Top, Bottom, Left, Right) */
+        .pos-top { top: 0; left: 50%; transform: translateX(-50%); }
+        .pos-top:hover { transform: translateX(-50%) scale(1.1); }
+        
+        .pos-bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+        .pos-bottom:hover { transform: translateX(-50%) scale(1.1); }
+        
+        .pos-left { left: 0; top: 50%; transform: translateY(-50%); }
+        .pos-left:hover { transform: translateY(-50%) scale(1.1); }
+        
+        .pos-right { right: 0; top: 50%; transform: translateY(-50%); }
+        .pos-right:hover { transform: translateY(-50%) scale(1.1); }
+
+        /* ===== MODAL (Profile Popup) ===== */
+        .profile-modal {
+            position: fixed; inset: 0; background: rgba(10, 17, 40, 0.85);
+            backdrop-filter: blur(8px); z-index: 10000;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+            opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .profile-modal.show { opacity: 1; visibility: visible; }
+        
+        .profile-modal-content {
+            background: var(--cream); border-radius: 24px; max-width: 500px; width: 100%;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.5); transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden;
+        }
+        .profile-modal.show .profile-modal-content { transform: scale(1) translateY(0); }
+        
+        .profile-modal-close {
+            position: absolute; top: 15px; right: 15px; width: 36px; height: 36px;
+            border-radius: 50%; background: rgba(0,0,0,0.1); border: none;
+            font-size: 18px; color: var(--gray-700); cursor: pointer; z-index: 10;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .profile-modal-close:hover { background: #ef4444; color: white; transform: rotate(90deg); }
+        
+        .profile-header {
+            height: 140px; background: linear-gradient(135deg, var(--blue-dark), var(--blue-deep));
+            position: relative; display: flex; justify-content: center;
+        }
+        
+        .profile-avatar {
+            width: 120px; height: 120px; border-radius: 50%;
+            border: 4px solid var(--cream); background: var(--blue-light);
+            position: absolute; bottom: -60px; left: 50%; transform: translateX(-50%);
+            overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 2;
+        }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .profile-body { padding: 70px 30px 30px; text-align: center; }
+        .profile-name { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 800; color: var(--blue-dark); margin-bottom: 4px; }
+        .profile-role { font-size: 12px; font-weight: 700; color: var(--gold-dark); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; }
+        .profile-bio { font-size: 14px; color: var(--gray-600); line-height: 1.8; }
+        
+        .profile-footer {
+            padding: 20px 30px; background: var(--gray-100); border-top: 1px solid var(--gray-200);
+            display: flex; justify-content: center; gap: 15px;
+        }
+        .profile-social {
+            width: 40px; height: 40px; border-radius: 50%; background: white;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--blue-deep); text-decoration: none; font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: all 0.3s;
+        }
+        .profile-social:hover { background: var(--blue-deep); color: white; transform: translateY(-3px); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            /* Tree Responsive */
+            .tree-branch-row { flex-direction: column; gap: 30px; align-items: center; padding-top: 20px; }
+            .tree-line-horizontal { display: none; }
+            .tree-branch-col { width: 100%; }
+            .tree-branch-col::before { display: none; }
+            .tree-node, .tree-node.ceo { width: 100%; max-width: 320px; }
+
+            /* Board Responsive (Linear instead of Circle) */
+            .board-circular-container {
+                height: auto; flex-direction: column; gap: 30px; margin: 20px auto;
+            }
+            .board-circle-line, .board-center-logo { display: none; }
+            .board-member-card {
+                position: relative; width: 100%; max-width: 300px;
+                background: var(--cream); padding: 20px; border-radius: 20px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            }
+            .pos-top, .pos-bottom, .pos-left, .pos-right {
+                position: relative; top: auto; bottom: auto; left: auto; right: auto; transform: none;
+            }
+            .pos-top:hover, .pos-bottom:hover, .pos-left:hover, .pos-right:hover {
+                transform: translateY(-5px);
+            }
+            .board-member-avatar { width: 80px; height: 80px; margin-bottom: 15px; }
+            .board-member-name { font-size: 18px; }
+        }
+
+        @media (max-width: 768px) {
+            .page-hero { padding: 140px 5vw 60px; }
+            .tabs-container { margin-top: -30px; }
+            .tabs-nav { flex-direction: column; gap: 10px; }
+            .tab-btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <div class="nav-wrapper">
+        <nav class="nav-pill">
+            <a href="index.html" class="nav-brand">
+                <img src="assets/makdc-logo.jpg" alt="MAK DC Logo" class="nav-logo" onerror="this.outerHTML='<div style=\'width:40px;height:40px;border-radius:12px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#0c0f0a;\'>MAK</div>'">
+                <div class="nav-brand-name">MAK DC <span>INVESTMENT</span></div>
+            </a>
+            <a href="index.html" class="nav-back-btn">← Back to Home</a>
+        </nav>
+    </div>
+
+    <!-- HERO -->
+    <section class="page-hero">
+        <h1>Our <em>Leadership</em></h1>
+        <p>Guided by a team of experienced professionals dedicated to excellence, innovation, and the sustainable growth of MAK DC Investment.</p>
+    </section>
+
+    <!-- TABS CONTAINER -->
+    <div class="tabs-container">
+        
+        <!-- TABS NAVIGATION -->
+        <div class="tabs-nav">
+            <!-- Management Team Active kwa Default -->
+            <button class="tab-btn active" onclick="switchTab(event, 'management-tab')">
+                <span>👥</span> Management Team
+            </button>
+            <button class="tab-btn" onclick="switchTab(event, 'board-tab')">
+                <span>🏛️</span> Board of Directors
+            </button>
+        </div>
+
+        <!-- TAB 1: MANAGEMENT TEAM -->
+        <div class="tab-content active" id="management-tab">
+            <h2 class="sec-title">Management Structure</h2>
+            <p class="sec-subtitle">Our executive team executes the strategic vision of the Board, overseeing day-to-day operations across all departments. <strong>Click on any member to view their profile.</strong></p>
+            
+            <div class="tree-section">
+                <div class="tree-container">
+                    
+                    <!-- CEO NODE -->
+                    <div class="tree-node ceo" onclick="openProfileModal('ceo')">
+                        <div class="tree-avatar">
+                            <img src="https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&q=80&w=200" alt="CEO">
+                        </div>
+                        <div class="tree-name">Eng. Michael John</div>
+                        <div class="tree-role">Chief Executive Officer (CEO)</div>
+                        <div class="tree-desc">Leads the overall strategic direction and operations of the company.</div>
+                        <div class="tree-click-hint">👆 Click for Profile</div>
+                    </div>
+
+                    <!-- Mistari ya Kuunganisha (Main Vertical Line) -->
+                    <div class="tree-connector-container">
+                        <div class="tree-line-vertical-main"></div>
+                    </div>
+
+                    <!-- BRANCHES (Managers) -->
+                    <div class="tree-branch-row">
+                        
+                        <!-- Horizontal Line inayogawanya kadi -->
+                        <div class="tree-line-horizontal"></div>
+
+                        <!-- Branch 1: Sales -->
+                        <div class="tree-branch-col">
+                            <div class="tree-node" onclick="openProfileModal('sales')">
+                                <div class="tree-avatar" style="background: var(--teal);">
+                                    <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=200" alt="Head of Sales">
+                                </div>
+                                <div class="tree-name">Sarah Mwakyusa</div>
+                                <div class="tree-role">Head of Sales & Marketing</div>
+                                <div class="tree-desc">Drives revenue growth and brand awareness.</div>
+                                <div class="tree-click-hint">👆 Click for Profile</div>
+                            </div>
+                        </div>
+
+                        <!-- Branch 2: Operations -->
+                        <div class="tree-branch-col">
+                            <div class="tree-node" onclick="openProfileModal('ops')">
+                                <div class="tree-avatar" style="background: var(--teal);">
+                                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200" alt="Head of Operations">
+                                </div>
+                                <div class="tree-name">James Kimaro</div>
+                                <div class="tree-role">Head of Operations</div>
+                                <div class="tree-desc">Ensures seamless production and delivery.</div>
+                                <div class="tree-click-hint">👆 Click for Profile</div>
+                            </div>
+                        </div>
+
+                        <!-- Branch 3: Finance -->
+                        <div class="tree-branch-col">
+                            <div class="tree-node" onclick="openProfileModal('finance')">
+                                <div class="tree-avatar" style="background: var(--teal);">
+                                    <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=200" alt="Head of Finance">
+                                </div>
+                                <div class="tree-name">Grace Mushi</div>
+                                <div class="tree-role">Head of Finance</div>
+                                <div class="tree-desc">Manages financial health and investment strategies.</div>
+                                <div class="tree-click-hint">👆 Click for Profile</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: BOARD OF DIRECTORS (CIRCULAR) -->
+        <div class="tab-content" id="board-tab">
+            <h2 class="sec-title">Board of Directors</h2>
+            <p class="sec-subtitle">Our Board provides strategic oversight, ensuring MAK DC Investment Company Limited achieves its long-term vision with integrity and accountability.</p>
+            
+            <div class="board-circular-container">
+                <!-- Mzunguko wa Mistari (Dashed) -->
+                <div class="board-circle-line"></div>
+
+                <!-- Logo ya Katikati -->
+                <div class="board-center-logo">
+                    <img src="assets/makdc-logo.jpg" alt="MAK DC Logo" onerror="this.src='https://via.placeholder.com/150/0288D1/ffffff?text=MAK+DC'">
+                </div>
+
+                <!-- Director 1 (Top) -->
+                <div class="board-member-card pos-top" onclick="openProfileModal('chairman')">
+                    <div class="board-member-avatar">
+                        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=200" alt="Chairman">
+                    </div>
+                    <div class="board-member-name">John Mwita</div>
+                    <div class="board-member-role">Chairman</div>
+                </div>
+
+                <!-- Director 2 (Right) -->
+                <div class="board-member-card pos-right" onclick="openProfileModal('md')">
+                    <div class="board-member-avatar">
+                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200" alt="Managing Director">
+                    </div>
+                    <div class="board-member-name">Amina Said</div>
+                    <div class="board-member-role">Managing Director</div>
+                </div>
+
+                <!-- Director 3 (Bottom) -->
+                <div class="board-member-card pos-bottom" onclick="openProfileModal('fd')">
+                    <div class="board-member-avatar">
+                        <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=200" alt="Finance Director">
+                    </div>
+                    <div class="board-member-name">David Mushi</div>
+                    <div class="board-member-role">Finance Director</div>
+                </div>
+
+                <!-- Director 4 (Left) -->
+                <div class="board-member-card pos-left" onclick="openProfileModal('ops_director')">
+                    <div class="board-member-avatar">
+                        <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=200" alt="Operations Director">
+                    </div>
+                    <div class="board-member-name">Grace Kimaro</div>
+                    <div class="board-member-role">Operations Director</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- PROFILE MODAL (Popup ya Wasifu) -->
+    <div class="profile-modal" id="profileModal" onclick="closeProfileModal(event)">
+        <div class="profile-modal-content">
+            <button class="profile-modal-close" onclick="closeProfileModal()">✕</button>
+            
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img id="modalAvatar" src="" alt="Profile">
+                </div>
+            </div>
+            
+            <div class="profile-body">
+                <h3 class="profile-name" id="modalName">—</h3>
+                <div class="profile-role" id="modalRole">—</div>
+                <p class="profile-bio" id="modalBio">—</p>
+            </div>
+            
+            <div class="profile-footer">
+                <a href="#" class="profile-social" title="Email">✉</a>
+                <a href="#" class="profile-social" title="LinkedIn">in</a>
+                <a href="#" class="profile-social" title="Phone">📞</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 1. TAB SWITCHING LOGIC =====
+        function switchTab(event, tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+
+            event.currentTarget.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // ===== 2. PROFILE DATA =====
+        const profiles = {
+            'ceo': {
+                name: 'Eng. Michael John',
+                role: 'Chief Executive Officer (CEO)',
+                image: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&q=80&w=400',
+                bio: 'Eng. Michael John is a visionary leader with over 15 years of experience in the construction and manufacturing sector. He drives the company’s strategic direction, ensuring innovation and operational excellence. Under his leadership, MAK DC has expanded its market share and embraced sustainable building practices.'
+            },
+            'sales': {
+                name: 'Sarah Mwakyusa',
+                role: 'Head of Sales & Marketing',
+                image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400',
+                bio: 'Sarah is a dynamic marketing strategist who leads our sales team with a customer-first approach. She has been instrumental in building strong relationships with contractors and developers, driving consistent revenue growth and expanding our brand presence across Tanzania.'
+            },
+            'ops': {
+                name: 'James Kimaro',
+                role: 'Head of Operations',
+                image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
+                bio: 'James oversees the entire supply chain, from production to delivery. His expertise in logistics and process optimization ensures that our clients receive high-quality materials on time, every time. He is committed to maintaining safety and efficiency in all operations.'
+            },
+            'finance': {
+                name: 'Grace Mushi',
+                role: 'Head of Finance',
+                image: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=400',
+                bio: 'Grace is a seasoned financial expert responsible for the company’s fiscal health. She manages budgets, investments, and financial planning, ensuring that MAK DC remains financially stable and capable of funding its growth initiatives.'
+            },
+            'chairman': {
+                name: 'John Mwita',
+                role: 'Chairman of the Board',
+                image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400',
+                bio: 'John brings over 20 years of experience in the construction industry and strategic leadership. As Chairman, he guides the Board in setting the long-term vision and ensuring corporate governance. His mentorship has been pivotal in MAK DC’s journey to becoming a trusted name in Tanzania.'
+            },
+            'md': {
+                name: 'Amina Said',
+                role: 'Managing Director',
+                image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400',
+                bio: 'Amina oversees daily operations, ensuring that our commitment to quality and customer satisfaction is upheld across all departments. She bridges the gap between the Board’s strategy and operational execution, fostering a culture of excellence and accountability.'
+            },
+            'fd': {
+                name: 'David Mushi',
+                role: 'Finance Director',
+                image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=400',
+                bio: 'David manages the financial strategy and ensures the company’s resources are used efficiently to drive growth and stability. He brings a wealth of experience in corporate finance and risk management, helping MAK DC make sound investment decisions.'
+            },
+            'ops_director': {
+                name: 'Grace Kimaro',
+                role: 'Operations Director',
+                image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400',
+                bio: 'Grace is responsible for the supply chain, logistics, and ensuring that all projects are executed smoothly from start to finish. She ensures operational efficiency and high standards across all MAK DC projects.'
+            }
+        };
+
+        // ===== 3. OPEN & CLOSE MODAL LOGIC =====
+        function openProfileModal(key) {
+            const data = profiles[key];
+            if (!data) return;
+
+            document.getElementById('modalAvatar').src = data.image;
+            document.getElementById('modalName').textContent = data.name;
+            document.getElementById('modalRole').textContent = data.role;
+            document.getElementById('modalBio').textContent = data.bio;
+
+            document.getElementById('profileModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProfileModal(event) {
+            if (event && event.target !== event.currentTarget && !event.target.classList.contains('profile-modal-close')) {
+                return;
+            }
+            document.getElementById('profileModal').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+    </script>
+
+</body>
+</html>

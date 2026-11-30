@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Order — MAK DC Investment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,600&display=swap" rel="stylesheet">
+    <style>
+:root{
+ --ink:#0a0e14;--ink-2:#1c2740;--paper:#f0f7fc;--cream:#FFFFFF;
+ --blue-deep:#0288D1;--blue-deep-2:#01579B;--blue-dark:#013a6b;
+ --gold:#d4af37;--gold-light:#f3d15e;--gold-soft:rgba(212,175,55,.12);
+ --gray-100:#f8fafc;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--gray-600:#475569;--gray-700:#334155;
+ --emerald:#059669;--emerald-soft:rgba(5,150,105,.1);
+ --radius-sm:8px;--radius-md:14px;--radius-lg:20px;
+ --shadow-md:0 1px 0 rgba(2,40,70,.04),0 10px 30px -14px rgba(2,40,70,.18);
+ --t:.25s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;line-height:1.5;
+ background-image:radial-gradient(rgba(2,40,70,.05) 1px,transparent 1px);background-size:22px 22px}
+.navbar{background:var(--blue-deep-2);padding:14px clamp(16px,4vw,40px);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand-logo{width:42px;height:42px;border-radius:10px;background:var(--gold);display:flex;align-items:center;justify-content:center;color:var(--ink);font-family:'Fraunces',serif;font-weight:800;font-size:20px;overflow:hidden;flex-shrink:0}
+.brand-logo img{width:100%;height:100%;object-fit:cover}
+.brand-text{font-weight:800;color:#fff;font-size:15px;letter-spacing:.5px}
+.brand-sub{font-size:10px;color:var(--gold-light);text-transform:uppercase;letter-spacing:2px;font-weight:600}
+.nav-back{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:13px;font-weight:600;color:#fff;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);transition:var(--t)}
+.nav-back:hover{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.nav-back svg{width:15px;height:15px}
+.container{max-width:1140px;margin:0 auto;padding:48px 20px 64px;width:100%;flex:1}
+.page-header{text-align:left;max-width:1100px;margin:0 auto 28px;animation:up .5s both}
+.header-badge{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--blue-deep);text-transform:uppercase;letter-spacing:2.5px;margin-bottom:10px}
+.header-badge .dot{width:22px;height:2px;background:var(--gold)}
+.page-title{font-family:'Fraunces',serif;font-size:clamp(32px,5vw,52px);font-weight:600;letter-spacing:-1.5px;line-height:1.05;margin-bottom:10px}
+.page-title .accent{font-style:italic;color:var(--blue-deep)}
+.page-sub{color:var(--gray-500);font-size:15px;max-width:480px}
+.stepper{display:flex;align-items:center;gap:0;max-width:1100px;margin:0 auto 36px;padding:14px 18px;background:var(--cream);border:1px solid var(--gray-200);border-radius:999px;overflow-x:auto}
+.step{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.step-circle{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--gray-100);color:var(--gray-500);border:1px solid var(--gray-300)}
+.step.done .step-circle{background:var(--emerald);border-color:var(--emerald);color:#fff}
+.step.active .step-circle{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 0 0 4px var(--gold-soft)}
+.step-label{font-size:12px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:1px}
+.step.active .step-label{color:var(--ink)}
+.step.done .step-label{color:var(--emerald)}
+.step-line{flex:1;min-width:24px;height:1px;background:var(--gray-300);margin:0 14px}
+.step-line.done{background:var(--emerald)}
+.review-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:start;max-width:1100px;margin:0 auto}
+.review-left,.review-right{display:flex;flex-direction:column;gap:20px}
+.review-right{position:sticky;top:96px}
+.card{background:var(--cream);border-radius:var(--radius-lg);padding:26px;border:1px solid var(--gray-200);box-shadow:var(--shadow-md);animation:up .5s both}
+.review-left .card:nth-child(2){animation-delay:.07s}.review-left .card:nth-child(3){animation-delay:.14s}
+.card-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.card-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#e3f2fc;color:var(--blue-deep)}
+.card-icon svg{width:19px;height:19px}
+.card-icon.gold{background:var(--gold-soft);color:#8a6a0e}
+.card-icon.emerald{background:var(--emerald-soft);color:var(--emerald)}
+.card-title{font-family:'Fraunces',serif;font-size:19px;font-weight:600;letter-spacing:-.3px}
+.card-sub{font-size:12.5px;color:var(--gray-500)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px dashed var(--gray-300)}
+.info-item{padding:14px 0;border-bottom:1px dashed var(--gray-300)}
+.info-item:nth-child(odd):not(.full){padding-right:16px}
+.info-item.full{grid-column:1/-1}
+.info-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray-400);margin-bottom:3px}
+.info-value{font-size:14.5px;font-weight:600;color:var(--ink);word-break:break-word}
+.items-list{display:flex;flex-direction:column;border-top:1px dashed var(--gray-300)}
+.item-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px dashed var(--gray-300)}
+.item-name{display:flex;align-items:center;gap:12px;min-width:0}
+.item-qty{font-size:12px;font-weight:700;color:var(--blue-deep);background:#e3f2fc;padding:4px 9px;border-radius:6px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.item-name-text{font-weight:600;font-size:14.5px}
+.item-price{font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grand-total{background:linear-gradient(135deg,var(--blue-deep-2),var(--blue-deep))!important;color:#fff;display:flex;flex-direction:column;gap:6px;position:relative;padding:28px 24px 34px!important}
+.grand-total::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--cream) 7px,transparent 7.5px) repeat-x;background-size:16px 12px}
+.grand-total .label{font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold-light)}
+.grand-total .amount{font-family:'Fraunces',serif;font-size:36px!important;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.transport-card{border:1px solid var(--gold)!important}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:6px}
+.form-input,.form-textarea{width:100%;padding:12px 14px;border:1px solid var(--gray-300);border-radius:10px;background:#fff;font:inherit;font-size:14.5px;color:var(--ink);transition:var(--t)}
+.form-textarea{min-height:80px;resize:vertical}
+.form-input:focus,.form-textarea:focus{outline:none;border-color:var(--blue-deep);box-shadow:0 0 0 3px #e3f2fc}
+.info-note{background:#e3f2fc;color:var(--blue-deep-2);border-radius:10px;font-size:13px}
+.info-note svg{width:16px;height:16px}
+.review-right svg{display:block}
+.review-actions{display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px 20px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:var(--t);border:1px solid transparent}
+.btn-submit{background:var(--gold);color:var(--ink);box-shadow:0 10px 24px -10px rgba(212,175,55,.8)}
+.btn-submit:hover:not(:disabled){background:var(--gold-light);transform:translateY(-1px)}
+.btn-submit:disabled{opacity:.7;cursor:wait}
+.btn-edit{background:transparent;color:var(--ink);border-color:var(--gray-300)}
+.btn-edit:hover{border-color:var(--ink);background:var(--cream)}
+.loader-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:80px 0}
+.spinner{display:inline-block;width:36px;height:36px;border:3px solid var(--gray-200);border-top-color:var(--blue-deep);border-radius:50%;animation:spin .8s linear infinite}
+.loader-text{color:var(--gray-500);font-size:14px;font-weight:500}
+.footer{background:var(--blue-dark);color:rgba(255,255,255,.6);text-align:center;padding:28px 20px;font-size:13px;line-height:1.7}
+.footer strong{color:var(--gold-light);font-weight:700;letter-spacing:.5px}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:900px){.review-layout{grid-template-columns:1fr}.review-right{position:static}}
+@media (max-width:560px){.container{padding:28px 14px 48px}.brand-sub,.step-label{display:none}.nav-back{padding:8px 12px;font-size:12px}.card{padding:20px}.info-grid{grid-template-columns:1fr}.info-item:nth-child(odd):not(.full){padding-right:0}.step-line{margin:0 8px}.stepper{justify-content:space-between}}
+</style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="customer-portal.html" class="brand">
+            <div class="brand-logo">
+                <img src="assets/makdc-logo.jpg" alt="MAK DC" onerror="this.style.display='none'; this.parentElement.textContent='M'">
+            </div>
+            <div>
+                <div class="brand-text">MAK DC INVESTMENT</div>
+                <div class="brand-sub">Customer Portal</div>
+            </div>
+        </a>
+        <a href="customer-portal.html" class="nav-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to Portal
+        </a>
+    </nav>
+
+    <!-- Content -->
+    <div class="container">
+        <!-- Page Header -->
+        <header class="page-header">
+            <div class="header-badge">
+                <span class="dot"></span>
+                Final Step
+            </div>
+            <h1 class="page-title">Review Your <span class="accent">Order</span></h1>
+            <p class="page-sub">Please confirm all details are correct before submitting your order.</p>
+        </header>
+
+        <!-- Stepper -->
+        <div class="stepper" aria-label="Order progress">
+            <div class="step done">
+                <span class="step-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <span class="step-label">Cart</span>
+            </div>
+            <span class="step-line done"></span>
+            <div class="step done">
+                <span class="step-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <span class="step-label">Details</span>
+            </div>
+            <span class="step-line done"></span>
+            <div class="step active">
+                <span class="step-circle">3</span>
+                <span class="step-label">Review</span>
+            </div>
+            <span class="step-line"></span>
+            <div class="step">
+                <span class="step-circle">4</span>
+                <span class="step-label">Done</span>
+            </div>
+        </div>
+
+        <!-- Preview Body (JS fills this) -->
+        <div id="previewBody">
+            <div class="loader-wrap">
+                <div class="spinner"></div>
+                <div class="loader-text">Loading your order…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <strong>MAK DC Investment Company LTD</strong><br>
+        Quality service is our priority.
+    </footer>
+
+    <script>
+        // ===== CONFIG =====
+        const API_URL = 'https://makdc-project.onrender.com/api';
+
+        let orderData = null;
+        let transportMode = null;
+
+        // ===== SVG ICONS =====
+        const ICONS = {
+            user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+            truck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+            cart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>`,
+            money: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+            building: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></svg>`,
+            alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+            info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+            check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+            arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>`
+        };
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedData = localStorage.getItem('pending_order_data');
+            if (!savedData) {
+                alert('No order data found. Please create an order first.');
+                window.location.href = 'customer-portal.html';
+                return;
+            }
+            try {
+                orderData = JSON.parse(savedData);
+                transportMode = orderData.transportMode;
+                renderPreview(orderData);
+            } catch (err) {
+                console.error('Error parsing order data:', err);
+                alert('Invalid order data. Please try again.');
+                window.location.href = 'customer-portal.html';
+            }
+        });
+
+        // ===== RENDER =====
+        function renderPreview(data) {
+            const isCompany = data.deliveryType === 'Company Delivery';
+
+            // Items
+            const itemsHtml = data.items.map(item => `
+                <div class="item-row">
+                    <span class="item-name">
+                        <span class="item-qty">${item.quantity}×</span>
+                        <span class="item-name-text">${item.productName}</span>
+                    </span>
+                    <span class="item-price">TSh ${Number(item.subtotal).toLocaleString()}</span>
+                </div>
+            `).join('');
+
+            // Transport Form (Iliyowekwa upande wa kulia)
+            let transportHtml = '';
+            if (isCompany) {
+                if (transportMode === 'customer') {
+                    transportHtml = `
+                        <div class="card transport-card" style="margin-bottom: 0;">
+                            <div class="card-header">
+                                <div class="card-icon gold">${ICONS.money}</div>
+                                <div>
+                                    <div class="card-title">Transportation Fee</div>
+                                    <div class="card-sub">Propose a fair price</div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="previewTransportOffer">Your offer (TSh) *</label>
+                                <input type="number" id="previewTransportOffer" class="form-input" placeholder="e.g. 60000" min="1" value="${data.customerOffer || ''}" oninput="updateOffer(this.value)">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="previewTransportNote">Notes (Optional)</label>
+                                <textarea id="previewTransportNote" class="form-textarea" placeholder="e.g. Small load..." oninput="updateNote(this.value)">${data.customerNote || ''}</textarea>
+                            </div>
+                            <div class="info-note" style="margin-top: 12px; padding: 10px 14px; font-size: 12px; display: flex; gap: 8px; align-items: flex-start;">
+                                <span style="flex-shrink: 0; width: 16px; height: 16px;">${ICONS.info}</span> 
+                                <span>Your offer will be reviewed by Sales.</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (transportMode === 'company') {
+                    transportHtml = `
+                        <div class="card" style="border: 2px solid var(--blue-deep); margin-bottom: 0;">
+                            <div class="card-header">
+                                <div class="card-icon">${ICONS.building}</div>
+                                <div>
+                                    <div class="card-title">Transportation Fee</div>
+                                    <div class="card-sub">Company will set price</div>
+                                </div>
+                            </div>
+                            <div class="info-note" style="margin: 0; padding: 12px; display: flex; gap: 8px; align-items: flex-start;">
+                                <span style="flex-shrink: 0; width: 16px; height: 16px;">${ICONS.info}</span>
+                                <span>Sales will calculate the cost and contact you.</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Main HTML
+            const html = `
+                <div class="review-layout">
+                    <!-- LEFT COLUMN -->
+                    <div class="review-left">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-icon">${ICONS.user}</div>
+                                <div>
+                                    <div class="card-title">Customer Info</div>
+                                </div>
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item"><div class="info-label">Name</div><div class="info-value">${data.name}</div></div>
+                                <div class="info-item"><div class="info-label">Phone</div><div class="info-value">${data.phone}</div></div>
+                                <div class="info-item"><div class="info-label">Email</div><div class="info-value">${data.email}</div></div>
+                                <div class="info-item"><div class="info-label">Location</div><div class="info-value">${data.district}, ${data.region}</div></div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-icon gold">${ICONS.truck}</div>
+                                <div>
+                                    <div class="card-title">Delivery Details</div>
+                                </div>
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item ${isCompany ? '' : 'full'}">
+                                    <div class="info-label">Type</div>
+                                    <div class="info-value">${isCompany ? 'Company Delivery' : 'Self Pickup'}</div>
+                                </div>
+                                ${isCompany ? `<div class="info-item full"><div class="info-label">Address</div><div class="info-value">${data.deliveryAddress || '—'}</div></div>` : ''}
+                                ${data.expectedDate ? `<div class="info-item"><div class="info-label">Date</div><div class="info-value">${new Date(data.expectedDate).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'})}</div></div>` : ''}
+                                ${data.timeSlot ? `<div class="info-item"><div class="info-label">Time</div><div class="info-value">${data.timeSlot}</div></div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-icon emerald">${ICONS.cart}</div>
+                                <div>
+                                    <div class="card-title">Order Items</div>
+                                </div>
+                            </div>
+                            <div class="items-list">${itemsHtml}</div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN -->
+                    <div class="review-right">
+                        <!-- Jumla -->
+                        <div class="card" style="margin-bottom: 0; padding: 0; overflow: hidden;">
+                            <div class="grand-total" style="margin-top: 0;">
+                                <span class="label">${isCompany ? 'Items Subtotal' : 'Grand Total'}</span>
+                                <span class="amount">TSh ${Number(data.itemsTotal).toLocaleString()}</span>
+                            </div>
+                        </div>
+
+                        <!-- Transport -->
+                        ${transportHtml}
+
+                        <!-- Note -->
+                        <div style="padding: 16px; background: var(--gold-soft); border-radius: var(--radius-md); font-size: 13px; color: var(--gray-700); line-height: 1.6; display: flex; gap: 12px; align-items: flex-start;">
+                            <span style="color: var(--gold); flex-shrink: 0; width: 18px; height: 18px;">${ICONS.alert}</span>
+                            <span>
+                                <strong>Note:</strong> Clicking Submit generates a <strong>Tracking ID</strong>. ${isCompany ? 'Transport cost will be confirmed later.' : ''}
+                            </span>
+                        </div>
+
+                        <!-- Vitufe -->
+                        <div class="review-actions">
+                            <button class="btn btn-submit" id="submitBtn" onclick="submitOrder()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                Confirm &amp; Submit
+                            </button>
+                            <button class="btn btn-edit" onclick="backToEdit()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                                Edit Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('previewBody').innerHTML = html;
+        }
+
+        function updateOffer(val) {
+            if (orderData) {
+                orderData.customerOffer = parseFloat(val) || 0;
+                saveToLocal();
+            }
+        }
+        function updateNote(val) {
+            if (orderData) {
+                orderData.customerNote = val;
+                saveToLocal();
+            }
+        }
+        function saveToLocal() {
+            localStorage.setItem('pending_order_data', JSON.stringify(orderData));
+        }
+
+        // ===== NAVIGATION =====
+        function backToEdit() {
+            window.location.href = 'customer-portal.html?edit=1';
+        }
+
+        // ===== SUBMIT =====
+        async function submitOrder() {
+            const btn = document.getElementById('submitBtn');
+            if (!orderData) return;
+
+            if (orderData.deliveryType === 'Company Delivery' && transportMode === 'customer') {
+                if (!orderData.customerOffer || orderData.customerOffer <= 0) {
+                    alert('Please enter your transport offer.');
+                    return;
+                }
+            }
+
+            btn.disabled = true;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;border-top-color:var(--ink);border-color:rgba(0,0,0,0.2);border-top-color:var(--ink);"></span> Submitting…`;
+
+            try {
+                let transportFeeStatus = 'not-required';
+                let initialNegotiation = null;
+
+                if (orderData.deliveryType === 'Company Delivery') {
+                    if (transportMode === 'customer') {
+                        transportFeeStatus = 'negotiation-requested';
+                        initialNegotiation = {
+                            amount: orderData.customerOffer,
+                            note: orderData.customerNote || null,
+                            proposedBy: 'customer'
+                        };
+                    } else if (transportMode === 'company') {
+                        transportFeeStatus = 'company-to-fill';
+                    }
+                }
+
+                const payload = {
+                    customerName: orderData.name,
+                    phone: orderData.phone,
+                    email: orderData.email,
+                    region: orderData.region,
+                    district: orderData.district,
+                    deliveryAddress: orderData.deliveryAddress,
+                    deliveryType: orderData.deliveryType,
+                    expectedDate: orderData.expectedDate || null,
+                    timeSlot: orderData.timeSlot || null,
+                    notes: orderData.notes || null,
+                    items: orderData.items,
+                    source: 'Customer Portal',
+                    transportFeeStatus: transportFeeStatus,
+                    initialNegotiation: initialNegotiation
+                };
+
+                const response = await fetch(`${API_URL}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || 'Failed to submit order');
+                }
+
+                const data = await response.json();
+                const trackingId = data.order.orderId;
+
+                localStorage.setItem('last_tracking_id', trackingId);
+                localStorage.setItem('last_notify_email', orderData.email);
+                localStorage.setItem('last_notify_phone', orderData.phone);
+                localStorage.removeItem('pending_order_data');
+
+                window.location.href = `customer-portal.html?success=${trackingId}`;
+
+            } catch (err) {
+                console.error('Submit error:', err);
+                alert('❌ Submission Failed: ' + err.message);
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+    </script>
+</body>
+</html>

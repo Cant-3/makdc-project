@@ -1,4 +1,4 @@
-// backend/services/email.service.js
+
 const { Resend } = require('resend');
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -265,8 +265,8 @@ async function sendSalesNewOrder(order) {
         subject: `🔔 ODA MPYA: ${order.orderId}`,
         title: 'Mkuu wa Kitengo cha Mauzo',
         message: 'Kuna oda mpya imeingia kupitia mfumo. Tafadhali kagua taarifa za mteja na bidhaa, kisha uwasilishe kwa Idara ya Fedha kwa ajili ya ukaguzi wa malipo.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/sales-dashboard.html',
-        actionText: 'Nenda Kwenye Sales Dashboard', badgeColor: '#F57F17'
+        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Sales Dashboard', badgeColor: '#F57F17'
     });
 }
 
@@ -276,8 +276,8 @@ async function sendFinanceNewOrder(order) {
         subject: `💰 ODA IMETHIBITISHWA: ${order.orderId}`,
         title: 'Mkuu wa Idara ya Fedha',
         message: 'Oda hii imekaguliwa na kuwasilishwa na timu ya Mauzo. Tafadhali kagua malipo na uthibitishe ili iende kwa Meneja Uendeshaji.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/finance-dashboard.html',
-        actionText: 'Nenda Kwenye Finance Dashboard', badgeColor: '#D32F2F'
+        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Finance Dashboard', badgeColor: '#D32F2F'
     });
 }
 
@@ -287,8 +287,8 @@ async function sendManagerApproval(order) {
         subject: `📝 ODA INAHITAJI IDHINI: ${order.orderId}`,
         title: 'Meneja Uendeshaji',
         message: 'Malipo ya oda hii yamethibitishwa na Idara ya Fedha. Tafadhali pitia taarifa na upe idhini ili iende kwa CEO kwa idhini ya mwisho.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/manager-dashboard.html',
-        actionText: 'Nenda Kwenye Manager Dashboard', badgeColor: '#7B1FA2'
+        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Manager Dashboard', badgeColor: '#7B1FA2'
     });
 }
 
@@ -298,8 +298,8 @@ async function sendOrderApprovedForDelivery(order) {
         subject: `📦 ODA TAYARI KUSAFIRISHWA: ${order.orderId}`,
         title: 'Timu ya Usafirishaji (Delivery)',
         message: 'CEO ameidhinisha oda hii. Mzigo uko tayari kwa ajili ya usafirishaji. Tafadhali wasiliana na mteja kwa maelekezo ya usafirishaji.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/delivery-dashboard.html',
-        actionText: 'Nenda Kwenye Delivery Dashboard', badgeColor: '#0288D1'
+        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Sales Dashboard', badgeColor: '#0288D1'
     });
 }
 
@@ -319,8 +319,8 @@ async function sendProcurementNewRequest(procurement) {
             totalAmount: procurement.totalAmount || procurement.total_amount || 0,
             items: procurement.items || []
         },
-        actionUrl: 'https://makdcinvestments.co.tz/procurement-dashboard.html',
-        actionText: 'Nenda Kwenye Procurement Dashboard',
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Procurement Dashboard',
         badgeColor: '#f59e0b'
     });
 }
@@ -338,8 +338,8 @@ async function sendProcurementToManager(procurement) {
             totalAmount: procurement.totalAmount || procurement.total_amount || 0,
             items: procurement.items || []
         },
-        actionUrl: 'https://makdcinvestments.co.tz/manager-dashboard.html',
-        actionText: 'Nenda Kwenye Manager Dashboard',
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Manager Dashboard',
         badgeColor: '#3b82f6'
     });
 }
@@ -480,6 +480,189 @@ async function sendFuelIssuedAlert(fuelData) {
         console.error('❌ Kosa la mfumo (Fuel Alert):', error.message);
     }
 }
+// ================================================================
+// 9. EMAIL ZA PRODUCTION (Engineer)
+// ================================================================
+
+// A. Raw Material Received Alert
+async function sendRawMaterialReceivedAlert(data) {
+    await sendWorkflowEmail({
+        to: process.env.PROCUREMENT_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `📦 MALIGHAFI IMEPOKELEWA: ${data.materialName}`,
+        title: 'Procurement / Store Officer',
+        message: `Mtu wa Production amepokea malighafi mpya. Tafadhali hakikisha taarifa za stock zimesasishwa.`,
+        order: {
+            orderId: `RM-${Date.now()}`,
+            customerName: data.receivedBy,
+            totalAmount: data.totalCost || 0,
+            items: [{ item_name: data.materialName, quantity: data.quantity, estimated_price: data.unitCost }]
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/procurement-dashboard.html',
+        actionText: 'Angalia Stock',
+        badgeColor: '#0288D1'
+    });
+}
+
+// B. Production Batch Created Alert
+async function sendProductionBatchCreatedAlert(batch) {
+    await sendWorkflowEmail({
+        to: process.env.QA_EMAIL || process.env.MANAGER_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `🏭 BATCH MPYA YA UZALISHAJI: ${batch.batchNo}`,
+        title: 'Quality Assurance Team',
+        message: `Batch mpya ya uzalishaji imeundwa. Tafadhali kagua ubora (QC) kabla ya kupeleka kwa Sales.`,
+        order: {
+            orderId: batch.batchNo,
+            customerName: batch.producedBy || 'Engineer',
+            totalAmount: 0,
+            items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Engneer Dashboard',
+        badgeColor: '#F57F17'
+    });
+}
+
+// C. QC Result Alert (Approved/Rejected)
+async function sendQCResultAlert(batch, status) {
+    await sendWorkflowEmail({
+        to: process.env.MANAGER_EMAIL,
+        cc: [process.env.CEO_EMAIL, process.env.PRODUCTION_EMAIL],
+        subject: `🔍 MATOKEO YA QC: ${batch.batchNo} - ${status.toUpperCase()}`,
+        title: 'Management',
+        message: status === 'passed' 
+            ? `Batch ${batch.batchNo} imepita Quality Check. Tafadhali ruhusu kupelekwa Sales.`
+            : `Batch ${batch.batchNo} imekataliwa Quality Check. Tafadhali angalia sababu na uchukue hatua.`,
+        order: {
+            orderId: batch.batchNo,
+            customerName: 'QA Team',
+            totalAmount: 0,
+            items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/engineer-dashboard.html',
+        actionText: 'Angalia Batch',
+        badgeColor: status === 'passed' ? '#22c55e' : '#dc2626'
+    });
+}
+
+// D. Stock Released to Sales Alert
+async function sendStockReleasedToSalesAlert(data) {
+    await sendWorkflowEmail({
+        to: process.env.SALES_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `📤 BIDHAA ZIMETOLEWA KWA SALES: ${data.productName}`,
+        title: 'Sales Manager',
+        message: `Bidhaa zifuatazo zimetolewa kutoka Production kwenda Sales. Tafadhali wasiliana na timu yako kwa ajili ya mauzo.`,
+        order: {
+            orderId: data.batchNo,
+            customerName: 'Production Team',
+            totalAmount: data.totalValue || 0,
+            items: [{ item_name: data.productName, quantity: data.quantity, estimated_price: data.unitPrice }]
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Sales Dashboard',
+        badgeColor: '#22c55e'
+    });
+}
+// ================================================================
+// 10. EMAIL ZA FINANCE
+// ================================================================
+
+// A. Order Paid Alert (Kwa Sales na CEO)
+async function sendOrderPaidAlert(order) {
+    await sendWorkflowEmail({
+        to: process.env.SALES_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `✅ MALIPO YAMEKAMILIKA: Oda ${order.orderId}`,
+        title: 'Sales Manager',
+        message: `Malipo ya oda hii yamekamilika. Tafadhali wasiliana na mteja kuhusu usafirishaji.`,
+        order: order,
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Sales Dashboard',
+        badgeColor: '#22c55e'
+    });
+}
+
+// B. Payment Sent to Manager Alert
+async function sendPaymentToManagerAlert(payment) {
+    await sendWorkflowEmail({
+        to: process.env.MANAGER_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `💰 MALIPO YANAHITAJI IDHINI: ${payment.reference}`,
+        title: 'Meneja Uendeshaji',
+        message: `Malipo mapya yameundwa na Finance. Tafadhali pitia na upe idhini ili yaende kwa CEO.`,
+        order: {
+            orderId: payment.reference,
+            customerName: payment.vendor || 'Vendor',
+            totalAmount: payment.amount || 0,
+            items: []
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Manager Dashboard',
+        badgeColor: '#3b82f6'
+    });
+}
+
+// C. Payment Approved by CEO Alert (Kwa Finance)
+async function sendPaymentApprovedAlert(payment) {
+    await sendWorkflowEmail({
+        to: process.env.FINANCE_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `✅ MALIPO YAMEIDHINISHWA: ${payment.reference}`,
+        title: 'Finance Officer',
+        message: `CEO ameidhinisha malipo ${payment.reference}. Unaweza kulipa sasa.`,
+        order: {
+            orderId: payment.reference,
+            customerName: payment.vendor || 'Vendor',
+            totalAmount: payment.amount || 0,
+            items: []
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Finance Dashboard',
+        badgeColor: '#22c55e'
+    });
+}
+
+// D. Payroll Sent to Manager Alert
+async function sendPayrollToManagerAlert(payroll) {
+    await sendWorkflowEmail({
+        to: process.env.MANAGER_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `📋 PAYROLL INAHITAJI IDHINI: ${payroll.payrollId}`,
+        title: 'Meneja Uendeshaji',
+        message: `Payroll ya mwezi ${payroll.month}/${payroll.year} imeundwa na Finance. Tafadhali pitia na upe idhini.`,
+        order: {
+            orderId: payroll.payrollId,
+            customerName: `Payroll ${payroll.month}/${payroll.year}`,
+            totalAmount: payroll.totalAmount || 0,
+            items: []
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Manager Dashboard',
+        badgeColor: '#f59e0b'
+    });
+}
+
+// E. Fund Transfer Sent to Manager Alert
+async function sendFundTransferToManagerAlert(transfer) {
+    await sendWorkflowEmail({
+        to: process.env.MANAGER_EMAIL,
+        cc: [process.env.CEO_EMAIL],
+        subject: `💸 FUND TRANSFER INAHITAJI IDHINI: ${transfer.reference}`,
+        title: 'Meneja Uendeshaji',
+        message: `Fund Transfer mpya imeundwa na Finance. Tafadhali pitia na upe idhini.`,
+        order: {
+            orderId: transfer.reference,
+            customerName: transfer.fromAccount || 'Account',
+            totalAmount: transfer.amount || 0,
+            items: []
+        },
+        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
+        actionText: 'Browse to Manager Dashboard',
+        badgeColor: '#8b5cf6'
+    });
+}
 
 module.exports = {
     sendCEOAlert,
@@ -488,8 +671,20 @@ module.exports = {
     sendFinanceNewOrder,
     sendManagerApproval,
     sendOrderApprovedForDelivery,
+
+
     sendProcurementNewRequest,
     sendProcurementToManager,
     sendProcurementToCEO,
-    sendFuelIssuedAlert
+    sendFuelIssuedAlert,
+    
+    sendRawMaterialReceivedAlert,
+    sendProductionBatchCreatedAlert,
+    sendQCResultAlert,
+    sendStockReleasedToSalesAlert,
+    sendOrderPaidAlert,
+    sendPaymentToManagerAlert,
+    sendPaymentApprovedAlert,
+    sendPayrollToManagerAlert,
+    sendFundTransferToManagerAlert
 };

@@ -1,4 +1,3 @@
-
 let currentUser = null;
 let currentDeptUser = null;
 let currentProfilePic = null;
@@ -138,6 +137,10 @@ function esc(str) {
 function normalizePhone(phone) {
     return (phone || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
 }
+const isCompanyDeliveryOrder = o => ['Company Delivery', 'company'].includes(o.deliveryType);
+const transportBlocksFinance = o =>
+    isCompanyDeliveryOrder(o) && !['agreed', 'not-required'].includes(o.transportFeeStatus);
+const orderTotalOf = o => Number(o.grandTotal || o.totalAmount || 0);
 
 function getItemCount(order) {
     if (!order) return 0;
@@ -1631,7 +1634,9 @@ function renderAllOrders(orders) {
 
         if (order.status === 'pending') {
             actions += ` <button onclick="openEditOrderModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🖋️ Edit</button>`;
-            actions += ` <button onclick="openSendToFinanceModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📤 Send</button>`;
+            if (!transportBlocksFinance(order)) {
+                actions += ` <button onclick="openSendToFinanceModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📤 Send</button>`;
+            }
         }
         if (order.status === 'paid') {
             actions += ` <button onclick="openDeliveryModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🚚 Deliver</button>`;
@@ -1657,38 +1662,111 @@ function renderAllOrders(orders) {
     }).join('');
 }
 
-function renderPendingOrders(orders) {
-    const container = document.getElementById('waitingApprovalContainer');
-    if (!container) return;
 
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">⏳</span><div class="empty-title">No Orders Waiting</div><div class="empty-desc">Orders that need review will appear here.</div></div>`;
-        return;
+// ================================================================
+// ORDER CARD (Waiting Orders + Customer Orders)
+// ================================================================
+const ORDER_STATUS_UI = {
+    'pending':           ['Pending', 'amber'],
+    'ready-for-finance': ['Sent to Finance', 'blue'],
+    'awaiting-payment':  ['Awaiting Payment', 'amber'],
+    'postpaid-approved': ['Postpaid Approved', 'blue'],
+    'paid':              ['Paid', 'green'],
+    'manager-approved':  ['Manager Approved', 'blue'],
+    'ceo-approved':      ['CEO Approved', 'blue'],
+    'delivered':         ['Delivered', 'green'],
+    'completed':         ['Completed', 'green'],
+    'rejected':          ['Rejected', 'red']
+};
+
+function transportPanelHtml(order) {
+    if (order.status !== 'pending' || !isCompanyDeliveryOrder(order)) return '';
+    if (order.transportFeeStatus === 'not-required') return '';
+    if (order.transportFeeStatus === 'agreed') {
+        return `<div class="oc-transport is-agreed">
+            <div><span class="oc-transport-title">🚚 Usafiri umekubaliwa</span>
+            <p>TSh ${Number(order.transportFee || 0).toLocaleString()}</p></div></div>`;
     }
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(245,158,11,0.15);color:#f59e0b;">⏳ PENDING</span>
+
+    const last = (order.transportNegotiations || []).slice(-1)[0];
+    const amount = last ? `TSh ${Number(last.amount).toLocaleString()}` : '';
+    let message = 'Mteja anasubiri uweke bei ya usafiri.';
+    let button = `<button class="oc-btn oc-btn-transport" onclick="salesOpenCounterForm('${order.orderId}', 0)">Weka Bei</button>`;
+
+    if (last && last.status === 'pending' && last.proposedBy === 'customer') {
+        message = `Mteja ameomba <strong>${amount}</strong>${last.note ? ` · "${esc(last.note)}"` : ''}`;
+        button = `<button class="oc-btn oc-btn-transport" onclick="viewOrder('${order.orderId}')">Jibu Offer</button>`;
+    } else if (last && last.status === 'pending') {
+        message = `Umetoa <strong>${amount}</strong>. Inasubiri majibu ya mteja.`;
+        button = '';
+    } else if (last && last.status === 'rejected') {
+        message = 'Offer imekataliwa. Weka bei yako au subiri offer mpya.';
+    }
+
+    return `<div class="oc-transport">
+        <div><span class="oc-transport-title">🚚 Gharama ya usafiri</span><p>${message}</p></div>
+        ${button}
+    </div>`;
+}
+
+function orderCardHtml(order) {
+    const [label, tone] = ORDER_STATUS_UI[order.status] || [order.status || 'Pending', 'amber'];
+    const isPending = order.status === 'pending';
+    const name = order.customerName || '—';
+    const initials = name.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    const date = order.createdAt
+        ? new Date(order.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '';
+    const location = [order.district, order.region].filter(Boolean).join(', ') || '—';
+
+    return `
+        <article class="oc-card">
+            <header class="oc-head">
+                <div><span class="oc-id">${esc(order.orderId)}</span><span class="oc-date">${date}</span></div>
+                <span class="oc-status tone-${tone}">${esc(label)}</span>
+            </header>
+            <div class="oc-customer">
+                <span class="oc-avatar">${esc(initials)}</span>
+                <div>
+                    <div class="oc-name">${esc(name)}</div>
+                    <div class="oc-phone">${esc(order.phone || '—')}</div>
+                </div>
             </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>📧 ${esc(order.email || '—')}</div>
-                <div>📍 ${esc(order.district || '—')}, ${esc(order.region || '—')}</div>
-                <div>📦 ${order.totalItems || (order.items || []).length || 0} items</div>
-            </div>
-            <div class="inc-total">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-                <button class="btn-accept" onclick="openSendToFinanceModal('${order.orderId}')">📤 Send to Finance</button>
-                <button class="btn-reject" onclick="openRejectOrderModal('${order.orderId}')">❌ Reject</button>
-            </div>
-        </div>
-    `).join('');
+            <dl class="oc-details">
+                <div><dt>Email</dt><dd>${esc(order.email || '—')}</dd></div>
+                <div><dt>Eneo</dt><dd>${esc(location)}</dd></div>
+                <div><dt>Delivery</dt><dd>${isCompanyDeliveryOrder(order) ? 'Company Delivery' : 'Self Pickup'}</dd></div>
+                <div><dt>Bidhaa</dt><dd>${order.totalItems || (order.items || []).length || 0} items</dd></div>
+            </dl>
+            ${order.hasProductionItems ? '<div class="oc-note">⏳ Baadhi ya bidhaa zinatengenezwa</div>' : ''}
+            ${transportPanelHtml(order)}
+            <footer class="oc-foot">
+                <div class="oc-total"><span>Jumla</span><strong>TSh ${orderTotalOf(order).toLocaleString()}</strong></div>
+                <div class="oc-actions">
+                    <button class="oc-btn" onclick="viewOrder('${order.orderId}')">View</button>
+                    ${isPending ? `
+                        <button class="oc-btn" onclick="openEditOrderModal('${order.orderId}')">Edit</button>
+                        <button class="oc-btn oc-btn-danger" onclick="openRejectOrderModal('${order.orderId}')">Reject</button>
+                        <button class="oc-btn oc-btn-primary" ${transportBlocksFinance(order)
+                            ? 'disabled title="Kubalianeni gharama ya usafiri kwanza"'
+                            : `onclick="openSendToFinanceModal('${order.orderId}')"`}>Send to Finance</button>
+                    ` : ''}
+                </div>
+            </footer>
+        </article>
+    `;
+}
+
+function renderOrderCards(containerId, orders, emptyTitle) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = orders.length
+        ? `<div class="oc-grid">${orders.map(orderCardHtml).join('')}</div>`
+        : `<div class="empty-state"><span class="empty-icon">📭</span><div class="empty-title">${emptyTitle}</div></div>`;
+}
+
+function renderPendingOrders(orders) {
+    renderOrderCards('waitingApprovalContainer', orders, 'No Orders Waiting');
 }
 
 function renderReadyForFinanceOrders(orders) {
@@ -1785,40 +1863,7 @@ function renderDeliveredOrders(orders) {
 }
 
 function renderCustomerOrders(orders) {
-    const container = document.getElementById('customerOrdersContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">📭</span><div class="empty-title">No Customer Orders Yet</div><div class="empty-desc">Orders placed through the customer portal will appear here.</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(107,125,63,0.15);color:#6b7d3f;">🌐 CUSTOMER PORTAL</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>📧 ${esc(order.email || '—')}</div>
-                <div>📍 ${esc(order.district || '—')}, ${esc(order.region || '—')}</div>
-                <div>📦 ${order.totalItems || (order.items || []).length || 0} items</div>
-            </div>
-            <div class="inc-total">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-                ${order.status === 'pending' ? `
-                    <button class="btn-accept" onclick="openSendToFinanceModal('${order.orderId}')">📤 Send to Finance</button>
-                    <button class="btn-reject" onclick="openRejectOrderModal('${order.orderId}')">❌ Reject</button>
-                ` : ''}
-            </div>
-        </div>
-    `).join('');
+    renderOrderCards('customerOrdersContainer', orders, 'No Customer Orders Yet');
 }
 
 function renderRejectedOrders(orders) {
@@ -2159,7 +2204,7 @@ async function openSendToFinanceModal(orderId) {
 
     document.getElementById('sendFinanceOrderId').textContent = orderId;
     document.getElementById('sendFinanceCustomer').textContent = `${order.customerName || '—'} • ${order.phone || '—'}`;
-    document.getElementById('sendFinanceAmount').textContent = 'TSh ' + Number(order.totalAmount || 0).toLocaleString();
+    document.getElementById('sendFinanceAmount').textContent = 'TSh ' + orderTotalOf(order).toLocaleString()
     document.getElementById('sendFinanceNotesModern').value = '';
 
     const btn = document.getElementById('sendFinanceBtnModern');
@@ -2172,6 +2217,7 @@ async function openSendToFinanceModal(orderId) {
 
     const modal = document.getElementById('sendToFinanceModalModern');
     if (modal) modal.classList.add('show');
+    
 }
 
 function closeSendToFinanceModern() {
@@ -2481,7 +2527,7 @@ function addEditItemRow(productName = '', qty = 1, unitPrice = 0) {
     row.style.borderBottom = '1px solid #e5e7eb';
     row.innerHTML = `
         <td style="padding:8px 6px;">
-            <select class="edit-product-select" onchange="updateEditTotals()" style="width:100%; padding:7px 10px; border:1.5px solid #e5e7eb; border-radius:6px; font-size:12px; font-family:inherit; background:white;">
+            <select class="edit-product-select" onchange="this.closest('tr').querySelector('.edit-price-input').value = this.options[this.selectedIndex].dataset.price || 0; updateEditTotals()" style="width:100%; padding:7px 10px; border:1.5px solid #e5e7eb; border-radius:6px; font-size:12px; font-family:inherit; background:white;">
                 <option value="">-- Select --</option>
                 ${options}
             </select>
@@ -2588,16 +2634,18 @@ async function saveSalesEditedOrder(btn) {
     const original = setButtonLoading(btn, '⏳ Saving...');
 
     try {
-        await API.salesEditOrder(currentEditOrderId, { items, notes });
+        await API.salesEditOrder(currentEditOrderId, { items, salesReviewNotes: notes });
         sessionStorage.removeItem(`order_cache_${currentEditOrderId}`);
 
         statusDiv.className = 'status-msg success';
         statusDiv.textContent = '✓ Order updated!';
         showToast('✅ Order updated!', 'success');
 
-        setTimeout(() => {
+        setTimeout(async () => {
             closeModal('editOrderModal');
-            loadSalesDashboard();
+            restoreButton(btn, original);
+            await loadSalesDashboard();
+            if (typeof loadDashboard === 'function') loadDashboard();
         }, 1000);
 
     } catch (err) {
@@ -2606,10 +2654,6 @@ async function saveSalesEditedOrder(btn) {
         restoreButton(btn, original);
     }
 }
-
-// ================================================================
-// VIEW ORDER
-// ================================================================
 async function viewOrder(orderId) {
     const modal = document.getElementById('viewOrderModal');
     const body = document.getElementById('viewOrderBody');
@@ -2620,18 +2664,9 @@ async function viewOrder(orderId) {
     if (modal) modal.classList.add('show');
 
     const cacheKey = `order_cache_${orderId}`;
-    const cached = sessionStorage.getItem(cacheKey);
-
-    if (cached) {
-        try {
-            const order = JSON.parse(cached);
-            const cacheAge = Date.now() - order._cachedAt;
-            if (cacheAge < 2 * 60 * 1000) {
-                renderOrderView(order);
-                return;
-            }
-        } catch (e) {}
-    }
+    
+    // 🆕 Futa cache kila mara ili kupata data mpya (muhimu kwa majadiliano)
+    sessionStorage.removeItem(cacheKey);
 
     if (body) {
         body.innerHTML = `
@@ -2655,6 +2690,9 @@ async function viewOrder(orderId) {
             return;
         }
 
+        // Hakikisha transportNegotiations ipo (getOrder ya backend inarudisha hii sasa)
+        order.transportNegotiations = order.transportNegotiations || [];
+
         order._cachedAt = Date.now();
         sessionStorage.setItem(cacheKey, JSON.stringify(order));
 
@@ -2673,7 +2711,6 @@ async function viewOrder(orderId) {
         showToast('Failed: ' + err.message, 'error');
     }
 }
-
 function renderOrderView(order) {
     const body = document.getElementById('viewOrderBody');
     const statusPill = document.getElementById('viewOrderStatusPill');
@@ -2702,6 +2739,84 @@ function renderOrderView(order) {
         </div>
     `).join('') || '<div style="padding:10px;color:var(--gray-400);text-align:center;">No items</div>';
 
+    // 🆕 TRANSPORT NEGOTIATION SECTION
+    let transportHtml = '';
+    const isCompany = order.deliveryType === 'Company Delivery' || order.deliveryType === 'company';
+    
+    if (isCompany && order.transportFeeStatus !== 'not-required') {
+        const negotiations = order.transportNegotiations || [];
+        
+        const historyHtml = negotiations.length > 0 ? negotiations.map(n => {
+            const isCustomer = n.proposedBy === 'customer';
+            return `
+                <div style="padding: 12px 14px; margin-bottom: 8px; border-radius: 8px; background: ${isCustomer ? 'rgba(2,136,209,0.06)' : 'rgba(212,175,55,0.08)'}; border-left: 3px solid ${isCustomer ? '#0288D1' : '#d4af37'};">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">
+                            ${isCustomer ? '👤 Mteja' : '🏢 Wewe (Sales)'}
+                        </div>
+                        <div style="font-size: 10px; color: #94a3b8;">
+                            ${new Date(n.createdAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                    </div>
+                    <div style="font-size: 18px; font-weight: 900; color: #0f172a; font-family: 'Courier New', monospace;">
+                        TSh ${Number(n.amount).toLocaleString()}
+                    </div>
+                    ${n.note ? `<div style="font-size: 12px; color: #475569; margin-top: 4px; font-style: italic;">"${esc(n.note)}"</div>` : ''}
+                    <div style="font-size: 10px; margin-top: 6px; font-weight: 700; color: ${n.status === 'accepted' ? '#16a34a' : (n.status === 'rejected' ? '#dc2626' : '#d97706')};">
+                        ${n.status === 'accepted' ? '✅ Imekubaliwa' : n.status === 'rejected' ? '❌ Imekataliwa' : '⏳ Inasubiri'}
+                    </div>
+                </div>
+            `;
+        }).join('') : '<div style="text-align:center;padding:12px;color:#94a3b8;font-size:12px;">Hakuna majadiliano bado</div>';
+        
+            const lastNegotiation = negotiations[negotiations.length - 1];
+        const customerPending = lastNegotiation && lastNegotiation.proposedBy === 'customer' && lastNegotiation.status === 'pending';
+        let actionsHtml = '';
+
+        if (order.transportFeeStatus === 'agreed') {
+            actionsHtml = `
+                <div style="background:#16a34a; color:white; padding:14px 18px; border-radius:8px; text-align:center; font-weight:800; font-size:13px; margin-top:12px;">
+                    ✅ Usafiri Umekubaliwa: TSh ${Number(order.transportFee).toLocaleString()}
+                </div>`;
+        } else if (customerPending) {
+            actionsHtml = `
+                <div style="background:#f8fafc; border-radius:8px; padding:14px 16px; border-left:4px solid #0288D1; margin-top:12px;">
+                    <div style="font-size:12px; color:#475569; margin-bottom:10px; font-weight:600;">
+                        💬 Mteja ameomba <strong>TSh ${Number(lastNegotiation.amount).toLocaleString()}</strong>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button onclick="salesAcceptCustomerOffer('${order.orderId}', this)" style="flex:1; min-width:100px; padding:10px 14px; background:#16a34a; color:white; border:none; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">✅ Kubali</button>
+                        <button onclick="salesOpenCounterForm('${order.orderId}', ${lastNegotiation.amount})" style="flex:1; min-width:100px; padding:10px 14px; background:#d4af37; color:#0c0f0a; border:none; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">💬 Counter</button>
+                        <button onclick="salesRejectTransportOffer('${order.orderId}')" style="flex:1; min-width:100px; padding:10px 14px; background:#dc2626; color:white; border:none; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">❌ Kataa</button>
+                    </div>
+                </div>`;
+        } else if (lastNegotiation && lastNegotiation.proposedBy === 'sales' && lastNegotiation.status === 'pending') {
+            actionsHtml = `
+                <div style="background:rgba(212,175,55,0.1); padding:12px 16px; border-radius:8px; font-size:12px; color:#78350f; margin-top:12px;">
+                    ⏳ Umetoa <strong>TSh ${Number(lastNegotiation.amount).toLocaleString()}</strong>. Inasubiri mteja.
+                </div>`;
+        } else {
+            // company-to-fill, au offer ya mteja imekataliwa
+            actionsHtml = `
+                <div style="background:rgba(2,136,209,0.08); border-radius:8px; padding:14px 16px; border-left:4px solid #0288D1; margin-top:12px;">
+                    <div style="font-size:12px; color:#475569; margin-bottom:10px; font-weight:600;">
+                        ${order.transportFeeStatus === 'rejected' ? '❌ Umekataa offer ya mteja. Unaweza kuweka bei yako:' : '🏢 Weka gharama ya usafiri:'}
+                    </div>
+                    <button onclick="salesOpenCounterForm('${order.orderId}', 0)" style="width:100%; padding:10px 14px; background:#0288D1; color:white; border:none; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">💰 Weka Bei ya Usafiri</button>
+                </div>`;
+        }
+        
+        if (order.status !== 'pending' && order.transportFeeStatus !== 'agreed') actionsHtml = '';
+
+        transportHtml = `
+            <div class="order-section" style="background:rgba(2,136,209,0.04); border:2px solid #0288D1; border-radius:12px; padding:20px; margin-bottom:20px;">
+                <div class="order-section-title" style="color:#01579B;">🚚 Transportation Fee — Majadiliano</div>
+                ${historyHtml}
+                ${actionsHtml}
+            </div>
+        `;
+    }
+
     body.innerHTML = `
         <div class="order-section">
             <div class="order-section-title">👤 Customer Information</div>
@@ -2715,11 +2830,19 @@ function renderOrderView(order) {
             </div>
         </div>
         <div class="order-section">
+            <div class="order-section-title">🚚 Delivery Details</div>
+            <div class="order-info-grid">
+                <div class="order-info-item"><span class="label">Delivery Type</span><span class="value">${esc(order.deliveryType || '—')}</span></div>
+                ${isCompany ? `<div class="order-info-item"><span class="label">Site Address</span><span class="value">${esc(order.deliveryAddress || '—')}</span></div>` : ''}
+            </div>
+        </div>
+        ${transportHtml}
+        <div class="order-section">
             <div class="order-section-title">🛒 Order Items</div>
             <div class="order-items-list">${itemsHtml}</div>
             <div class="order-grand-total">
                 <span class="label">Grand Total</span>
-                <span class="amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
+                <span class="amount">TSh ${Number(order.grandTotal || order.totalAmount || 0).toLocaleString()}</span>
             </div>
         </div>
         ${order.receiptNumber ? `
@@ -2733,6 +2856,112 @@ function renderOrderView(order) {
     `;
 }
 
+async function salesAcceptCustomerOffer(orderId, btn) {
+    if (!confirm('Kubali offer ya mteja?')) return;
+    try {
+        await API.salesRespondTransport(orderId, { action: 'accept_customer' });
+        showToast('✅ Offer imekubaliwa!', 'success');
+        sessionStorage.removeItem(`order_cache_${orderId}`);
+        closeModal('viewOrderModal');
+        await loadSalesDashboard();
+    } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+    }
+}
+
+async function salesRejectTransportOffer(orderId) {
+    if (!confirm('Kataa offer ya mteja?')) return;
+    try {
+        await API.salesRespondTransport(orderId, { action: 'reject' });
+        showToast('Mteja atapewa taarifa.', 'info');
+        sessionStorage.removeItem(`order_cache_${orderId}`);
+        closeModal('viewOrderModal');
+        await loadSalesDashboard();
+    } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+    }
+}
+function salesOpenCounterForm(orderId, currentOffer) {
+    // Tengeneza modal ya kuweka bei
+    let modal = document.getElementById('transportNegotiationModal');
+    if (!modal) {
+        const modalHTML = `
+            <div class="modal-overlay" id="transportNegotiationModal">
+                <div class="modal-box" style="max-width: 500px; padding: 0; overflow: hidden; border-radius: 16px;">
+                    <div style="background: linear-gradient(135deg, #0288D1, #01579B); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 18px; font-weight: 800;">🚚 Weka Bei ya Usafiri</h3>
+                            <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.8;">Jadiliana na mteja kuhusu gharama</p>
+                        </div>
+                        <button onclick="closeTransportNegotiationModal()" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
+                    </div>
+                    <div style="padding: 24px;">
+                        <div id="tnCustomerOfferWrap" style="background: rgba(212,175,55,0.1); padding: 14px 18px; border-radius: 10px; margin-bottom: 18px; border-left: 4px solid #d4af37; display: none;">
+                            <div style="font-size: 10px; font-weight: 800; color: #92400e; text-transform: uppercase; margin-bottom: 4px;">Offer ya Mteja</div>
+                            <div style="font-size: 22px; font-weight: 900; color: #78350f;" id="tnCustomerOffer">—</div>
+                        </div>
+                        <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 6px;">Bei Yako (TSh) <span style="color: #dc2626;">*</span></label>
+                        <input type="number" id="tnSalesOffer" placeholder="Mf. 50000" style="width: 100%; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 16px; font-family: monospace; font-weight: 800; background: #f8fafc; margin-bottom: 14px;">
+                        <label style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 6px;">Maelezo (Hiari)</label>
+                        <textarea id="tnSalesNote" placeholder="Mf. Eneo ni mbali..." style="width: 100%; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 13px; font-family: inherit; min-height: 70px; resize: vertical; background: #f8fafc;"></textarea>
+                    </div>
+                    <div style="padding: 14px 24px; background: #f8fafc; border-top: 1px solid #e5e7eb; display: flex; gap: 12px; justify-content: flex-end;">
+                        <button onclick="closeTransportNegotiationModal()" style="padding: 10px 24px; background: #e5e7eb; color: #475569; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px;">Cancel</button>
+                        <button id="tnSubmitBtn" onclick="submitTransportCounter()" style="padding: 10px 24px; background: linear-gradient(135deg, #0288D1, #01579B); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px;">📤 Tuma Bei</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+    }
+
+    // Set values
+    window.currentTransportOrderId = orderId;
+    document.getElementById('tnSalesOffer').value = '';
+    document.getElementById('tnSalesNote').value = '';
+    
+    const customerOfferWrap = document.getElementById('tnCustomerOfferWrap');
+    if (currentOffer > 0) {
+        customerOfferWrap.style.display = 'block';
+        document.getElementById('tnCustomerOffer').textContent = 'TSh ' + Number(currentOffer).toLocaleString();
+    } else {
+        customerOfferWrap.style.display = 'none';
+    }
+
+    document.getElementById('transportNegotiationModal').classList.add('show');
+}
+
+function closeTransportNegotiationModal() {
+    const modal = document.getElementById('transportNegotiationModal');
+    if (modal) modal.classList.remove('show');
+}
+
+async function submitTransportCounter() {
+    const orderId = window.currentTransportOrderId;
+    const btn = document.getElementById('tnSubmitBtn');
+    const amount = parseFloat(document.getElementById('tnSalesOffer').value);
+    const note = document.getElementById('tnSalesNote').value.trim();
+
+    if (!amount || amount <= 0) {
+        alert('Tafadhali weka bei sahihi.');
+        return;
+    }
+
+    const original = setButtonLoading(btn, '⏳ Inatuma...');
+
+    try {
+        await API.salesRespondTransport(orderId, { action: 'counter', amount: amount, note: note });
+        showToast(`✅ Bei ya TSh ${amount.toLocaleString()} imetumwa kwa mteja.`, 'success');
+        sessionStorage.removeItem(`order_cache_${orderId}`);
+        closeTransportNegotiationModal();
+        closeModal('viewOrderModal');
+        await loadSalesDashboard();
+    } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+    } finally {
+        restoreButton(btn, original);
+    }
+}
 // ================================================================
 // PRODUCTS MANAGEMENT
 // ================================================================
@@ -4146,9 +4375,6 @@ function clearDateFilter() {
     if (dateInput) dateInput.value = '';
     filterBudgets();
 }
-// ================================================================
-// 🆕 OPEN DEPARTMENT BUDGET BOOK (Premium Redesign - No Stats)
-// ================================================================
 async function openMyDeptBudgetBook(budgetData = null) {
     const b = budgetData || currentDeptBudget;
 
@@ -4511,16 +4737,10 @@ async function openBudgetBookForDept(budgetId) {
         showToast('❌ ' + err.message, 'error');
     }
 }
-// ================================================================
-// 🆕 SALES KPI DASHBOARD
-// 🎨 RANGI: #3d5a3d (Dark Green) + #c9a227 (Gold)
-// ================================================================
 let isLoadingSalesKpis = false;
 let allSalesKpisData = [];
 let currentUpdateSalesKpiId = null;
 let currentSalesKpiData = null;
-
-// ===== LOAD KPIs =====
 async function loadSalesKpis() {
     const container = document.getElementById('salesKpiContainer');
     const periodLabel = document.getElementById('salesKpiPeriodLabel');

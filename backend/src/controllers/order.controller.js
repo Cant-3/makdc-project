@@ -7,7 +7,8 @@ const {
     sendCEOApproval, 
     sendOrderApprovedForDelivery,
     sendCustomerReceipt,
-    sendCEOAlert 
+    sendCEOAlert,
+    sendOrderPaidAlert 
 } = require('../services/email.service');
 
 // ================================================================
@@ -18,7 +19,10 @@ function generateOrderId() {
     const random = Math.floor(Math.random() * 900000) + 100000;
     return `MAK-${year}-${random}`;
 }
-
+const isCompanyDelivery = o => ['Company Delivery', 'company'].includes(o.deliveryType);
+const normPhone = p => (p || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
+const transportBlocksFinance = o =>
+    isCompanyDelivery(o) && !['agreed', 'not-required'].includes(o.transportFeeStatus);
 // ================================================================
 // HELPER: Generate Receipt Number
 // Format: RCPT-MAKDC-YYYYMM-XXXX
@@ -58,7 +62,9 @@ async function createOrder(req, res) {
         const {
             customerName, phone, email, region, district,
             deliveryAddress, deliveryType, expectedDate, timeSlot,
-            notes, items, source, marketingPlanId
+            notes, items, source, marketingPlanId,
+            transportFeeStatus, transportFeeNote,
+            initialNegotiation
         } = req.body;
 
         // 1. Validation ya Msingi
@@ -76,46 +82,60 @@ async function createOrder(req, res) {
             }
         });
 
-        // 3. Unda map ya product kwa jina kwa ajili ya ukaguzi wa haraka
+        // 3. Unda map ya product kwa jina
         const productMap = {};
         products.forEach(p => { productMap[p.name] = p; });
 
-        // 4. Kagua kila item (Stock & Existence)
-        const stockErrors = [];
-        for (const item of items) {
+                // 3b. Kila bidhaa lazima ipatikane
+        const missing = productNames.filter(n => !productMap[n]);
+        if (missing.length) {
+            return res.status(400).json({ error: `Bidhaa hazipatikani: ${missing.join(', ')}` });
+        }
+        if (items.some(i => !Number.isInteger(Number(i.quantity)) || Number(i.quantity) <= 0)) {
+            return res.status(400).json({ error: 'Quantity si sahihi.' });
+        }
+
+        // 4. STOCK — bei inatoka database, si kwa mteja
+        const itemsWithStock = items.map(item => {
             const productName = item.productName || item.product;
             const product = productMap[productName];
-            
-            if (!product) {
-                stockErrors.push(`❌ "${productName}" haipo kwenye mfumo.`);
-                continue;
-            }
-            
-            if (product.stock < item.quantity) {
-                stockErrors.push(
-                    `❌ "${productName}" haitoshi. Iliyopo: ${product.stock}, inahitajika: ${item.quantity}`
-                );
-            }
-        }
+            const quantity = Number(item.quantity);
+            const unitPrice = Number(product.price);
+            const stockQty = Number(product.stock) || 0;
+            const availableQty = Math.min(stockQty, quantity);
+            const productionQty = Math.max(0, quantity - stockQty);
 
-        if (stockErrors.length > 0) {
-            return res.status(400).json({ 
-                error: stockErrors.join(' | '),
-                stockErrors 
-            });
-        }
+            let productionStatus = 'in-stock';
+            if (productionQty > 0 && availableQty > 0) productionStatus = 'partially-in-stock';
+            if (availableQty === 0) productionStatus = 'out-of-stock';
 
-        // 5. Calculate totals
-        const totalItems = items.length;
-        const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
-        const totalAmount = items.reduce((sum, item) => sum + ((item.unitPrice || 0) * (item.quantity || 0)), 0);
+            return {
+                productName, unitPrice, quantity, availableQty, productionQty, productionStatus,
+                estimatedReadyDate: productionQty > 0
+                    ? new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) : null
+            };
+        });
+        const hasProductionItems = itemsWithStock.some(i => i.productionQty > 0);
 
+        // 5. Calculate totals (transport = 0 hadi wakubaliane)
+        const totalItems = itemsWithStock.length;
+        const totalQuantity = itemsWithStock.reduce((s, i) => s + i.quantity, 0);
+        const itemsTotal = itemsWithStock.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
         // 6. Generate order ID
         const orderId = generateOrderId();
 
-        // 7. TRANSACTION: CREATE ORDER + DEDUCT STOCK
+        // 7. Amua transport status
+        const companyDel = isCompanyDelivery({ deliveryType });
+        const hasInitialNegotiation = companyDel && Number(initialNegotiation?.amount) > 0;
+
+        let finalTransportStatus = 'not-required';
+        if (companyDel) {
+            finalTransportStatus = hasInitialNegotiation ? 'negotiation-requested' : 'company-to-fill';
+        }
+
+        // 8. TRANSACTION: CREATE ORDER + DEDUCT STOCK + CREATE NEGOTIATION
         const order = await prisma.$transaction(async (tx) => {
-            // 7a. Unda order
+            // 8a. Unda order
             const newOrder = await tx.order.create({
                 data: {
                     orderId,
@@ -129,19 +149,33 @@ async function createOrder(req, res) {
                     expectedDate: expectedDate ? new Date(expectedDate) : null,
                     timeSlot,
                     notes,
-                    totalAmount,
+                    totalAmount: itemsTotal,
                     totalItems,
                     totalQuantity,
                     status: 'pending',
                     source: source || 'Customer Portal',
                     marketingPlanId: marketingPlanId ? parseInt(marketingPlanId) : null,
                     createdBy: req.user?.userId || null,
+                    
+                    // TRANSPORT
+                    transportFee: 0,
+                    transportFeeStatus: finalTransportStatus,
+                    transportFeeNote: transportFeeNote || null,
+                    grandTotal: itemsTotal,
+                    
+                    // PRODUCTION FLAG
+                    hasProductionItems,
+                    
                     items: {
-                        create: items.map(item => ({
-                            productName: item.productName || item.product,
+                        create: itemsWithStock.map(item => ({
+                            productName: item.productName,
                             unitPrice: item.unitPrice,
                             quantity: item.quantity,
-                            subtotal: item.unitPrice * item.quantity
+                            subtotal: item.unitPrice * item.quantity,
+                            availableQty: item.availableQty,
+                            productionQty: item.productionQty,
+                            productionStatus: item.productionStatus,
+                            estimatedReadyDate: item.estimatedReadyDate
                         }))
                     }
                 },
@@ -149,16 +183,30 @@ async function createOrder(req, res) {
                     items: true
                 }
             });
-            for (const item of items) {
-                const productName = item.productName || item.product;
-                const product = productMap[productName];
-                
-                if (product) {
+
+            // 8b. 🆕 Unda negotiation ya kwanza (mara MOJA tu)
+            if (hasInitialNegotiation) {
+                await tx.transportNegotiation.create({
+                    data: {
+                        orderId,
+                        proposedBy: 'customer',
+                        amount: Number(initialNegotiation.amount),
+                        note: initialNegotiation.note || null,
+                        status: 'pending'
+                    }
+                });
+                console.log(`💬 Initial negotiation created: ${orderId} — TSh ${initialNegotiation.amount}`);
+            }
+
+            // 8c. Deduct stock kwa availableQty pekee
+            for (const item of itemsWithStock) {
+                const product = productMap[item.productName];
+                if (product && item.availableQty > 0) {
                     await tx.product.update({
                         where: { id: product.id },
-                        data: { stock: { decrement: item.quantity } }
+                        data: { stock: { decrement: item.availableQty } }
                     });
-                    console.log(`📦 Stock reduced: ${productName} -${item.quantity} (remaining: ${product.stock - item.quantity})`);
+                    console.log(`📦 Stock reduced: ${item.productName} -${item.availableQty} (production: ${item.productionQty})`);
                 }
             }
 
@@ -166,6 +214,8 @@ async function createOrder(req, res) {
         }, {
             timeout: 15000
         });
+
+        // 9. Audit log
         if (req.user?.userId) {
             await prisma.auditLog.create({
                 data: {
@@ -173,11 +223,19 @@ async function createOrder(req, res) {
                     action: 'create_order',
                     entityType: 'order',
                     entityId: orderId,
-                    details: { customerName, totalAmount },
+                    details: { 
+                        customerName, 
+                        totalAmount: itemsTotal, 
+                        hasProductionItems,
+                        transportStatus: finalTransportStatus,
+                        negotiationAmount: hasInitialNegotiation ? initialNegotiation.amount : 0
+                    },
                     ipAddress: req.ip || 'unknown'
                 }
             });
         }
+
+        // 10. Marketing KPI
         if (marketingPlanId) {
             try {
                 await marketingController.recalculateKpiFromOrders(marketingPlanId);
@@ -186,15 +244,38 @@ async function createOrder(req, res) {
                 console.error('⚠️ Failed to recalculate marketing KPI:', err.message);
             }
         }
+
+        // 11. Emails
         if (order.email) {
             sendCustomerReceipt(order).catch(err => console.error('Email Error (Customer):', err));
         }
         sendSalesNewOrder(order).catch(err => console.error('Email Error (Sales):', err));
         sendCEOAlert(order).catch(err => console.error('Email Error (CEO):', err));
-        res.status(201).json({
-            message: 'Order created successfully! Stock has been reduced.',
-            order
-        });
+
+        // 12. Response
+        const response = {
+            message: hasProductionItems 
+                ? 'Order received! Some items are under production (ready within or before 10 days).'
+                : 'Order created successfully!',
+            order,
+            productionNotice: hasProductionItems ? {
+                message: 'Baadhi ya bidhaa hazipo stock. Zinatengenezwa na zitakuwa tayari within au kabla ya siku 10.',
+                items: order.items
+                    .filter(i => i.productionQty > 0)
+                    .map(i => ({
+                        productName: i.productName,
+                        productionQty: i.productionQty,
+                        availableQty: i.availableQty,
+                        estimatedReadyDate: i.estimatedReadyDate
+                    }))
+            } : null,
+            transportNotice: hasInitialNegotiation ? {
+                message: 'Offer yako ya usafiri imewasilishwa. Sales watajibu hivi punde kwenye tracking page.',
+                offerAmount: initialNegotiation.amount
+            } : null
+        };
+
+        res.status(201).json(response);
 
     } catch (err) {
         console.error('❌ Create order error:', err);
@@ -219,6 +300,7 @@ async function listOrders(req, res) {
                 paymentVerifier: { select: { id: true, fullName: true } },
                 deliverer: { select: { id: true, fullName: true } },
                 receiptIssuer: { select: { id: true, fullName: true } },
+                transportNegotiations: { orderBy: { createdAt: 'asc' } },
                 paymentAccount: true
             },
             orderBy: { createdAt: 'desc' }
@@ -241,7 +323,8 @@ async function getOrder(req, res) {
                 items: true,
                 salesReviewer: { select: { id: true, fullName: true } },
                 paymentVerifier: { select: { id: true, fullName: true } },
-                deliverer: { select: { id: true, fullName: true } }
+                deliverer: { select: { id: true, fullName: true } },
+                transportNegotiations: { orderBy: { createdAt: 'asc' } } // 🆕 Ongeza hii
             }
         });
 
@@ -276,21 +359,16 @@ async function trackOrder(req, res) {
             where: { orderId },
             include: {
                 items: true,
-                paymentAccount: {
-                    select: { name: true, type: true, accountNumber: true, accountName: true, branch: true, instructions: true }
-                }
+                paymentAccount: { select: { name: true, type: true, accountNumber: true, accountName: true, branch: true, instructions: true } },
+                transportNegotiations: { orderBy: { createdAt: 'asc' } } // 🆕 Ongeza hii
             }
         });
 
         if (!order) {
             return res.status(404).json({ error: 'Order not found.' });
         }
-
-        if (phone) {
-            const normalizePhone = (p) => (p || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
-            if (normalizePhone(order.phone) !== normalizePhone(phone)) {
-                return res.status(403).json({ error: 'Phone number does not match.' });
-            }
+        if (!phone || normPhone(order.phone) !== normPhone(phone)) {
+            return res.status(403).json({ error: 'Namba ya simu inahitajika na lazima ilingane na order.' });
         }
 
         res.json(order);
@@ -303,6 +381,12 @@ async function trackOrder(req, res) {
 async function sendToFinance(req, res) {
     try {
         const { orderId } = req.params;
+        const existing = await prisma.order.findUnique({ where: { orderId } });
+        if (!existing) return res.status(404).json({ error: 'Order not found.' });
+        if (existing.status !== 'pending')
+            return res.status(400).json({ error: `Order iko "${existing.status}", haiwezi kutumwa Finance.` });
+        if (transportBlocksFinance(existing))
+            return res.status(400).json({ error: 'Gharama ya usafiri bado haijakubaliwa.' });
         const { salesReviewNotes } = req.body;
 
         const order = await prisma.order.update({
@@ -311,7 +395,8 @@ async function sendToFinance(req, res) {
                 status: 'ready-for-finance',
                 reviewedBySales: req.user.userId,
                 reviewedAtSales: new Date(),
-                salesReviewNotes: salesReviewNotes || null
+                grandTotal: Number(existing.totalAmount) + Number(existing.transportFee || 0),
+                salesReviewNotes: salesReviewNotes || existing.salesReviewNotes
             },
             include: { items: true } 
         });
@@ -399,6 +484,12 @@ async function verifyPayment(req, res) {
             return res.status(404).json({ error: 'Order not found.' });
         }
 
+        if (existingOrder.status === 'paid')
+            return res.status(400).json({ error: 'Malipo tayari yamethibitishwa.' });
+        if (transportBlocksFinance(existingOrder))
+            return res.status(400).json({ error: 'Usafiri haujakubaliwa.' });
+        const payable = Number(existingOrder.grandTotal || existingOrder.totalAmount || 0);
+
         if (existingOrder.paymentAccountId) {
             const account = await prisma.companyAccount.findUnique({
                 where: { id: existingOrder.paymentAccountId }
@@ -412,7 +503,7 @@ async function verifyPayment(req, res) {
                 return res.status(400).json({ error: 'Payment must be received into a Collections account.' });
             }
 
-            const newBalance = Number(account.balance || 0) + Number(existingOrder.totalAmount || 0);
+            const newBalance = Number(account.balance || 0) + payable;
             
             await prisma.companyAccount.update({
                 where: { id: account.id },
@@ -424,13 +515,13 @@ async function verifyPayment(req, res) {
             });
 
             if (resource) {
-                const newResourceBalance = Number(resource.amount || 0) + Number(existingOrder.totalAmount || 0);
+                const newResourceBalance = Number(resource.amount || 0) + payable;
                 await prisma.financialResource.update({
                     where: { id: resource.id },
                     data: { amount: newResourceBalance }
                 });
             }
-            console.log(`💰 Collection account "${account.name}" updated: +${existingOrder.totalAmount}`);
+            console.log(`💰 Collection account "${account.name}" updated: +${payable}`);
         }
 
         const receiptNumber = await generateReceiptNumber();
@@ -449,11 +540,12 @@ async function verifyPayment(req, res) {
             include: { items: true } 
         });
         sendManagerApproval(order).catch(err => console.error('Email Error (Manager):', err));
+        sendOrderPaidAlert(order).catch(err => console.error('Email Error (Order Paid):', err));
 
         await prisma.payment.create({
             data: {
                 orderId,
-                amount: order.totalAmount,
+                amount: payable,
                 paymentType: order.paymentType || 'prepaid',
                 paymentMethod: order.paymentAccountId ? 'Bank/Mobile' : 'Cash',
                 paymentReference: paymentReference || null,
@@ -486,7 +578,7 @@ async function verifyPayment(req, res) {
                 await recordTransaction({
                     resourceId: resource.id,
                     type: 'INFLOW',
-                    amount: order.totalAmount,
+                    amount: payable,
                     source: 'SALES',
                     sourceId: order.orderId,
                     sourceModel: 'Order',
@@ -494,7 +586,7 @@ async function verifyPayment(req, res) {
                     description: `Payment received from ${order.customerName || 'Customer'} (${order.phone || '—'})`,
                     createdBy: req.user.fullName || 'Finance Officer'
                 });
-                console.log(`💰 Ledger: Sales INFLOW recorded — TSh ${Number(order.totalAmount).toLocaleString()}`);
+                console.log(`💰 Ledger: Sales INFLOW recorded — TSh ${payable.toLocaleString()}`);
             }
         } catch (ledgerErr) {
             console.error('⚠️ Ledger error (order still verified):', ledgerErr.message);
@@ -713,7 +805,7 @@ async function rejectOrder(req, res) {
 async function salesEditOrder(req, res) {
     try {
         const { orderId } = req.params;
-        const { items, customerName, phone, email, region, district, deliveryAddress, deliveryType, expectedDate, timeSlot, notes } = req.body;
+        const { items, customerName, phone, email, region, district, deliveryAddress, deliveryType, expectedDate, timeSlot, notes, salesReviewNotes } = req.body;
 
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ error: 'At least one item is required.' });
@@ -739,10 +831,6 @@ async function salesEditOrder(req, res) {
         const totalAmount = items.reduce((sum, item) => sum + ((item.unitPrice || 0) * (item.quantity || 0)), 0);
 
         const order = await prisma.$transaction(async (prisma) => {
-            await prisma.orderItem.deleteMany({
-                where: { orderId: existing.id }
-            });
-
             const updated = await prisma.order.update({
                 where: { orderId },
                 data: {
@@ -751,15 +839,18 @@ async function salesEditOrder(req, res) {
                     email: email !== undefined ? email : existing.email,
                     region: region !== undefined ? region : existing.region,
                     district: district !== undefined ? district : existing.district,
+                    grandTotal: totalAmount + Number(existing.transportFee || 0),
                     deliveryAddress: deliveryAddress !== undefined ? deliveryAddress : existing.deliveryAddress,
                     deliveryType: deliveryType !== undefined ? deliveryType : existing.deliveryType,
                     expectedDate: expectedDate !== undefined ? (expectedDate ? new Date(expectedDate) : null) : existing.expectedDate,
                     timeSlot: timeSlot !== undefined ? timeSlot : existing.timeSlot,
                     notes: notes !== undefined ? notes : existing.notes,
+                    salesReviewNotes: salesReviewNotes !== undefined ? salesReviewNotes : existing.salesReviewNotes,
                     totalAmount,
                     totalItems,
                     totalQuantity,
                     items: {
+                        deleteMany: {},
                         create: items.map(item => ({
                             productName: item.productName,
                             unitPrice: item.unitPrice,
@@ -803,7 +894,7 @@ async function salesEditOrder(req, res) {
 async function confirmDelivery(req, res) {
     try {
         const { orderId } = req.params;
-        const { confirmedBy, confirmedAt } = req.body || {};
+        const { confirmedBy, confirmedAt, phone } = req.body || {};
 
         console.log(`📦 Confirm delivery request for: ${orderId}`);
 
@@ -813,6 +904,10 @@ async function confirmDelivery(req, res) {
 
         if (!order) {
             return res.status(404).json({ error: 'Order not found', orderId: orderId });
+        }
+
+        if (!phone || normPhone(phone) !== normPhone(order.phone)) {
+            return res.status(403).json({ error: 'Namba ya simu hailingani.' });
         }
 
         const allowedStatuses = ['delivered', 'paid', 'completed'];
@@ -862,7 +957,195 @@ async function confirmDelivery(req, res) {
         return res.status(500).json({ error: err.message || 'Server error while confirming delivery' });
     }
 }
+// ================================================================
+// 🆕 GET TRANSPORT NEGOTIATIONS
+// GET /api/orders/:orderId/transport/negotiations
+// ================================================================
+async function getTransportNegotiations(req, res) {
+    try {
+        const { orderId } = req.params;
 
+        const order = await prisma.order.findUnique({
+            where: { orderId },
+            include: {
+                transportNegotiations: {
+                    orderBy: { createdAt: 'asc' }
+                }
+            }
+        });
+
+        if (!order) return res.status(404).json({ error: 'Order not found.' });
+
+        res.json({
+            orderId: order.orderId,
+            transportFeeStatus: order.transportFeeStatus,
+            transportFeeEstimate: order.transportFeeEstimate,
+            transportFee: order.transportFee,
+            grandTotal: order.grandTotal,
+            negotiations: order.transportNegotiations
+        });
+    } catch (err) {
+        console.error('❌ Get transport negotiations error:', err);
+        res.status(500).json({ error: 'Failed to fetch negotiations.' });
+    }
+}
+
+// MTEJA ANAWEKA OFFER
+async function customerNegotiateTransport(req, res) {
+    try {
+        const { orderId } = req.params;
+        const { amount, note, phone } = req.body;
+        const amt = Number(amount);
+        if (!amt || amt <= 0) return res.status(400).json({ error: 'Weka bei sahihi.' });
+
+        const order = await prisma.order.findUnique({
+            where: { orderId },
+            include: { transportNegotiations: { orderBy: { createdAt: 'desc' }, take: 1 } }
+        });
+        if (!order) return res.status(404).json({ error: 'Order not found.' });
+        if (normPhone(phone) !== normPhone(order.phone))
+            return res.status(403).json({ error: 'Namba ya simu hailingani.' });
+        if (!isCompanyDelivery(order))
+            return res.status(400).json({ error: 'Order hii haitumii usafiri wa kampuni.' });
+        if (order.status !== 'pending')
+            return res.status(400).json({ error: 'Order imeshapita hatua ya mapitio ya sales.' });
+        if (order.transportFeeStatus === 'agreed')
+            return res.status(400).json({ error: 'Usafiri tayari umekubaliwa.' });
+
+        const last = order.transportNegotiations[0];
+        if (!last && order.transportFeeStatus === 'company-to-fill')
+            return res.status(400).json({ error: 'Subiri kampuni iweke bei ya usafiri.' });
+        if (last && last.proposedBy === 'customer' && last.status === 'pending')
+            return res.status(400).json({ error: 'Una offer inayosubiri majibu ya sales.' });
+
+        const [, negotiation] = await prisma.$transaction([
+            prisma.transportNegotiation.updateMany({
+                where: { orderId, status: 'pending' }, data: { status: 'countered' }
+            }),
+            prisma.transportNegotiation.create({
+                data: { orderId, proposedBy: 'customer', amount: amt, note: note || null, status: 'pending' }
+            }),
+            prisma.order.update({
+                where: { orderId }, data: { transportFeeStatus: 'negotiation-requested' }
+            })
+        ]);
+        res.json({ message: 'Offer imewasilishwa. Sales watajibu hivi punde.', negotiation });
+    } catch (err) {
+        console.error('❌ Customer negotiate transport error:', err);
+        res.status(500).json({ error: 'Failed to submit negotiation.' });
+    }
+}
+
+// MTEJA ANAKUBALI OFFER YA SALES
+async function customerAcceptTransport(req, res) {
+    try {
+        const { orderId } = req.params;
+        const { phone } = req.body || {};
+
+        const order = await prisma.order.findUnique({
+            where: { orderId },
+            include: { transportNegotiations: { orderBy: { createdAt: 'desc' }, take: 1 } }
+        });
+        if (!order) return res.status(404).json({ error: 'Order not found.' });
+        if (normPhone(phone) !== normPhone(order.phone))
+            return res.status(403).json({ error: 'Namba ya simu hailingani.' });
+        if (order.status !== 'pending' || order.transportFeeStatus === 'agreed')
+            return res.status(400).json({ error: 'Hakuna offer ya kukubali.' });
+
+        const last = order.transportNegotiations[0];
+        if (!last || last.proposedBy !== 'sales' || last.status !== 'pending')
+            return res.status(400).json({ error: 'Hakuna offer ya sales inayosubiri.' });
+
+        const fee = Number(last.amount);
+        await prisma.$transaction([
+            prisma.transportNegotiation.update({ where: { id: last.id }, data: { status: 'accepted' } }),
+            prisma.order.update({
+                where: { orderId },
+                data: {
+                    transportFee: fee,
+                    transportFeeStatus: 'agreed',
+                    grandTotal: Number(order.totalAmount) + fee
+                }
+            })
+        ]);
+        res.json({
+            message: 'Usafiri umekubaliwa.',
+            order: { orderId, transportFee: fee, transportFeeStatus: 'agreed',
+                     grandTotal: Number(order.totalAmount) + fee }
+        });
+    } catch (err) {
+        console.error('❌ Customer accept transport error:', err);
+        res.status(500).json({ error: 'Failed to accept transport fee.' });
+    }
+}
+
+// SALES ANAJIBU
+async function salesRespondTransport(req, res) {
+    try {
+        const { orderId } = req.params;
+        const { action, amount, note } = req.body;
+        if (!['accept_customer', 'counter', 'reject'].includes(action))
+            return res.status(400).json({ error: 'Invalid action.' });
+
+        const order = await prisma.order.findUnique({
+            where: { orderId },
+            include: { transportNegotiations: { orderBy: { createdAt: 'desc' }, take: 1 } }
+        });
+        if (!order) return res.status(404).json({ error: 'Order not found.' });
+        if (!isCompanyDelivery(order))
+            return res.status(400).json({ error: 'Order hii haitumii usafiri wa kampuni.' });
+        if (order.status !== 'pending')
+            return res.status(400).json({ error: 'Order imeshapita hatua ya sales.' });
+        if (order.transportFeeStatus === 'agreed')
+            return res.status(400).json({ error: 'Usafiri tayari umekubaliwa.' });
+
+        const last = order.transportNegotiations[0];
+        const customerPending = last && last.proposedBy === 'customer' && last.status === 'pending';
+
+        if (action === 'accept_customer') {
+            if (!customerPending) return res.status(400).json({ error: 'Hakuna offer ya mteja inayosubiri.' });
+            const fee = Number(last.amount);
+            await prisma.$transaction([
+                prisma.transportNegotiation.update({ where: { id: last.id }, data: { status: 'accepted' } }),
+                prisma.order.update({
+                    where: { orderId },
+                    data: { transportFee: fee, transportFeeStatus: 'agreed',
+                            grandTotal: Number(order.totalAmount) + fee }
+                })
+            ]);
+            return res.json({ message: `Offer ya mteja imekubaliwa — TSh ${fee.toLocaleString()}`,
+                order: { orderId, transportFee: fee, transportFeeStatus: 'agreed',
+                         grandTotal: Number(order.totalAmount) + fee } });
+        }
+
+        if (action === 'counter') {
+            const amt = Number(amount);
+            if (!amt || amt <= 0) return res.status(400).json({ error: 'Weka bei sahihi.' });
+            const [, negotiation] = await prisma.$transaction([
+                prisma.transportNegotiation.updateMany({
+                    where: { orderId, status: 'pending' }, data: { status: 'countered' }
+                }),
+                prisma.transportNegotiation.create({
+                    data: { orderId, proposedBy: 'sales', proposedById: req.user?.userId || null,
+                            amount: amt, note: note || null, status: 'pending' }
+                }),
+                prisma.order.update({ where: { orderId }, data: { transportFeeStatus: 'counter-offered' } })
+            ]);
+            return res.json({ message: `Bei imetumwa — TSh ${amt.toLocaleString()}`, negotiation });
+        }
+
+        // reject
+        if (!customerPending) return res.status(400).json({ error: 'Hakuna offer ya mteja ya kukataa.' });
+        await prisma.$transaction([
+            prisma.transportNegotiation.update({ where: { id: last.id }, data: { status: 'rejected' } }),
+            prisma.order.update({ where: { orderId }, data: { transportFeeStatus: 'rejected' } })
+        ]);
+        res.json({ message: 'Offer imekataliwa.', order: { orderId, transportFeeStatus: 'rejected' } });
+    } catch (err) {
+        console.error('❌ Sales respond transport error:', err);
+        res.status(500).json({ error: 'Failed to respond to negotiation.' });
+    }
+}
 // ================================================================
 // EXPORTS
 // ================================================================
@@ -875,11 +1158,16 @@ module.exports = {
     sendToFinance,
     setupPayment,
     verifyPayment,
-    managerApprove,  // Mpya
-    ceoApprove,      // Mpya
+    managerApprove,
+    ceoApprove,
     setDelivery,
     markDelivered,
     completeOrder,
     rejectOrder,
-    confirmDelivery
+    confirmDelivery,
+    // 🆕 TRANSPORT
+    getTransportNegotiations,
+    customerNegotiateTransport,
+    customerAcceptTransport,
+    salesRespondTransport
 };
