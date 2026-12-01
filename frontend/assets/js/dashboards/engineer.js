@@ -124,7 +124,7 @@ async function loadMyRequests() {
             const safeTitle = esc(r.title || '');
 
             return `
-            <tr style="border-bottom:1px solid #eef0ea;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
                 <td style="padding:10px 12px;"><strong style="font-family:monospace;color:var(--primary);">${esc(r.request_number || '—')}</strong></td>
                 <td style="padding:10px 12px;">${esc(r.title || '—')}</td>
                 <td style="padding:10px 12px;">TSh ${Number(r.total_amount || 0).toLocaleString()}</td>
@@ -383,11 +383,11 @@ function renderProductionTrend(trendData) {
                 {
                     label: 'Good Products',
                     data: goodData,
-                    borderColor: '#2ecc71',
-                    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                    borderColor: '#29B6F6',
+                    backgroundColor: 'rgba(41,182,246, 0.1)',
                     tension: 0.4,
                     fill: true,
-                    pointBackgroundColor: '#2ecc71',
+                    pointBackgroundColor: '#29B6F6',
                     pointRadius: 5
                 },
                 {
@@ -438,7 +438,7 @@ function renderQualityRatio(goodStock, damagedStock) {
             labels: ['Good Stock', 'Damaged Stock'],
             datasets: [{
                 data: [goodStock, damagedStock],
-                backgroundColor: ['#2ecc71', '#ef4444'],
+                backgroundColor: ['#29B6F6', '#ef4444'],
                 borderWidth: 4,
                 borderColor: '#ffffff',
                 hoverOffset: 8
@@ -484,9 +484,9 @@ function renderProductBreakdown(products) {
     const data = products.map(p => p.produced);
 
     const colors = [
-        'rgba(26, 127, 90, 0.85)',
+        'rgba(2,136,209, 0.85)',
         'rgba(34, 160, 107, 0.85)',
-        'rgba(46, 204, 113, 0.85)',
+        'rgba(41,182,246, 0.85)',
         'rgba(14, 165, 164, 0.85)',
         'rgba(15, 118, 110, 0.85)'
     ];
@@ -538,7 +538,7 @@ function renderActivityFeed(batches) {
         const timeAgo = getTimeAgo(new Date(b.createdAt));
         return `
             <div style="display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
-                <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(26, 127, 90, 0.1); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">🏭</div>
+                <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(2,136,209, 0.1); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">🏭</div>
                 <div style="flex: 1; min-width: 0;">
                     <div style="font-size: 13px; color: var(--gray-800); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         ${esc(b.product)} — ${esc(b.batchNo)}
@@ -2009,7 +2009,7 @@ function showToast(message, type = 'success') {
 }
 // ================================================================
 // 🆕 MY BUDGET — Production Department View
-// 🎨 RANGI: #1a7f5a (Kijani cha Bahari) + #0f2942 (Navy) + #2ecc71 (Bright Green)
+// 🎨 RANGI: #0288D1 (Kijani cha Bahari) + #0f2942 (Navy) + #29B6F6 (Bright Green)
 // ================================================================
 let currentDeptBudget = null;
 let bdActivityCounter = 0;
@@ -2092,12 +2092,12 @@ async function loadMyBudget() {
         // Ndani ya loadMyBudget(), badilisha sehemu ya buttonHtml iwe hivi:
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#2ecc71,#1a7f5a); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(46,204,113,0.3);">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#29B6F6,#0288D1); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(41,182,246,0.3);">✏️ Continue Draft</button>`;
         } 
         else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
             buttonHtml = `
-                <button onclick="viewSubmittedBreakdown()" style="padding:12px 24px; background:linear-gradient(135deg,#1a7f5a,#0f2942); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #2ecc71;">👁️ View Details</button>
+                <button onclick="viewSubmittedBreakdown()" style="padding:12px 24px; background:linear-gradient(135deg,#0288D1,#0f2942); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #29B6F6;">👁️ View Details</button>
                 <!-- KITUFE KIPYA CHA BUDGET BOOK -->
                 <button onclick="openMyDeptBudgetBook()" style="padding:12px 24px; background:linear-gradient(135deg,#16a34a,#15803d); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; margin-left:8px; box-shadow:0 4px 12px rgba(22,163,74,0.3);">📖 Open Budget Book</button>
                 <span style="display:inline-flex; align-items:center; padding:0 16px; background:#f1f5f9; color:#94a3b8; border-radius:10px; font-weight:800; font-size:12px; margin-left:8px;">🔒 Locked</span>
@@ -2105,29 +2105,29 @@ async function loadMyBudget() {
         }
         else {
             badgeText = '⏳ Action Required';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#1a7f5a,#0f2942); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #2ecc71;">➕ Prepare Breakdown</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#0288D1,#0f2942); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #29B6F6;">➕ Prepare Breakdown</button>`;
         }
 
         if (badge) badge.textContent = badgeText;
 
         const isSubmitted = allocStatus === 'submitted' || allocStatus === 'approved';
         
-        // 🎨 RANGI: #1a7f5a + #0f2942 + #2ecc71
+        // 🎨 RANGI: #0288D1 + #0f2942 + #29B6F6
         container.innerHTML = `
-            <div style="background:linear-gradient(135deg, #1a7f5a, #0f2942); padding:24px 28px; border-radius:14px; color:white; margin-bottom:20px; border-left: 5px solid #2ecc71;">
+            <div style="background:linear-gradient(135deg, #0288D1, #0f2942); padding:24px 28px; border-radius:14px; color:white; margin-bottom:20px; border-left: 5px solid #29B6F6;">
                 <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:6px;">Ceiling Allocated</div>
-                <div style="font-size:32px; font-weight:900; font-family:'Courier New',monospace; color:#2ecc71;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
+                <div style="font-size:32px; font-weight:900; font-family:'Courier New',monospace; color:#29B6F6;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
                 <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-top:8px;">${esc(latest.title)} • ${esc(latest.period)}</div>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
-                <div style="background:#f8fafc; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #1a7f5a;">
+                <div style="background:#f8fafc; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #0288D1;">
                     <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Status</div>
                     <div style="font-size:14px; font-weight:800; color:${isSubmitted ? '#16a34a' : allocStatus === 'draft' ? '#d97706' : '#64748b'};">
                         ${isSubmitted ? '✅ Submitted' : allocStatus === 'draft' ? '📝 Draft Saved' : '⏳ Pending'}
                     </div>
                 </div>
-                <div style="background:#f8fafc; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #2ecc71;">
+                <div style="background:#f8fafc; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #29B6F6;">
                     <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Activities</div>
                     <div style="font-size:14px; font-weight:800; color:#1e293b;">${(myAllocation.items || []).length} items listed</div>
                 </div>
@@ -2193,9 +2193,9 @@ function addNewActivity(activityName = '', items = []) {
         `<option value="${act}" ${act === activityName ? 'selected' : ''}>${act}</option>`
     ).join('');
 
-    // 🎨 RANGI: #1a7f5a + #2ecc71
+    // 🎨 RANGI: #0288D1 + #29B6F6
     const activityHtml = `
-        <div id="${activityId}" style="background:white; border-radius:14px; border:1.5px solid #e2e8f0; margin-bottom:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid #1a7f5a;">
+        <div id="${activityId}" style="background:white; border-radius:14px; border:1.5px solid #e2e8f0; margin-bottom:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid #0288D1;">
             <div style="background:#f8fafc; padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                 <div style="flex:1; min-width:250px;">
                     <label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:6px;">Activity / Kipengele</label>
@@ -2207,7 +2207,7 @@ function addNewActivity(activityName = '', items = []) {
                 </div>
                 <div style="text-align:right;">
                     <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px;">Activity Total</div>
-                    <div class="bd-activity-total" style="font-size:20px; font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace;">TSh 0</div>
+                    <div class="bd-activity-total" style="font-size:20px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh 0</div>
                 </div>
                 <button onclick="document.getElementById('${activityId}').remove(); updateGrandTotal();" style="padding:8px 14px; background:rgba(239,68,68,0.1); color:#dc2626; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:12px;">🗑️ Remove</button>
             </div>
@@ -2226,7 +2226,7 @@ function addNewActivity(activityName = '', items = []) {
                     </thead>
                     <tbody class="bd-items-body"></tbody>
                 </table>
-                <button onclick="addItemToActivity('${activityId}')" style="margin-top:12px; padding:8px 16px; background:rgba(46,204,113,0.15); color:#1a7f5a; border:1px solid rgba(46,204,113,0.3); border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:12px;">➕ Add Item</button>
+                <button onclick="addItemToActivity('${activityId}')" style="margin-top:12px; padding:8px 16px; background:rgba(41,182,246,0.15); color:#0288D1; border:1px solid rgba(41,182,246,0.3); border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:12px;">➕ Add Item</button>
             </div>
         </div>
     `;
@@ -2308,7 +2308,7 @@ function addItemRowToTable(tbody, itemName = '', quantity = '', unit = 'pcs', un
             <input type="number" class="bd-item-price" placeholder="0" value="${unitPrice}" oninput="this.closest('tr').closest('tbody').closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id)" style="width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
         </td>
         <td style="padding:8px 6px; text-align:right;">
-            <span class="bd-item-subtotal" style="font-family:'Courier New',monospace; font-weight:800; color:#1a7f5a; font-size:12px;">TSh 0</span>
+            <span class="bd-item-subtotal" style="font-family:'Courier New',monospace; font-weight:800; color:#0288D1; font-size:12px;">TSh 0</span>
         </td>
         <td style="padding:8px 6px;">
             <button onclick="this.closest('tr').remove(); this.closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id);" style="background:rgba(239,68,68,0.1); color:#dc2626; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:700;">✕</button>
@@ -2398,7 +2398,7 @@ function viewSubmittedBreakdown() {
                         <span style="font-weight:600; color:#1e293b;">${esc(item.itemName)}</span>
                         <span style="color:#64748b; font-size:12px; margin-left:6px;">(${item.quantity} ${item.unit} × TSh ${Number(item.unitPrice).toLocaleString()})</span>
                     </div>
-                    <span style="font-weight:700; color:#1a7f5a; font-family:'Courier New',monospace;">TSh ${subtotal.toLocaleString()}</span>
+                    <span style="font-weight:700; color:#0288D1; font-family:'Courier New',monospace;">TSh ${subtotal.toLocaleString()}</span>
                 </div>
             `;
         }).join('');
@@ -2408,8 +2408,8 @@ function viewSubmittedBreakdown() {
         activitiesHtml += `
             <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:12px; overflow:hidden;">
                 <div style="background:#f8fafc; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0;">
-                    <div style="font-weight:800; color:#1a7f5a; font-size:14px;">${idx + 1}. ${esc(activityName)}</div>
-                    <div style="font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace; font-size:14px;">TSh ${activityTotal.toLocaleString()}</div>
+                    <div style="font-weight:800; color:#0288D1; font-size:14px;">${idx + 1}. ${esc(activityName)}</div>
+                    <div style="font-weight:900; color:#0288D1; font-family:'Courier New',monospace; font-size:14px;">TSh ${activityTotal.toLocaleString()}</div>
                 </div>
                 <div style="padding:8px 16px;">
                     ${itemsHtml}
@@ -2425,10 +2425,10 @@ function viewSubmittedBreakdown() {
     modal.id = 'viewBreakdownModal';
     modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:50000; display:flex; align-items:center; justify-content:center; padding:20px;';
     
-    // 🎨 RANGI: #1a7f5a + #0f2942 + #2ecc71
+    // 🎨 RANGI: #0288D1 + #0f2942 + #29B6F6
     modal.innerHTML = `
         <div style="background:white; border-radius:20px; max-width:700px; width:100%; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.4);">
-            <div style="background:linear-gradient(135deg,#1a7f5a,#0f2942); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #2ecc71;">
+            <div style="background:linear-gradient(135deg,#0288D1,#0f2942); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #29B6F6;">
                 <div>
                     <h3 style="font-size:20px; font-weight:900; margin:0 0 4px 0;">🔒 Submitted Breakdown</h3>
                     <div style="font-size:12px; color:rgba(255,255,255,0.7);">${esc(title)} • ${esc(period)}</div>
@@ -2437,14 +2437,14 @@ function viewSubmittedBreakdown() {
             </div>
 
             <div style="padding:24px 26px; overflow-y:auto; flex:1; background:#f8fafc;">
-                <div style="background:rgba(46,204,113,0.08); border-left:4px solid #2ecc71; border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:13px; color:#14532d;">
+                <div style="background:rgba(41,182,246,0.08); border-left:4px solid #29B6F6; border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:13px; color:#14532d;">
                     👁️ This is a read-only view. Your breakdown has been submitted and cannot be edited.
                 </div>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #1a7f5a;">
+                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #0288D1;">
                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
-                        <div style="font-size:18px; font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
+                        <div style="font-size:18px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
                     </div>
                     <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #16a34a;">
                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Total Submitted</div>
@@ -2457,7 +2457,7 @@ function viewSubmittedBreakdown() {
             </div>
 
             <div style="padding:16px 26px; background:white; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; flex-shrink:0;">
-                <button onclick="document.getElementById('viewBreakdownModal').remove()" style="padding:12px 28px; background:linear-gradient(135deg,#1a7f5a,#0f2942); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #2ecc71;">Close</button>
+                <button onclick="document.getElementById('viewBreakdownModal').remove()" style="padding:12px 28px; background:linear-gradient(135deg,#0288D1,#0f2942); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #29B6F6;">Close</button>
             </div>
         </div>
     `;
@@ -2601,8 +2601,8 @@ function openBudgetReviewModal() {
     const activitiesHtml = activities.map((act, idx) => `
         <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:12px; overflow:hidden;">
             <div style="background:#f8fafc; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0;">
-                <div style="font-weight:800; color:#1a7f5a; font-size:14px;">${idx + 1}. ${esc(act.activityName)}</div>
-                <div style="font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace; font-size:14px;">TSh ${act.activityTotal.toLocaleString()}</div>
+                <div style="font-weight:800; color:#0288D1; font-size:14px;">${idx + 1}. ${esc(act.activityName)}</div>
+                <div style="font-weight:900; color:#0288D1; font-family:'Courier New',monospace; font-size:14px;">TSh ${act.activityTotal.toLocaleString()}</div>
             </div>
             <div style="padding:8px 16px;">
                 ${act.items.map(item => `
@@ -2622,10 +2622,10 @@ function openBudgetReviewModal() {
     modal.id = 'budgetReviewModal';
     modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:50000; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity 0.3s;';
     
-    // 🎨 RANGI: #1a7f5a + #0f2942 + #2ecc71
+    // 🎨 RANGI: #0288D1 + #0f2942 + #29B6F6
     modal.innerHTML = `
         <div style="background:white; border-radius:20px; max-width:750px; width:100%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.4); transform:scale(0.95); transition:transform 0.3s;">
-            <div style="background:linear-gradient(135deg,#1a7f5a,#0f2942); padding:20px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #2ecc71;">
+            <div style="background:linear-gradient(135deg,#0288D1,#0f2942); padding:20px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #29B6F6;">
                 <div>
                     <h3 style="font-size:20px; font-weight:900; margin:0 0 4px 0;">👁️ Review Your Breakdown</h3>
                     <div style="font-size:12px; color:rgba(255,255,255,0.7);">Please verify everything is correct before submitting</div>
@@ -2635,9 +2635,9 @@ function openBudgetReviewModal() {
 
             <div style="padding:24px 28px; overflow-y:auto; flex:1; background:#f8fafc;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #1a7f5a;">
+                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #0288D1;">
                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
-                        <div style="font-size:20px; font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace;">TSh ${ceiling.toLocaleString()}</div>
+                        <div style="font-size:20px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh ${ceiling.toLocaleString()}</div>
                     </div>
                     <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid ${grandTotal > ceiling ? '#dc2626' : '#16a34a'};">
                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Total</div>
@@ -2660,7 +2660,7 @@ function openBudgetReviewModal() {
 
             <div style="padding:16px 28px; background:white; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; gap:12px; flex-shrink:0;">
                 <button onclick="document.getElementById('budgetReviewModal').remove()" style="padding:12px 24px; background:#f1f5f9; color:#475569; border:1.5px solid #cbd5e1; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">← Edit</button>
-                <button onclick="confirmAndSubmitBudget()" ${grandTotal > ceiling ? 'disabled' : ''} style="padding:12px 28px; background:linear-gradient(135deg,#2ecc71,#1a7f5a); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(46,204,113,0.3); ${grandTotal > ceiling ? 'opacity:0.5; cursor:not-allowed;' : ''}">✅ Confirm & Submit to Manager</button>
+                <button onclick="confirmAndSubmitBudget()" ${grandTotal > ceiling ? 'disabled' : ''} style="padding:12px 28px; background:linear-gradient(135deg,#29B6F6,#0288D1); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(41,182,246,0.3); ${grandTotal > ceiling ? 'opacity:0.5; cursor:not-allowed;' : ''}">✅ Confirm & Submit to Manager</button>
             </div>
         </div>
     `;
@@ -2688,17 +2688,17 @@ function showBudgetSuccessDialog(title, message) {
     const existing = document.getElementById('budgetSuccessModal');
     if (existing) existing.remove();
 
-    // 🎨 RANGI: #1a7f5a + #0f2942 + #2ecc71
+    // 🎨 RANGI: #0288D1 + #0f2942 + #29B6F6
     const modalHTML = `
         <div class="modal-overlay show" id="budgetSuccessModal" style="z-index: 60000;">
             <div style="background:white; border-radius:20px; max-width:400px; width:100%; text-align:center; padding:32px 28px; box-shadow:0 25px 60px rgba(0,0,0,0.3); animation: modalIn 0.3s ease;">
-                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #1a7f5a, #0f2942); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(26,127,90,0.4); border: 3px solid #2ecc71;">
-                    <span style="font-size:40px; color:#2ecc71;">✔</span>
+                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #0288D1, #0f2942); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(2,136,209,0.4); border: 3px solid #29B6F6;">
+                    <span style="font-size:40px; color:#29B6F6;">✔</span>
                 </div>
-                <h3 style="font-size:22px; font-weight:900; color:#1a7f5a; margin:0 0 10px 0;">${title}</h3>
+                <h3 style="font-size:22px; font-weight:900; color:#0288D1; margin:0 0 10px 0;">${title}</h3>
                 <p style="font-size:14px; color:#64748b; line-height:1.6; margin:0 0 24px 0;">${message}</p>
                 <button onclick="document.getElementById('budgetSuccessModal').remove()" 
-                        style="width:100%; padding:14px; background:linear-gradient(135deg, #1a7f5a, #0f2942); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #2ecc71;"
+                        style="width:100%; padding:14px; background:linear-gradient(135deg, #0288D1, #0f2942); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #29B6F6;"
                         onmouseover="this.style.transform='translateY(-2px)'" 
                         onmouseout="this.style.transform='translateY(0)'">
                     Understood
@@ -2722,7 +2722,7 @@ function renderBudgetsFilters() {
     years.sort((a, b) => b - a);
 
     // Rangi za Engineer
-    const primary = '#1a7f5a'; // Sea Green
+    const primary = '#0288D1'; // Sea Green
     const accent = '#f59e0b';  // Gold
 
     container.innerHTML = `
@@ -2825,7 +2825,7 @@ function renderBudgetsList() {
         return;
     }
 
-    const primary = '#1a7f5a'; // Sea Green ya Engineer
+    const primary = '#0288D1'; // Sea Green ya Engineer
     const accent = '#f59e0b';
 
     container.innerHTML = `
@@ -2862,11 +2862,11 @@ function renderBudgetsList() {
                     if (status === 'pending' || status === 'pending-department') {
                         btnAction += `<button data-id="${b.id}" data-status="${status}" onclick="openBudgetForDepartment(this.dataset.id, this.dataset.status)" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#0f2942); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">➕ Add</button>`;
                     } else if (status === 'draft') {
-                        btnAction += `<button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,#2ecc71,#1a7f5a); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
+                        btnAction += `<button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,#29B6F6,#0288D1); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         // HAPA NDIPO KITUFE CHA BOOK KINAPASWA KUWA KWA ENGINEER
                         btnAction = `
-                            <button data-id="${b.id}" onclick="viewBudgetDetailsFromAll(this.dataset.id)" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#0f2942); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; border:1.5px solid #2ecc71;">📋 Breakdown</button>
+                            <button data-id="${b.id}" onclick="viewBudgetDetailsFromAll(this.dataset.id)" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#0f2942); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; border:1.5px solid #29B6F6;">📋 Breakdown</button>
                             <button data-id="${b.id}" onclick="openBudgetBookForDept(this.dataset.id)" style="padding:6px 12px; background:linear-gradient(135deg,#16a34a,#15803d); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px; box-shadow:0 2px 8px rgba(22,163,74,0.3);">📖 Book</button>
                         `;
                     }
@@ -2995,7 +2995,7 @@ async function loadAllMyBudgets() {
                 <div style="font-size:40px;margin-bottom:10px;">❌</div>
                 <div style="font-weight:800;">Imeshindwa Kupakia Budgets</div>
                 <div style="font-size:12px;color:#64748b;margin-top:8px;">${err.message}</div>
-                <button onclick="loadAllMyBudgets()" style="margin-top:16px;padding:10px 20px;background:#1a7f5a;color:white;border:none;border-radius:8px;cursor:pointer;">🔄 Jaribu Tena</button>
+                <button onclick="loadAllMyBudgets()" style="margin-top:16px;padding:10px 20px;background:#0288D1;color:white;border:none;border-radius:8px;cursor:pointer;">🔄 Jaribu Tena</button>
             </div>`;
     }
 }
@@ -3023,9 +3023,9 @@ function renderBudgetsStats() {
     );
 
     statsContainer.innerHTML = `
-        <div style="background:white; border-radius:14px; padding:18px 20px; border-left:4px solid #1a7f5a; border:1px solid #e2e8f0;">
+        <div style="background:white; border-radius:14px; padding:18px 20px; border-left:4px solid #0288D1; border:1px solid #e2e8f0;">
             <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">📊 Total</div>
-            <div style="font-size:24px; font-weight:900; color:#1a7f5a; font-family:'Courier New',monospace;">${total}</div>
+            <div style="font-size:24px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">${total}</div>
             <div style="font-size:10px; color:#94a3b8; margin-top:2px;">TSh ${totalValue.toLocaleString()}</div>
         </div>
         <div style="background:white; border-radius:14px; padding:18px 20px; border-left:4px solid #f59e0b; border:1px solid #e2e8f0;">
@@ -3165,7 +3165,7 @@ async function openMyDeptBudgetBook(budgetData = null) {
             <div style="margin-bottom:25px; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; page-break-inside:avoid; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
                 <div style="background:#f8fafc; padding:14px 18px; border-bottom:2px solid #0f172a; display:flex; justify-content:space-between; align-items:center;">
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <span style="background:#1a7f5a; color:white; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold;">${activityIndex++}</span>
+                        <span style="background:#0288D1; color:white; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold;">${activityIndex++}</span>
                         <strong style="font-size:14px; color:#0f172a; text-transform:uppercase; letter-spacing:0.5px;">${esc(actName)}</strong>
                     </div>
                     <div style="font-size:13px; font-weight:800; color:#16a34a; background:rgba(22,163,74,0.1); padding:4px 10px; border-radius:6px;">
@@ -3281,12 +3281,12 @@ async function openMyDeptBudgetBook(budgetData = null) {
                 
                 ${activitiesHtml || '<p style="text-align:center; color:#64748b; padding:20px;">Hakuna data ya matumizi.</p>'}
 
-                <div style="margin-top:20px; background:#1a7f5a; border-radius:10px; padding:20px 30px; display:flex; justify-content:space-between; align-items:center; page-break-inside:avoid;">
+                <div style="margin-top:20px; background:#0288D1; border-radius:10px; padding:20px 30px; display:flex; justify-content:space-between; align-items:center; page-break-inside:avoid;">
                     <div>
                         <div class="lang-sw" style="font-size:12px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:1px;">Jumla Kuu ya Matumizi Yote</div>
                         <div class="lang-en" style="display:none; font-size:12px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:1px;">Overall Grand Total</div>
                     </div>
-                    <div style="font-size:28px; font-weight:900; color:#2ecc71; font-family:'Courier New', monospace;">
+                    <div style="font-size:28px; font-weight:900; color:#29B6F6; font-family:'Courier New', monospace;">
                         TSh ${totalItemsCost.toLocaleString()}
                     </div>
                 </div>
@@ -3573,7 +3573,7 @@ function renderEngineerKpiTable(kpis) {
                     </span>
                 </td>
                 <td style="padding: 16px; text-align: center;">
-                    <button onclick="openUpdateActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" style="padding: 6px 12px; background: #f1f5f9; color: #1a7f5a; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
+                    <button onclick="openUpdateActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" style="padding: 6px 12px; background: #f1f5f9; color: #0288D1; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
                         ✏️ Update
                     </button>
                 </td>
@@ -3689,8 +3689,8 @@ function viewKpiDetail(id) {
         </div>
 
         ${kpi.notes ? `
-            <div style="background: rgba(26,127,90,0.05); border-left: 3px solid #1a7f5a; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #475569;">
-                <strong style="display:block; margin-bottom: 4px; font-size: 10px; text-transform: uppercase; color: #1a7f5a;">CEO Note</strong>
+            <div style="background: rgba(2,136,209,0.05); border-left: 3px solid #0288D1; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #475569;">
+                <strong style="display:block; margin-bottom: 4px; font-size: 10px; text-transform: uppercase; color: #0288D1;">CEO Note</strong>
                 ${kpi.notes}
             </div>
         ` : ''}
@@ -3989,7 +3989,7 @@ function renderMailList(messages) {
                 </div>
                 <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: 8px;">
                     ${badges}
-                    ${isUnread ? '<div style="width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.2);"></div>' : ''}
+                    ${isUnread ? '<div style="width: 8px; height: 8px; border-radius: 50%; background: #29B6F6; box-shadow: 0 0 0 3px rgba(41,182,246, 0.2);"></div>' : ''}
                 </div>
             </div>
         `;
@@ -4864,7 +4864,7 @@ async function openReplyModal(originalId) {
     document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-overlay show" id="replyMailModal">
             <div class="modal-box" style="max-width: 600px; padding: 0; overflow: hidden; border-radius: 16px;">
-                <div style="background: linear-gradient(135deg, #1a7f5a, #0f2942); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: linear-gradient(135deg, #0288D1, #0f2942); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
                     <h3 style="margin: 0; font-size: 18px; font-weight: 800;">↩️ Reply: ${esc(msg.subject)}</h3>
                     <button onclick="document.getElementById('replyMailModal').remove()" style="background: rgba(255,255,255,0.15); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
                 </div>
@@ -4873,7 +4873,7 @@ async function openReplyModal(originalId) {
                 </div>
                 <div style="padding: 16px 24px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
                     <button onclick="document.getElementById('replyMailModal').remove()" style="padding: 10px 20px; background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #2ecc71, #1a7f5a); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
+                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #29B6F6, #0288D1); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
                 </div>
             </div>
         </div>
@@ -4994,10 +4994,10 @@ function openAttachmentsModal(id) {
                         </div>
                         <div>
                             <div style="font-weight:800; color:#0f172a; font-size:14px;">${esc(att.name)}</div>
-                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#1a7f5a; font-weight:800;">${esc(att.source)}</span></div>
+                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#0288D1; font-weight:800;">${esc(att.source)}</span></div>
                         </div>
                     </div>
-                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdf4; color:#1a7f5a; border:1.5px solid #bbf7d0; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px;">
+                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdf4; color:#0288D1; border:1.5px solid #bbf7d0; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px;">
                         ⬇️ Download
                     </button>
                 </div>
@@ -5043,7 +5043,7 @@ async function openSubmitReportModal() {
                 <div class="modal-box" style="max-width: 700px; padding: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; max-height: 92vh;">
                     
                     <!-- Header -->
-                    <div style="background: linear-gradient(135deg, #0a1929 0%, #1a7f5a 100%); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+                    <div style="background: linear-gradient(135deg, #0a1929 0%, #0288D1 100%); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
                         <div style="font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
                             <span style="font-size: 20px;">📤</span> Send Report to CEO
                         </div>
@@ -5074,7 +5074,7 @@ async function openSubmitReportModal() {
                                 </select>
                                 <input type="number" id="repYear" value="${new Date().getFullYear()}" style="width: 100%; padding: 10px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-family: inherit; outline: none;">
                             </div>
-                            <button onclick="generateReportData(this)" style="width: 100%; padding: 12px; background: #1a7f5a; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                            <button onclick="generateReportData(this)" style="width: 100%; padding: 12px; background: #0288D1; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
                                 🔄 Generate Data from System
                             </button>
                         </div>
@@ -5113,7 +5113,7 @@ async function openSubmitReportModal() {
                     <!-- Footer -->
                     <div style="padding: 16px 24px; background: var(--gray-50); border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0;">
                         <button onclick="closeModal('submitReportModal')" style="padding: 10px 20px; background: white; border: 1px solid var(--gray-300); color: var(--gray-700); border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                        <button onclick="submitReportToCEO(this)" style="padding: 10px 24px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">📤 Submit Report</button>
+                        <button onclick="submitReportToCEO(this)" style="padding: 10px 24px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">📤 Submit Report</button>
                     </div>
                 </div>
             </div>
@@ -5299,7 +5299,7 @@ async function loadMySubmittedReports() {
             const statusText = isUnread ? '🆕 Unread by CEO' : '✅ Reviewed by CEO';
 
             return `
-                <div style="background: white; border: 1.5px solid var(--gray-200); border-left: 4px solid #1a7f5a; border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.02);" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.06)'" onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)'">
+                <div style="background: white; border: 1.5px solid var(--gray-200); border-left: 4px solid #0288D1; border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.02);" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.06)'" onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)'">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
                         <div>
                             <div style="font-size: 16px; font-weight: 800; color: var(--gray-800); margin-bottom: 4px;">${esc(r.title)}</div>
@@ -5344,7 +5344,7 @@ async function viewMySubmittedReport(id) {
             document.body.insertAdjacentHTML('beforeend', `
                 <div class="modal-overlay" id="viewMyReportModal" style="z-index: 10000; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
                     <div class="modal-box" style="max-width: 800px; padding: 0; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column; border-radius: 12px; background: white;">
-                        <div style="background: linear-gradient(135deg, #0a1929, #1a7f5a); padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+                        <div style="background: linear-gradient(135deg, #0a1929, #0288D1); padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
                             <div style="font-size: 16px; font-weight: 700;">📄 Report Details</div>
                             <button onclick="closeModal('viewMyReportModal')" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 36px; height: 36px; border-radius: 6px; font-size: 18px; cursor: pointer;">✕</button>
                         </div>
@@ -5361,7 +5361,7 @@ async function viewMySubmittedReport(id) {
         if (report.metrics && Object.keys(report.metrics).length > 0) {
             metricsHtml = `
                 <div style="margin-top: 20px; background: #f8fafc; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0;">
-                    <h4 style="font-size: 12px; font-weight: 800; color: #1a7f5a; text-transform: uppercase; margin-top: 0; margin-bottom: 12px;">📊 Key Metrics</h4>
+                    <h4 style="font-size: 12px; font-weight: 800; color: #0288D1; text-transform: uppercase; margin-top: 0; margin-bottom: 12px;">📊 Key Metrics</h4>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         ${Object.entries(report.metrics).map(([key, value]) => `
                             <div style="background: white; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
@@ -5385,7 +5385,7 @@ async function viewMySubmittedReport(id) {
             </div>
             
             <div style="margin-bottom: 24px;">
-                <h4 style="font-size: 12px; font-weight: 800; color: #1a7f5a; text-transform: uppercase; margin-top: 0; margin-bottom: 8px;">📝 Executive Narrative</h4>
+                <h4 style="font-size: 12px; font-weight: 800; color: #0288D1; text-transform: uppercase; margin-top: 0; margin-bottom: 8px;">📝 Executive Narrative</h4>
                 <div style="font-size: 14px; line-height: 1.8; color: #334155; white-space: pre-wrap;">${esc(report.summary)}</div>
             </div>
 

@@ -1,0 +1,207 @@
+/* ================================================================
+   MAK DC — SUPER ADMIN UX LAYER (dialogs, progress, busy buttons)
+   Pakia BAADA ya super-admin.css
+   ================================================================ */
+:root { --ux-ease: cubic-bezier(.16, 1, .3, 1); --ux-gold: #d4af37; }
+
+@keyframes uxFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes uxPop {
+    from { opacity: 0; transform: translateY(46px) scale(.93); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes uxSpin { to { transform: rotate(360deg) } }
+@keyframes uxSlide { from { background-position: -60% 0 } to { background-position: 160% 0 } }
+@keyframes uxDraw { to { stroke-dashoffset: 0 } }
+@keyframes uxBar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+@keyframes uxPulse { 0% { transform: scale(.9); opacity: .55 } 100% { transform: scale(1.7); opacity: 0 } }
+@keyframes uxBurst {
+    0%   { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(.3); }
+}
+
+/* ---------- TOP PROGRESS BAR ---------- */
+#uxProgress {
+    position: fixed; top: 0; left: 0; width: 100%; height: 4px; z-index: 100002;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+    background: linear-gradient(90deg, transparent, #d4af37, #4FC3F7, #0288D1, transparent) no-repeat;
+    background-size: 55% 100%;
+}
+#uxProgress.on { opacity: 1; animation: uxSlide 1s linear infinite; }
+
+/* ---------- BUSY BUTTONS (spinner + double-click lock) ---------- */
+.ux-busy { position: relative !important; pointer-events: none !important; }
+.ux-busy::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: inherit; z-index: 1;
+}
+.ux-busy::before {
+    content: ""; position: absolute; z-index: 2; top: 50%; left: 50%;
+    width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+    border: 2.5px solid currentColor; border-right-color: transparent;
+    animation: uxSpin .7s linear infinite;
+}
+
+/* ---------- MODERN MODALS (.modal-box + .mc-modal) ---------- */
+.modal-overlay, .mc-overlay {
+    background: radial-gradient(circle at 15% 10%, rgba(2,136,209,.40), transparent 55%),
+                radial-gradient(circle at 90% 90%, rgba(212,175,55,.22), transparent 50%),
+                rgba(6, 18, 36, .74) !important;
+    backdrop-filter: blur(12px) saturate(140%) !important;
+}
+.modal-overlay.show, .mc-overlay.show { animation: uxFade .25s ease; }
+
+.modal-box, .mc-modal {
+    position: relative;
+    border-radius: 28px !important;
+    border: 1px solid rgba(255,255,255,.7);
+    box-shadow: 0 0 0 1px rgba(2,136,209,.10),
+                0 50px 100px -25px rgba(1,40,80,.65),
+                0 0 90px -35px rgba(212,175,55,.55) !important;
+    animation: uxPop .55s var(--ux-ease) !important;
+}
+/* gold-to-blue accent line on top of every modal */
+.modal-box::before, .mc-modal::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; z-index: 6;
+    background: linear-gradient(90deg, #d4af37, #f3d15e, #4FC3F7, #0288D1);
+}
+/* glowing orb on every header (works for inline-styled headers too) */
+.modal-box > div:first-child, .mc-modal > .mc-header { position: relative; overflow: hidden; }
+.modal-box > div:first-child::after, .mc-modal > .mc-header::after {
+    content: ""; position: absolute; right: -50px; top: -70px; width: 190px; height: 190px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(212,175,55,.38), transparent 70%);
+}
+
+/* default header (.modal-header) → full-bleed gradient */
+.modal-header {
+    margin: -28px -32px 24px !important; padding: 26px 32px 22px !important;
+    background: linear-gradient(135deg, #0288D1 0%, #01579B 100%);
+    border-bottom: 3px solid var(--gold);
+}
+.modal-header h3 { color: #fff !important; font-size: 18px !important; font-weight: 800 !important; letter-spacing: -.2px; position: relative; z-index: 1; }
+.modal-close {
+    width: 36px; height: 36px; border-radius: 50% !important; position: relative; z-index: 2;
+    background: rgba(255,255,255,.16) !important; color: #fff !important; font-size: 18px !important;
+    display: flex; align-items: center; justify-content: center; transition: all .25s var(--ux-ease) !important;
+}
+.modal-close:hover { background: #ef4444 !important; color: #fff !important; transform: rotate(90deg) scale(1.08); }
+
+.modal-footer {
+    margin: 26px -32px -28px !important; padding: 16px 32px !important;
+    background: linear-gradient(180deg, #f8fafc, #eef2f7); border-top: 1px solid var(--gray-200) !important;
+}
+/* fields */
+.modal-box .form-group label, .mc-label { position: relative; padding-left: 10px; }
+.modal-box .form-group label::before, .mc-label::before {
+    content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 11px; margin-top: -5px;
+    border-radius: 3px; background: linear-gradient(var(--gold), var(--primary));
+}
+.mc-label { gap: 0; }
+.modal-box .form-group input, .modal-box .form-group select, .modal-box .form-group textarea,
+.mc-input, .mc-select, .mc-textarea {
+    border-radius: 14px !important; border: 1.5px solid #dbe3ec !important; background: #f8fafc;
+    transition: all .25s var(--ux-ease) !important;
+}
+.modal-box .form-group input:focus, .modal-box .form-group select:focus, .modal-box .form-group textarea:focus,
+.mc-input:focus, .mc-select:focus, .mc-textarea:focus {
+    border-color: var(--gold) !important; background: #fff;
+    box-shadow: 0 0 0 5px rgba(212,175,55,.16), 0 8px 20px -10px rgba(2,136,209,.35) !important;
+    transform: translateY(-1px);
+}
+.status-msg.success, .status-msg.error { animation: uxPop .4s var(--ux-ease); border-radius: 12px; font-weight: 700; }
+
+/* buttons */
+.btn-submit, .btn-primary, .mc-btn-send, .btn-action.primary, .btn-action.red {
+    position: relative; overflow: hidden; border-radius: 14px !important;
+}
+.btn-submit::after, .btn-primary::after, .mc-btn-send::after {
+    content: ""; position: absolute; top: 0; left: -70%; width: 50%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+    transform: skewX(-20deg); transition: left .6s var(--ux-ease); pointer-events: none;
+}
+.btn-submit:hover::after, .btn-primary:hover::after, .mc-btn-send:hover::after { left: 130%; }
+.btn-cancel { border-radius: 14px !important; }
+
+/* classes that existed in HTML but had no CSS */
+.btn-action { padding: 10px 22px; border-radius: 14px; font-weight: 700; font-family: inherit; cursor: pointer; border: 0; transition: all .2s; }
+.btn-action:hover { transform: translateY(-2px); }
+.btn-action.primary { background: linear-gradient(135deg, #0288D1, #01579B); color: #fff; }
+.btn-action.red { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+.ms-empty { padding: 18px; text-align: center; color: #94a3b8; font-size: 13px; font-weight: 600; }
+.readonly-field { background: var(--gray-100) !important; }
+
+/* Edit-profile modal used off-brand navy/green → align with brand */
+#editProfileModal .modal-box > div:first-child { background: linear-gradient(135deg, #0288D1, #01579B) !important; }
+#editProfileModal .btn-action.primary { background: linear-gradient(135deg, #0288D1, #01579B) !important; color: #fff; }
+#editProfileModal .edit-pic-preview { border-color: #0288D1 !important; }
+
+/* ---------- SUCCESS / ERROR / CONFIRM DIALOG ---------- */
+.ux-ov {
+    position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(circle at 50% 30%, rgba(2,136,209,.35), transparent 60%), rgba(6,18,36,.62);
+    backdrop-filter: blur(10px); opacity: 0; transition: opacity .25s;
+}
+.ux-ov.in { opacity: 1; } .ux-ov.out { opacity: 0; }
+.ux-dlg {
+    --c: #22c55e; --c2: #15803d;
+    position: relative; width: 100%; max-width: 410px; padding: 46px 30px 28px; text-align: center; overflow: hidden;
+    border-radius: 32px; background: linear-gradient(180deg, #ffffff, #f4f8fc);
+    box-shadow: 0 50px 110px -25px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.8) inset;
+    transform: translateY(40px) scale(.88); transition: transform .55s var(--ux-ease);
+}
+.ux-ov.in .ux-dlg { transform: none; }
+.ux-dlg::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; pointer-events: none;
+    background: radial-gradient(120% 100% at 50% 0, color-mix(in srgb, var(--c) 24%, transparent), transparent 72%);
+}
+.ux-t-error, .ux-t-danger, .ux-t-logout { --c: #ef4444; --c2: #b91c1c; }
+.ux-t-warning { --c: #d4af37; --c2: #a8841c; }
+.ux-t-info { --c: #0288D1; --c2: #01579B; }
+
+.ux-ring {
+    position: relative; width: 88px; height: 88px; margin: 0 auto 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(135deg, var(--c), var(--c2));
+    box-shadow: 0 16px 38px -10px var(--c), 0 0 0 8px color-mix(in srgb, var(--c) 14%, transparent);
+}
+.ux-ring::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--c);
+    animation: uxPulse 1.8s ease-out infinite;
+}
+.ux-ring svg { width: 62px; height: 62px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.ux-ring .ux-c { stroke: rgba(255,255,255,.35); stroke-width: 2; stroke-dasharray: 151; stroke-dashoffset: 151; animation: uxDraw .7s .1s forwards; }
+.ux-ring .ux-p { stroke-dasharray: 44; stroke-dashoffset: 44; animation: uxDraw .5s .5s var(--ux-ease) forwards; }
+.ux-em { font-size: 38px; line-height: 1; }
+.ux-dlg h3 { position: relative; font-size: 22px; font-weight: 900; color: #0f172a; letter-spacing: -.4px; margin-bottom: 8px; }
+.ux-dlg p { position: relative; font-size: 14px; line-height: 1.65; color: #64748b; font-weight: 500; }
+.ux-chip {
+    display: inline-block; margin-top: 14px; padding: 7px 16px; border-radius: 999px; font-weight: 800; font-size: 13px;
+    color: var(--c2); background: color-mix(in srgb, var(--c) 12%, #fff); border: 1.5px dashed color-mix(in srgb, var(--c) 45%, transparent);
+}
+.ux-actions { display: flex; gap: 10px; margin-top: 24px; position: relative; }
+.ux-b {
+    flex: 1; padding: 14px 18px; border: 0; border-radius: 16px; font: 800 14px/1 inherit; font-family: inherit; cursor: pointer;
+    transition: transform .2s var(--ux-ease), box-shadow .2s;
+}
+.ux-b:hover { transform: translateY(-2px); }
+.ux-b.pri { color: #fff; background: linear-gradient(135deg, var(--c), var(--c2)); box-shadow: 0 12px 26px -10px var(--c); }
+.ux-b.sec { background: #eef2f7; color: #475569; }
+.ux-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(15,23,42,.06); }
+.ux-bar i { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, var(--c), var(--ux-gold)); animation: uxBar linear forwards; }
+.ux-burst { position: absolute; left: 50%; top: 90px; width: 0; height: 0; pointer-events: none; }
+.ux-burst i {
+    position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 3px; opacity: 0; background: var(--bc);
+    animation: uxBurst .95s .3s var(--ux-ease) forwards;
+}
+
+/* old logout confirm → same modern look */
+.confirm-box { border-radius: 30px !important; box-shadow: 0 50px 110px -25px rgba(0,0,0,.6) !important; }
+
+/* ---------- TOASTS (errors / info) ---------- */
+.toast { border-radius: 16px !important; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); }
+
+@media (max-width: 640px) {
+    .modal-header { margin: -28px -20px 20px !important; padding: 22px 20px 18px !important; }
+    .modal-footer { margin: 22px -20px -28px !important; padding: 14px 20px !important; }
+    .ux-dlg { padding: 40px 22px 24px; border-radius: 26px; }
+}

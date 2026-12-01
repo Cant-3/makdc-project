@@ -621,7 +621,7 @@ async function viewCEOPayroll(id) {
 
     document.getElementById('ceoPayrollViewBody').innerHTML = `
         <div style="margin-bottom:16px;">
-        <div style="font-family:monospace;font-weight:800;color:#1a7f5a;font-size:16px;">${esc(p.payrollId)}</div>
+        <div style="font-family:monospace;font-weight:800;color:#0288D1;font-size:16px;">${esc(p.payrollId)}</div>
             <div style="font-size:15px;font-weight:700;color:#1e293b;margin-top:4px;">${monthNames[p.month - 1]} ${p.year}</div>
         </div>
         <div style="background:white;border-radius:10px;overflow:hidden;border:1px solid var(--gray-200);">
@@ -630,7 +630,7 @@ async function viewCEOPayroll(id) {
             </div>
             ${itemsHtml}
         </div>
-        <div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;border-left:4px solid #1a7f5a;display:flex;justify-content:space-between;">
+        <div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;border-left:4px solid #0288D1;display:flex;justify-content:space-between;">
             <span style="font-weight:700;">TOTAL:</span>
             <span style="font-weight:900;color:#384b67;font-size:18px;">TSh ${Number(p.totalAmount).toLocaleString()}</span>
         </div>
@@ -812,10 +812,10 @@ async function viewCEOFundTransfer(id) {
         <div class="detail-row"><span class="label">Transfer ID</span><span class="value" style="font-family:monospace;">${esc(t.transferId)}</span></div>
         <div class="detail-row"><span class="label">From Account</span><span class="value">${esc(t.fromAccount?.name || '—')}</span></div>
         <div class="detail-row"><span class="label">To Account</span><span class="value">${esc(t.toAccount?.name || '—')}</span></div>
-        <div class="detail-row"><span class="label">Amount</span><span class="value" style="color:#1a7f5a;font-weight:900;font-size:16px;">${t.currency || 'TZS'} ${Number(t.amount || 0).toLocaleString()}</span></div>
+        <div class="detail-row"><span class="label">Amount</span><span class="value" style="color:#0288D1;font-weight:900;font-size:16px;">${t.currency || 'TZS'} ${Number(t.amount || 0).toLocaleString()}</span></div>
         <div class="detail-row"><span class="label">Created By</span><span class="value">${esc(t.createdBy || '—')}</span></div>
         <div class="detail-row"><span class="label">Created At</span><span class="value">${t.createdAt ? new Date(t.createdAt).toLocaleString() : '—'}</span></div>
-        ${t.reason ? `<div style="margin-top:14px;padding:12px 16px;background:var(--gray-50);border-radius:8px;border-left:3px solid #1a7f5a;font-size:13px;color:var(--gray-700);line-height:1.6;"><strong style="display:block;margin-bottom:4px;color:#384b67;font-size:11px;text-transform:uppercase;">Reason</strong>${esc(t.reason)}</div>` : ''}
+        ${t.reason ? `<div style="margin-top:14px;padding:12px 16px;background:var(--gray-50);border-radius:8px;border-left:3px solid #0288D1;font-size:13px;color:var(--gray-700);line-height:1.6;"><strong style="display:block;margin-bottom:4px;color:#384b67;font-size:11px;text-transform:uppercase;">Reason</strong>${esc(t.reason)}</div>` : ''}
     `;
 
     modal.classList.add('show');
@@ -979,7 +979,7 @@ async function viewCEOAccountDetails(accountId) {
         ${acc.bankName ? `<div class="detail-row"><span class="label">Bank</span><span class="value">${esc(acc.bankName)}</span></div>` : ''}
         ${acc.branch ? `<div class="detail-row"><span class="label">Branch</span><span class="value">${esc(acc.branch)}</span></div>` : ''}
         <div class="detail-row"><span class="label">Currency</span><span class="value">${esc(acc.currency || 'TZS')}</span></div>
-        <div class="detail-row"><span class="label">Balance</span><span class="value" style="color:#1a7f5a;font-weight:800;">${acc.currency || 'TZS'} ${Number(acc.balance || 0).toLocaleString()}</span></div>
+        <div class="detail-row"><span class="label">Balance</span><span class="value" style="color:#0288D1;font-weight:800;">${acc.currency || 'TZS'} ${Number(acc.balance || 0).toLocaleString()}</span></div>
         <div class="detail-row"><span class="label">Created By</span><span class="value">${esc(acc.createdBy || acc.requester?.fullName || '—')}</span></div>
         ${acc.notes ? `<div style="margin-top:14px;padding:12px 16px;background:var(--gray-50);border-radius:8px;border-left:3px solid #384b67;font-size:13px;color:var(--gray-700);line-height:1.6;"><strong style="display:block;margin-bottom:4px;color:#384b67;font-size:11px;text-transform:uppercase;">Notes</strong>${esc(acc.notes)}</div>` : ''}
     `;
@@ -1375,9 +1375,9 @@ async function viewCEORequest(id) {
         const isApproved = !isPending && !isRejected;
 
        const headerGradient = isPending
-            ? 'linear-gradient(135deg,#1a7f5a,#0f2942)'
+            ? 'linear-gradient(135deg,#0288D1,#0f2942)'
             : isApproved
-            ? 'linear-gradient(135deg,#14532d,#2ecc71)'
+            ? 'linear-gradient(135deg,#14532d,#29B6F6)'
             : 'linear-gradient(135deg,#7f1d1d,#dc2626)';
         const headerTitle = isPending
             ? '📋 Procurement Request — Final Approval'
@@ -1471,13 +1471,13 @@ async function viewCEORequest(id) {
             <div style="font-size:11px;font-weight:800;color:var(--gray-500);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">🛒 Items (${(request.items || []).length})</div>
             ${itemsHtml}
 
-            <div style="background:linear-gradient(135deg,#1a7f5a,#0f2942);color:white;padding:18px 22px;border-radius:12px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;">
+            <div style="background:linear-gradient(135deg,#0288D1,#0f2942);color:white;padding:18px 22px;border-radius:12px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-weight:800;text-transform:uppercase;letter-spacing:1.2px;font-size:12px;">Total Amount</span>
                 <span style="font-size:24px;font-weight:900;color:#fbbf24;font-family:'Courier New',monospace;">TSh ${Number(request.total_amount || 0).toLocaleString()}</span>
             </div>
 
             ${isPending ? `
-                <div style="background:rgba(26,127,90,0.08);border:1.5px solid rgba(26,127,90,0.25);border-left:4px solid #1a7f5a;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:12px;color:#0f2942;">
+                <div style="background:rgba(2,136,209,0.08);border:1.5px solid rgba(2,136,209,0.25);border-left:4px solid #0288D1;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:12px;color:#0f2942;">
                     <strong>ℹ️ Note:</strong> Upon final approval, an <strong>Imprest PDF</strong> will be automatically generated and the request will return to <strong>Procurement</strong> to fill in supplier details.
                 </div>
             ` : ''}
@@ -1489,7 +1489,7 @@ async function viewCEORequest(id) {
             footer.innerHTML = `
                 <button onclick="closeModal('ceoProcurementViewModal')" style="padding:11px 24px;background:#f1f5f9;color:#475569;border:1.5px solid #e2e8f0;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Close</button>
                 <button onclick="closeModal('ceoProcurementViewModal'); ceoRejectRequest(${request.id})" style="padding:11px 24px;background:rgba(239,68,68,0.1);color:#dc2626;border:1.5px solid rgba(239,68,68,0.2);border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">❌ Reject</button>
-                <button onclick="closeModal('ceoProcurementViewModal'); ceoApproveRequest(${request.id})" style="padding:11px 24px;background:linear-gradient(135deg,#1a7f5a,#0f2942);color:white;border:none;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;box-shadow:0 4px 12px rgba(26,127,90,0.3);">✅ Final Approve</button>
+                <button onclick="closeModal('ceoProcurementViewModal'); ceoApproveRequest(${request.id})" style="padding:11px 24px;background:linear-gradient(135deg,#0288D1,#0f2942);color:white;border:none;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;box-shadow:0 4px 12px rgba(2,136,209,0.3);">✅ Final Approve</button>
             `;
         } else {
             footer.innerHTML = `
@@ -2668,7 +2668,7 @@ function viewCEOStrategicPlan(id) {
     document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-overlay" id="ceoStrategicViewModal">
             <div class="modal-box" style="max-width:800px;padding:0;overflow:hidden;max-height:94vh;display:flex;flex-direction:column;border-radius:20px;">
-                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#1a7f5a);padding:24px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#0288D1);padding:24px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
                     <div style="display:flex;align-items:center;gap:14px;">
                         <img src="${SP_LOGO_URL}" onerror="this.src='${SP_LOGO_FALLBACK}'" style="width:44px;height:44px;border-radius:50%;border:2px solid #f59e0b;background:white;padding:2px;object-fit:contain;" alt="MAK DC">
                         <div>
@@ -3012,7 +3012,7 @@ async function viewBusinessPlan(id) {
     modal.className = 'modal-overlay show';
     modal.innerHTML = `
         <div class="modal-box" style="max-width:780px;padding:0;overflow:hidden;max-height:94vh;display:flex;flex-direction:column;border-radius:20px;">
-            <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#1a7f5a);padding:24px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+            <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#0288D1);padding:24px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
                 <div>
                     <h3 style="font-size:18px;font-weight:900;margin:0;">${esc(p.title)}</h3>
                     <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:4px;">${esc(p.businessPlanId)} • By ${esc(p.createdBy)}</div>
@@ -3140,7 +3140,7 @@ async function openCeoPlanBook() {
     document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-overlay show" id="ceoPlanBookModal">
             <div class="modal-box" style="max-width:940px;padding:0;overflow:hidden;max-height:94vh;display:flex;flex-direction:column;border-radius:20px;">
-                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#1a7f5a);padding:20px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#0288D1);padding:20px 30px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
                     <div style="display:flex;align-items:center;gap:14px;">
                         <div style="width:44px;height:44px;border-radius:50%;background:rgba(245,158,11,0.2);border:2px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:22px;">📖</div>
                         <div>
@@ -3600,7 +3600,7 @@ async function viewCeoManagerReport(id) {
         modal.style.zIndex = '5000';
         modal.innerHTML = `
             <div class="modal-box" style="max-width:820px; padding:0; overflow:hidden; max-height:94vh; display:flex; flex-direction:column; border-radius:16px;">
-                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#1a7f5a); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#0288D1); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <h3 style="margin:0; font-size:18px; font-weight:900;">📊 ${esc(r.reportId)}</h3>
                         <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-top:4px;">
@@ -3783,7 +3783,7 @@ async function loadCompanyPulse() {
         payments.slice(0, 10).forEach(p => {
             activities.push({
                 icon: p.status === 'pending-ceo' ? '⏳' : (p.status === 'approved' ? '✅' : '❌'),
-                color: p.status === 'pending-ceo' ? '#f59e0b' : (p.status === 'approved' ? '#2ecc71' : '#ef4444'),
+                color: p.status === 'pending-ceo' ? '#f59e0b' : (p.status === 'approved' ? '#29B6F6' : '#ef4444'),
                 text: `<strong>Finance</strong> submitted payment request <code>${p.reference}</code> for <strong>TSh ${Number(p.amount).toLocaleString()}</strong>`,
                 time: new Date(p.createdAt),
                 status: p.status
@@ -3794,7 +3794,7 @@ async function loadCompanyPulse() {
         requests.slice(0, 10).forEach(r => {
             activities.push({
                 icon: r.status === 'pending-ceo' ? '📋' : (['approved', 'paid'].includes(r.status) ? '✅' : '⏳'),
-                color: r.status === 'pending-ceo' ? '#8b5cf6' : (['approved', 'paid'].includes(r.status) ? '#2ecc71' : '#64748b'),
+                color: r.status === 'pending-ceo' ? '#8b5cf6' : (['approved', 'paid'].includes(r.status) ? '#29B6F6' : '#64748b'),
                 text: `<strong>Procurement</strong> needs approval for <strong>${esc(r.title || r.requestNumber)}</strong> (TSh ${Number(r.totalAmount).toLocaleString()})`,
                 time: new Date(r.createdAt),
                 status: r.status
@@ -4203,7 +4203,7 @@ function renderWasteChart(good, damaged) {
             labels: ['Good Products', 'Damaged/Waste'],
             datasets: [{
                 data: [good, damaged],
-                backgroundColor: ['#2ecc71', '#ef4444'],
+                backgroundColor: ['#29B6F6', '#ef4444'],
                 borderWidth: 3,
                 borderColor: '#ffffff'
             }]
@@ -4363,7 +4363,7 @@ async function loadMetricsForRole(role) {
         metrics.forEach((m, index) => {
             html += `
                 <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
-                    <input type="checkbox" id="metric_check_${index}" onchange="toggleMetricInput(${index})" style="width: 18px; height: 18px; accent-color: #1a7f5a; cursor: pointer;">
+                    <input type="checkbox" id="metric_check_${index}" onchange="toggleMetricInput(${index})" style="width: 18px; height: 18px; accent-color: #0288D1; cursor: pointer;">
                     <div style="flex: 1;">
                         <div style="font-weight: 700; color: #1e293b; font-size: 14px;">${m.label}</div>
                     </div>
@@ -4570,12 +4570,12 @@ function showSuccessDialog(title, message, onClose) {
     const modalHTML = `
         <div class="modal-overlay show" id="successDialogModal" style="z-index: 60000;">
             <div style="background:white; border-radius:20px; max-width:400px; width:100%; text-align:center; padding:32px 28px; box-shadow:0 25px 60px rgba(0,0,0,0.3); animation: modalIn 0.3s ease;">
-                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #1a7f5a, #0f2942); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(26,127,90,0.4); border: 3px solid #2ecc71;">
-                    <span style="font-size:40px; color:#2ecc71;">✔</span>
+                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #0288D1, #0f2942); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(2,136,209,0.4); border: 3px solid #29B6F6;">
+                    <span style="font-size:40px; color:#29B6F6;">✔</span>
                 </div>
-                <h3 style="font-size:22px; font-weight:900; color:#1a7f5a; margin:0 0 10px 0;">${title}</h3>
+                <h3 style="font-size:22px; font-weight:900; color:#0288D1; margin:0 0 10px 0;">${title}</h3>
                 <p style="font-size:14px; color:#64748b; line-height:1.6; margin:0 0 24px 0;">${message}</p>
-                <button id="successDialogBtn" style="width:100%; padding:14px; background:linear-gradient(135deg, #1a7f5a, #0f2942); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #2ecc71;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                <button id="successDialogBtn" style="width:100%; padding:14px; background:linear-gradient(135deg, #0288D1, #0f2942); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #29B6F6;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                     Understood
                 </button>
             </div>
@@ -4713,7 +4713,7 @@ function renderReleasedKpisTable(kpis) {
             <tr class="kpi-row" onclick="openEmployeeKpiDetail('${kpi.employeeName}', '${kpi.periodLabel || ''}')" data-status="${statusKey}" data-name="${kpi.employeeName.toLowerCase()}" style="cursor: pointer; border-bottom: 1px solid #f1f5f9; transition: background 0.2s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='white'">
                 <td style="padding: 16px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0;">
                             ${initial}
                         </div>
                         <div>
@@ -4913,8 +4913,8 @@ function openEmployeeKpiDetail(employeeName, periodLabel) {
 
                 <!-- CEO Notes (Kama zipo) -->
                 ${ceoNotesText ? `
-                    <div style="background: rgba(26,127,90,0.05); border-left: 3px solid #1a7f5a; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #475569;">
-                        <strong style="display:block; margin-bottom: 4px; font-size: 10px; text-transform: uppercase; color: #1a7f5a;">CEO Note / Maelekezo</strong>
+                    <div style="background: rgba(2,136,209,0.05); border-left: 3px solid #0288D1; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #475569;">
+                        <strong style="display:block; margin-bottom: 4px; font-size: 10px; text-transform: uppercase; color: #0288D1;">CEO Note / Maelekezo</strong>
                         ${ceoNotesText.replace(/\n/g, '<br>')}
                     </div>
                 ` : `<div style="font-size: 12px; color: #94a3b8; font-style: italic;">No CEO notes provided.</div>`}
@@ -5011,7 +5011,7 @@ function renderDraftKpisTable(kpis) {
 
                 <!-- Actions -->
                 <td style="padding: 16px; text-align: right;">
-                    <button onclick="releaseSingleDraftKpi('${kpi.id}', this)" style="padding: 8px 16px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(245,158,11,0.3);">
+                    <button onclick="releaseSingleDraftKpi('${kpi.id}', this)" style="padding: 8px 16px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(245,158,11,0.3);">
                         🚀 Release
                     </button>
                 </td>
@@ -5263,7 +5263,7 @@ function renderMailList(messages) {
                 <!-- Badges (Upande wa Kulia) -->
                 <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; flex-shrink: 0; margin-left: 8px;">
                     ${badges}
-                    ${isUnread ? '<div style="width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.2);"></div>' : ''}
+                    ${isUnread ? '<div style="width: 8px; height: 8px; border-radius: 50%; background: #29B6F6; box-shadow: 0 0 0 3px rgba(41,182,246, 0.2);"></div>' : ''}
                 </div>
             </div>
         `;
@@ -5807,10 +5807,10 @@ function openAttachmentsModal(id) {
                         </div>
                         <div>
                             <div style="font-weight:800; color:#0f172a; font-size:14px;">${esc(att.name)}</div>
-                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#1a7f5a; font-weight:800;">${esc(att.source)}</span></div>
+                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#0288D1; font-weight:800;">${esc(att.source)}</span></div>
                         </div>
                     </div>
-                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdf4; color:#1a7f5a; border:1.5px solid #bbf7d0; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:6px; transition: all 0.2s;">
+                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdf4; color:#0288D1; border:1.5px solid #bbf7d0; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:6px; transition: all 0.2s;">
                         ⬇️ Download
                     </button>
                 </div>
@@ -6035,7 +6035,7 @@ function renderDropdown(type, query) {
                  style="padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; transition: background 0.2s;"
                  onmouseover="this.style.background='#f0fdf4'" onmouseout="this.style.background='white'">
                 
-                <div class="ms-avatar" style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">
+                <div class="ms-avatar" style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">
                     ${initials}
                 </div>
                 
@@ -6151,7 +6151,7 @@ async function openReplyModal(originalId) {
                 </div>
                 <div style="padding: 16px 24px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
                     <button onclick="document.getElementById('replyMailModal').remove()" style="padding: 10px 20px; background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; cursor: pointer;">Cancel</button>
-                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer;">📤 Send Reply</button>
+                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer;">📤 Send Reply</button>
                 </div>
             </div>
         </div>
@@ -6820,9 +6820,9 @@ function renderLiveCharts(metrics, orders, payments, prodData, procData) {
                 datasets: [{
                     label: 'Orders',
                     data: counts,
-                    borderColor: '#1a7f5a',
-                    backgroundColor: 'rgba(26,127,90,0.1)',
-                    tension: 0.4, fill: true, pointBackgroundColor: '#1a7f5a'
+                    borderColor: '#0288D1',
+                    backgroundColor: 'rgba(2,136,209,0.1)',
+                    tension: 0.4, fill: true, pointBackgroundColor: '#0288D1'
                 }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
@@ -6916,8 +6916,8 @@ function printLiveReport() {
             <style>
                 body { font-family: 'Inter', Arial, sans-serif; padding: 30px; color: #333; }
                 .header { text-align: center; border-bottom: 3px solid #0f2942; padding-bottom: 15px; margin-bottom: 25px; }
-                .header h1 { margin: 0; font-size: 22px; color: #1a7f5a; }
-                .narrative { background: #f0fdf4; border-left: 4px solid #1a7f5a; padding: 20px; margin-bottom: 25px; font-size: 14px; line-height: 1.8; }
+                .header h1 { margin: 0; font-size: 22px; color: #0288D1; }
+                .narrative { background: #f0fdf4; border-left: 4px solid #0288D1; padding: 20px; margin-bottom: 25px; font-size: 14px; line-height: 1.8; }
                 table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
                 th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 12px; }
                 th { background: #f8fafc; color: #0f2942; }
@@ -7008,7 +7008,7 @@ async function loadSubmittedReports() {
                     <div style="flex:1; min-width:250px;">
                         <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
                             ${reportNum ? `<span style="font-family:monospace; font-weight:900; color:var(--primary); font-size:12px;">${esc(reportNum)}</span>` : ''}
-                            <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:rgba(26,127,90,0.1); color:var(--primary); text-transform:uppercase;">${esc(report.department || 'General')}</span>
+                            <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:rgba(2,136,209,0.1); color:var(--primary); text-transform:uppercase;">${esc(report.department || 'General')}</span>
                             <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:${statusBg}; color:${statusColor}; text-transform:uppercase;">${statusLabel}</span>
                         </div>
                         
@@ -7022,7 +7022,7 @@ async function loadSubmittedReports() {
                     </div>
 
                     <div style="display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
-                        <button onclick="viewSubmittedReport(${report.id})" style="padding:9px 18px; background:linear-gradient(135deg, var(--primary), var(--primary-dark)); color:white; border:none; border-radius:8px; font-weight:700; font-family:inherit; font-size:12px; cursor:pointer; box-shadow:0 4px 12px rgba(26,127,90,0.3);">
+                        <button onclick="viewSubmittedReport(${report.id})" style="padding:9px 18px; background:linear-gradient(135deg, var(--primary), var(--primary-dark)); color:white; border:none; border-radius:8px; font-weight:700; font-family:inherit; font-size:12px; cursor:pointer; box-shadow:0 4px 12px rgba(2,136,209,0.3);">
                             👁 View Details
                         </button>
                         ${isUnread ? `
@@ -7189,7 +7189,7 @@ async function loadAggregatedReports() {
                 <div style="background:white; border:1.5px solid var(--gray-200); border-left:5px solid var(--primary); border-radius:12px; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; box-shadow: var(--shadow-sm);">
                     <div>
                         <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
-                            <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:rgba(26,127,90,0.1); color:var(--primary); text-transform:uppercase;">
+                            <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:rgba(2,136,209,0.1); color:var(--primary); text-transform:uppercase;">
                                 ${esc(r.period || 'N/A')}
                             </span>
                             <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:10px; background:${statusBg}; color:${statusColor}; text-transform:uppercase;">
@@ -7381,10 +7381,10 @@ async function viewAggregatedReport(id) {
         
         if (report.sourceReportsData && report.sourceReportsData.length > 0) {
             sourceReportsHtml = report.sourceReportsData.map(src => `
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #1a7f5a; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0288D1; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                         <div>
-                            <div style="font-size: 11px; font-weight: 800; color: #1a7f5a; text-transform: uppercase;">${src.department} Department</div>
+                            <div style="font-size: 11px; font-weight: 800; color: #0288D1; text-transform: uppercase;">${src.department} Department</div>
                             <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px;">${src.title}</div>
                         </div>
                         <span style="font-size: 10px; font-weight: 700; background: rgba(59, 130, 246, 0.1); color: #2563eb; padding: 4px 8px; border-radius: 6px;">${src.period}</span>
@@ -7402,10 +7402,10 @@ async function viewAggregatedReport(id) {
                 <div class="modal-box" style="max-width: 900px; padding: 0; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column; border-radius: 12px; background: white;">
                     
                     <!-- Toolbar (Haichapishwi) -->
-                    <div class="no-print" style="background: #0a1929; padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; border-bottom: 3px solid #1a7f5a;">
+                    <div class="no-print" style="background: #0a1929; padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; border-bottom: 3px solid #0288D1;">
                         <div style="font-size: 16px; font-weight: 700;">📄 Report Preview</div>
                         <div style="display: flex; gap: 10px;">
-                            <button onclick="window.print()" style="background: #1a7f5a; border: none; color: white; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <button onclick="window.print()" style="background: #0288D1; border: none; color: white; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                                 🖨️ Download / Print PDF
                             </button>
                             <button onclick="closeModal('viewAggregatedModal')" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 36px; height: 36px; border-radius: 6px; font-size: 18px; cursor: pointer;">✕</button>
@@ -7416,9 +7416,9 @@ async function viewAggregatedReport(id) {
                     <div id="vamPrintableArea" style="padding: 40px; overflow-y: auto; flex: 1; background: white;">
                         
                         <!-- HEADER YA KAMPUNI -->
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1a7f5a; padding-bottom: 20px; margin-bottom: 30px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0288D1; padding-bottom: 20px; margin-bottom: 30px;">
                             <div style="display: flex; align-items: center; gap: 16px;">
-                                <img src="assets/makdc-logo.jpg" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid #1a7f5a; padding: 2px;" alt="Logo">
+                                <img src="assets/makdc-logo.jpg" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid #0288D1; padding: 2px;" alt="Logo">
                                 <div>
                                     <h1 style="font-size: 24px; font-weight: 900; color: #0f172a; margin: 0;">MAK DC INVESTMENT CO. LTD</h1>
                                     <p style="font-size: 12px; color: #64748b; margin: 4px 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Makete District Council SPV</p>
@@ -7427,7 +7427,7 @@ async function viewAggregatedReport(id) {
                             </div>
                             <div style="text-align: right;">
                                 <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Ref Number</div>
-                                <div style="font-size: 14px; font-weight: 800; color: #1a7f5a; font-family: monospace;">AGG-${String(report.id).padStart(5, '0')}</div>
+                                <div style="font-size: 14px; font-weight: 800; color: #0288D1; font-family: monospace;">AGG-${String(report.id).padStart(5, '0')}</div>
                                 <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px;">Date</div>
                                 <div style="font-size: 13px; font-weight: 700; color: #0f172a;">${new Date().toLocaleDateString('en-GB')}</div>
                             </div>
@@ -7436,7 +7436,7 @@ async function viewAggregatedReport(id) {
                         <!-- KICHWA CHA RIPOTI -->
                         <div style="text-align: center; margin-bottom: 30px;">
                             <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 0 0 8px 0; text-transform: uppercase;">${report.title}</h2>
-                            <span style="font-size: 13px; font-weight: 700; color: #1a7f5a; background: rgba(26,127,90,0.1); padding: 4px 12px; border-radius: 20px;">Period: ${report.period}</span>
+                            <span style="font-size: 13px; font-weight: 700; color: #0288D1; background: rgba(2,136,209,0.1); padding: 4px 12px; border-radius: 20px;">Period: ${report.period}</span>
                         </div>
 
                         <!-- CEO ANALYSIS -->

@@ -116,7 +116,12 @@ async function listResearch(req, res) {
 
         const research = await prisma.marketResearch.findMany({
             where,
-            include: {
+            // attachmentData ni nzito — haisomwi kwenye orodha
+            select: {
+                id: true, title: true, researchType: true, description: true, conductedBy: true,
+                periodStart: true, periodEnd: true, findings: true, summary: true,
+                recommendations: true, attachmentName: true, status: true,
+                createdBy: true, createdAt: true, updatedAt: true,
                 creator: {
                     select: { id: true, fullName: true, role: true }
                 }
@@ -126,9 +131,7 @@ async function listResearch(req, res) {
 
         const parsed = research.map(r => ({
             ...r,
-            findings: parseFindings(r.findings),
-            // Don't send attachmentData kwenye list (heavy)
-            attachmentData: undefined
+            findings: parseFindings(r.findings)
         }));
 
         res.json({

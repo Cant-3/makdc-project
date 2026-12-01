@@ -479,17 +479,17 @@ async function loadFinanceProcurementPayments() {
             <div style="background:white;border-radius:12px;padding:16px 20px;margin-bottom:12px;border-left:4px solid #14b8a6;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
                     <div style="flex:1;min-width:220px;">
-                        <div style="font-family:monospace;font-weight:800;color:#022908;font-size:14px;">${esc(r.request_number)}</div>
+                        <div style="font-family:monospace;font-weight:800;color:#01579B;font-size:14px;">${esc(r.request_number)}</div>
                         <div style="font-size:13px;font-weight:700;color:#1e293b;margin-top:4px;">${esc(r.title || 'Untitled Request')}</div>
                         <div style="font-size:12px;color:#64748b;margin-top:4px;">Supplier: ${esc(r.supplier_name || '—')}</div>
                         ${r.invoice_number ? `<div style="font-size:11px;color:#14b8a6;font-weight:700;margin-top:2px;">🧾 Invoice: ${esc(r.invoice_number)}</div>` : ''}
-                        ${r.imprest_number ? `<div style="margin-top:8px;"><a href="${API.getImprestPdfUrl(r.id)}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;background:#f59e0b;color:#022908;padding:4px 10px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:11px;">📥 Download Imprest (${r.imprest_number})
+                        ${r.imprest_number ? `<div style="margin-top:8px;"><a href="${API.getImprestPdfUrl(r.id)}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;background:#f59e0b;color:#01579B;padding:4px 10px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:11px;">📥 Download Imprest (${r.imprest_number})
                         </a>
                     </div>
                 ` : ''}
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:18px;font-weight:900;color:#022908;font-family:'Courier New',monospace;">TSh ${Number(r.total_amount || 0).toLocaleString()}</div>
+                        <div style="font-size:18px;font-weight:900;color:#01579B;font-family:'Courier New',monospace;">TSh ${Number(r.total_amount || 0).toLocaleString()}</div>
                         <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:700;margin-top:2px;">To Pay</div>
                     </div>
                 </div>
@@ -8918,7 +8918,7 @@ async function loadMyRequests() {
     if (!tbody) return;
 
     // ✅ FIX: colspan="6" (badala ya 8)
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#9aa38b;">⏳ Loading requests...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#94a3b8;">⏳ Loading requests...</td></tr>`;
 
     try {
         const all = await API.getProcurementRequests('/all');
@@ -8934,7 +8934,7 @@ async function loadMyRequests() {
         allMyRequests = myRequests;
 
         if (myRequests.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#9aa38b;">📭 You haven't submitted any requests yet.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#94a3b8;">📭 You haven't submitted any requests yet.</td></tr>`;
             return;
         }
 
@@ -8947,7 +8947,7 @@ async function loadMyRequests() {
             const safeTitle = esc(r.title || '');
 
             return `
-            <tr style="border-bottom:1px solid #eef0ea;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
                 <td style="padding:10px 12px;"><strong style="font-family:monospace;color:#0f766e;">${esc(r.request_number || '—')}</strong></td>
                 <td style="padding:10px 12px;">${esc(r.title || '—')}</td>
                 <td style="padding:10px 12px;">TSh ${Number(r.total_amount || 0).toLocaleString()}</td>
@@ -9374,21 +9374,21 @@ function switchProcTab(tabName, event) {
 async function loadAllDeptRequests() {
     const tbody = document.getElementById('allRequestsTableBody');
     if (!tbody) return;
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#9aa38b;">⏳ Loading...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#94a3b8;">⏳ Loading...</td></tr>`;
 
     try {
         const all = await API.getProcurementRequests('/all');
         const list = Array.isArray(all) ? all : (all?.requests || all?.data || []);
         
         if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#9aa38b;">📭 No requests found.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#94a3b8;">📭 No requests found.</td></tr>`;
             return;
         }
 
         tbody.innerHTML = list.map(r => {
             const statusInfo = getDeptStatusInfo(r.status); // Function yako ya status
             return `
-            <tr style="border-bottom:1px solid #eef0ea;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
                 <td style="padding:10px 12px;"><strong style="font-family:monospace;color:#0f766e;">${esc(r.request_number || '—')}</strong></td>
                 <td style="padding:10px 12px;">
                     <div style="font-weight:700;color:#1e293b;">${esc(r.department || '—')}</div>
@@ -9441,13 +9441,13 @@ async function loadProcurementFinanceRequests() {
             <div style="background:white;border-radius:12px;padding:16px 20px;margin-bottom:12px;border-left:4px solid #14b8a6;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
                     <div style="flex:1;min-width:220px;">
-                        <div style="font-family:monospace;font-weight:800;color:#022908;font-size:14px;">${esc(r.request_number)}</div>
+                        <div style="font-family:monospace;font-weight:800;color:#01579B;font-size:14px;">${esc(r.request_number)}</div>
                         <div style="font-size:13px;font-weight:700;color:#1e293b;margin-top:4px;">${esc(r.title || 'Untitled Request')}</div>
                         <div style="font-size:12px;color:#64748b;margin-top:4px;">Dept: ${esc(r.department)} • By: ${esc(r.requested_by)}</div>
                         ${r.imprest_number ? `<div style="font-size:11px;color:#14b8a6;font-weight:700;margin-top:2px;">📄 Permit: ${esc(r.imprest_number)}</div>` : ''}
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:18px;font-weight:900;color:#022908;font-family:'Courier New',monospace;">TSh ${Number(r.total_amount || 0).toLocaleString()}</div>
+                        <div style="font-size:18px;font-weight:900;color:#01579B;font-family:'Courier New',monospace;">TSh ${Number(r.total_amount || 0).toLocaleString()}</div>
                         <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:700;margin-top:2px;">To Pay</div>
                     </div>
                 </div>

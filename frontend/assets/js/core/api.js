@@ -2,7 +2,32 @@
 // MAK DC INVESTMENT — API HELPER 
 // ===============================
 const API = {
-    async request(endpoint, options = {}) {
+    pending: new Map(), // maombi yanayoendelea
+
+    request(endpoint, options = {}) {
+        const method = options.method || 'GET';
+        const isRead = method === 'GET';
+        const key = `${method} ${endpoint} ${options.body || ''}`;
+
+        // Ombi lile lile likiwa bado linaendelea halitumwi mara ya pili
+        if (this.pending.has(key)) return this.pending.get(key);
+        if (!isRead) this.forgetReads();
+
+        const job = this.send(endpoint, options).finally(() => {
+            if (this.pending.get(key) === job) this.pending.delete(key);
+            if (!isRead) this.forgetReads(); // data iliyosomwa kabla ya kuandika ni ya zamani
+        });
+        this.pending.set(key, job);
+        return job;
+    },
+
+    forgetReads() {
+        for (const key of this.pending.keys()) {
+            if (key.startsWith('GET ')) this.pending.delete(key);
+        }
+    },
+
+    async send(endpoint, options = {}) {
         const url = `${CONFIG.API_URL}${endpoint}`;
         const token = Auth.getToken();
         const headers = {
@@ -10,17 +35,28 @@ const API = {
             ...(token && { 'Authorization': `Bearer ${token}` }),
             ...options.headers
         };
+        // Kusoma tu ndiko kunawekewa muda; kuandika kusikatwe katikati
+        const controller = (options.method || 'GET') === 'GET' ? new AbortController() : null;
+        const timer = controller && setTimeout(() => controller.abort(), 70000);
         try {
-            const response = await fetch(url, { ...options, headers });
+            const response = await fetch(url, { ...options, headers, signal: controller?.signal });
             if (response.status === 401) { Auth.logout(); return null; }
-            const data = await response.json();
-            if (response.status === 404 && data.path) {
+            const data = await response.json().catch(() => null);
+            if (response.status === 404 && data?.path) {
                 // Onyesha seva na njia iliyokosekana
                 throw new Error(`${data.error}: ${data.method} ${url}`);
             }
-            if (!response.ok) throw new Error(data.error || 'Request failed');
+            if (!response.ok) throw new Error(data?.error || `Server haipatikani (HTTP ${response.status}). Jaribu tena.`);
+            if (data === null) throw new Error('Server imerudisha jibu lisilosomeka.');
             return data;
-        } catch (err) { console.error('API Error:', err); throw err; }
+        } catch (err) {
+            console.error('API Error:', err);
+            if (err.name === 'AbortError') throw new Error('Server imechelewa kujibu. Jaribu tena.');
+            if (err instanceof TypeError) throw new Error('Hakuna mawasiliano na server. Angalia mtandao.');
+            throw err;
+        } finally {
+            clearTimeout(timer);
+        }
     },
     get(endpoint) { return this.request(endpoint, { method: 'GET' }); },
     post(endpoint, body) { return this.request(endpoint, { method: 'POST', body: JSON.stringify(body) }); },
@@ -222,6 +258,7 @@ const API = {
     getLiveAnalytics() { return this.get('/analytics/live'); },
     getSystemUsageTrend(days = 7) { return this.get(`/analytics/system-usage?days=${days}`); },
     getModuleActivity(days = 7) { return this.get(`/analytics/module-activity?days=${days}`); },
+    getActivityFeed(params = {}) { const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString(); return this.get(`/activity-feed${q ? '?' + q : ''}`); },
 
     // PROCUREMENT
     getProcurementRequests(endpoint = '/all') { return this.get(`/procurement${endpoint}`); },

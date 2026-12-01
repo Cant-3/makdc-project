@@ -85,6 +85,8 @@ const transactionRoutes = require('./routes/transaction.routes');
 const companyPaymentRoutes = require('./routes/companyPayment.routes');
 const budgetRoutes = require('./routes/budgetRoutes'); 
 const visitorTracker = require('./middleware/visitorTracker');
+const activityLogger = require('./middleware/activityLogger');
+const activityRoutes = require('./routes/activity.routes');
 const analyticsRoutes = require('./routes/analytics');
 const strategicPlansRoutes = require('./routes/strategicPlans.routes');
 const businessPlanRoutes = require('./routes/businessPlan.routes');
@@ -97,6 +99,8 @@ const kpiRoutes = require('./routes/kpi.routes');
 
 // 🆕 Visitor Tracker (weka KWANZA ili irekodi kila request)
 app.use(visitorTracker);
+// 🆕 Activity Logger: inarekodi kila POST/PUT/PATCH/DELETE ya staff kwenye AuditLog
+app.use(activityLogger);
 app.use('/api/company-payments', companyPaymentRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/hero', heroRoutes);
@@ -144,7 +148,8 @@ app.use('/api/business-plans', businessPlanRoutes);
 app.use('/api/manager-reports', managerReportRoutes);
 app.use('/api/kpis', kpiRoutes);
 app.use('/api/messages', require('./routes/message.routes'));
-app.use('/api/reports', require('./routes/report.routes'));
+app.use('/api/product-flow', require('./routes/productflow.routes'));
+app.use('/api/activity-feed', activityRoutes);
 app.use((req, res) => {
     res.status(404).json({
         error: 'Route haipo',

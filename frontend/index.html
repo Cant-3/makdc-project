@@ -1097,23 +1097,6 @@
     .project-modal-meta { display: flex; gap: 20px; font-size: 13px; color: var(--gray-500); margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-200); }
     .project-modal-desc { font-size: 15px; color: var(--gray-600); line-height: 1.8; }
 
-    /* ===== LEADERSHIP ===== */
-    .leadership-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; margin-top: 20px; }
-    .leader-card {
-        background: var(--cream); border-radius: 18px; padding: 32px 24px; text-align: left;
-        border: 1px solid var(--gray-200); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        cursor: pointer; position: relative; overflow: hidden;
-    }
-    .leader-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--gold), var(--blue-deep)); transform: scaleX(0); transition: transform 0.4s; }
-    .leader-card:hover::before { transform: scaleX(1); }
-    .leader-card:hover { transform: translateY(-8px) scale(1.01); box-shadow: 0 32px 60px rgba(2, 136, 209, 0.14); border-color: transparent; }
-    .leader-avatar { width: 80px; height: 80px; border-radius: 50%; margin: 0 0 20px; background: linear-gradient(135deg, var(--blue-deep), var(--pale-blue-3)); display: flex; align-items: center; justify-content: center; color: white; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 28px; border: 3px solid var(--gold); overflow: hidden; transition: transform 0.4s; }
-    .leader-card:hover .leader-avatar { transform: scale(1.05) rotate(-2deg); }
-    .leader-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .leader-card h3 { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 4px; color: var(--ink); font-weight: 700; }
-    .leader-role { font-size: 10px; color: var(--blue-deep); text-transform: uppercase; letter-spacing: 2px; font-weight: 800; margin-bottom: 12px; }
-    .leader-card p { font-size: 13px; color: var(--gray-600); line-height: 1.6; margin: 0; }
-
     /* ===== VISION MISSION ===== */
     /* Nimebadilisha rangi hapa ili maandishi yaonekane (background nyeupe, maandishi giza) */
     .vm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 20px; align-items: start; }
@@ -1175,25 +1158,6 @@
     .footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 28px 8vw; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; max-width: 1240px; margin: 0 auto; }
     .footer-bottom p { font-size: 12.5px; color: rgba(255, 255, 255, 0.6); margin: 0; }
 
-    /* ===== LEADER BIO MODAL ===== */
-    .leader-bio-overlay { position: fixed; inset: 0; background: rgba(10, 17, 40, 0.88); backdrop-filter: blur(12px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
-    .leader-bio-overlay.show { opacity: 1; visibility: visible; }
-    .leader-bio-box { background: var(--cream); border-radius: 18px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5); transform: scale(0.9) translateY(20px); transition: all 0.4s; position: relative; }
-    .leader-bio-overlay.show .leader-bio-box { transform: scale(1) translateY(0); }
-    .leader-bio-close { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); border: none; color: white; font-size: 16px; cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center; }
-    .leader-bio-close:hover { background: #ef4444; transform: rotate(90deg); }
-    .leader-bio-header { background: var(--blue-deep-2); padding: 44px 40px 40px; display: flex; align-items: center; gap: 24px; color: #FFFFFF; position: relative; }
-    .leader-bio-avatar { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-light)); border: 3px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: var(--ink); font-family: 'Playfair Display', serif; flex-shrink: 0; overflow: hidden; }
-    .leader-bio-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .leader-bio-title h2 { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 800; color: #FFFFFF; margin-bottom: 8px; }
-    .leader-bio-role { font-size: 12px; color: var(--gold-light); font-weight: 800; text-transform: uppercase; letter-spacing: 2px; }
-    .leader-bio-body { padding: 36px 40px 40px; }
-    .leader-bio-section h3 { font-size: 12px; color: var(--ink); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 14px; font-weight: 800; padding-bottom: 10px; border-bottom: 1px solid var(--gray-200); }
-    .leader-bio-section p { font-size: 14.5px; color: var(--gray-600); line-height: 1.8; }
-    .leader-bio-contact { display: flex; flex-direction: column; gap: 12px; }
-    .leader-bio-contact-item { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--gray-100); border-radius: 10px; border-left: 3px solid var(--blue-deep); text-decoration: none; color: var(--gray-700); }
-    .leader-bio-contact-item:hover { background: var(--paper-2); transform: translateX(6px); }
-
     /* ===== FADE IN ===== */
     .fade-in { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
     .fade-in.visible { opacity: 1; transform: translateY(0); }
@@ -1226,7 +1190,7 @@
         .btn-hero-primary, .btn-hero-outline { width: 100%; justify-content: center; }
         .section { padding: 56px 5vw; }
         .sec-title { font-size: 28px; }
-        .projects-grid, .leadership-grid { grid-template-columns: 1fr; }
+        .projects-grid { grid-template-columns: 1fr; }
         .footer-content { grid-template-columns: 1fr; gap: 32px; padding: 44px 5vw 32px; }
         .footer-bottom { flex-direction: column; text-align: center; padding: 20px 5vw; }
         .slider-btn { width: 44px; height: 44px; font-size: 17px; }
@@ -1629,7 +1593,7 @@
                 <li><a href="#products">Products</a></li>
                 <li><a href="#news">News</a></li>
                 <li><a href="#projects">Projects</a></li>
-                <li><a href="#leadership">Leadership</a></li>
+                <li><a href="uongozi.html" class="nav-ext-link">Leaders & Directors</a></li>
             </ul>
 
             <div class="nav-actions">
@@ -1878,33 +1842,6 @@
         </div>
     </section>
 
-    <!-- ===== LEADERSHIP ===== -->
-    <section class="section" id="leadership">
-        <div class="section-inner">
-            <div class="sec-header fade-in">
-                <div class="sec-kicker-wrap">
-                    <span class="sec-kicker-line"></span>
-                    <span class="sec-kicker"><span class="diamond">◆</span> Leadership <span class="diamond">◆</span></span>
-                    <span class="sec-kicker-line"></span>
-                </div>
-                <h2 class="sec-title">The people behind <em>the progress.</em></h2>
-                <p class="sec-subtitle">Our leadership team provides strategic direction and guidance to MAK DC Investment Company Limited, fostering a culture of accountability, transparency, and professionalism.</p>
-                <div class="sec-divider">
-                    <span class="sec-divider-line"></span>
-                    <span class="sec-divider-diamond">✦</span>
-                    <span class="sec-divider-line"></span>
-                </div>
-            </div>
-
-            <div class="leadership-grid" id="leadershipGrid">
-                <div class="loading-state">
-                    <div class="spinner"></div>
-                    <div style="margin-top: 14px; font-weight: 600;">⏳ Loading leadership...</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <!-- ===== VISION & MISSION ===== -->
     <section class="section section-dark" id="vision">
         <div class="section-inner">
@@ -1958,7 +1895,7 @@
                     <li><a href="#products">Products &amp; Services</a></li>
                     <li><a href="#news">News &amp; Updates</a></li>
                     <li><a href="#projects">Projects</a></li>
-                    <li><a href="#leadership">Leadership</a></li>
+                    <li><a href="uongozi.html" class="nav-ext-link">Leaders & Directors</a></li>
                 </ul>
             </div>
             <div class="footer-col">
@@ -1998,30 +1935,6 @@
             <p id="siteCopyright">© 2026 MAK DC Investment Company Limited. All rights reserved.</p>
         </div>
     </footer>
-
-    <!-- ===== LEADER BIO MODAL ===== -->
-    <div class="leader-bio-overlay" id="leaderBioModal" onclick="if(event.target===this) closeLeaderBio()">
-        <div class="leader-bio-box">
-            <button class="leader-bio-close" onclick="closeLeaderBio()">✕</button>
-            <div class="leader-bio-header">
-                <div class="leader-bio-avatar" id="bioAvatar">JM</div>
-                <div class="leader-bio-title">
-                    <h2 id="bioName">Loading...</h2>
-                    <div class="leader-bio-role" id="bioRole"></div>
-                </div>
-            </div>
-            <div class="leader-bio-body">
-                <div class="leader-bio-section">
-                    <h3>📝 Biography</h3>
-                    <p id="bioText"></p>
-                </div>
-                <div class="leader-bio-section" id="bioContactSection">
-                    <h3>📞 Contact Information</h3>
-                    <div class="leader-bio-contact" id="bioContact"></div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- ===== PROJECT DETAILS MODAL ===== -->
     <div class="project-modal-overlay" id="projectModal" onclick="if(event.target===this) closeProjectModal()">
@@ -2421,57 +2334,8 @@
         function closeProjectModal() {
             document.getElementById('projectModal').classList.remove('show');
         }
-        // --- 7. LEADERSHIP API ---
-        let allLeaders = [];
-        (async function loadLeadership() {
-            const grid = document.getElementById('leadershipGrid');
-            if (!grid) return;
-            try {
-                const response = await fetch(`${CONFIG.API_URL}/leadership`);
-                if (!response.ok) throw new Error('Fetch failed');
-                const leaders = await response.json();
-                if (!leaders || leaders.length === 0) { grid.innerHTML = `<div class="empty-state">Leadership Coming Soon</div>`; return; }
-                allLeaders = leaders;
-                function getInitials(name) { return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2); }
-                grid.innerHTML = leaders.map((l, idx) => `
-                    <div class="leader-card" onclick="openLeaderBio(${idx})">
-                        <div class="leader-avatar">
-                            ${l.photo ? `<img src="${l.photo}" alt="${escapeHtml(l.fullName)}">` : getInitials(l.fullName)}
-                        </div>
-                        <h3>${escapeHtml(l.fullName)}</h3>
-                        <div class="leader-role">${escapeHtml(l.role)}</div>
-                        <p>${escapeHtml(l.bio || '')}</p>
-                    </div>
-                `).join('');
-            } catch (err) { grid.innerHTML = `<div class="empty-state">Failed to Load Leadership</div>`; }
-        })();
-
-        function openLeaderBio(index) {
-            const leader = allLeaders[index];
-            if (!leader) return;
-            function getInitials(name) { return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2); }
-            const avatar = document.getElementById('bioAvatar');
-            if (leader.photo) avatar.innerHTML = `<img src="${leader.photo}" alt="${escapeHtml(leader.fullName)}">`;
-            else avatar.innerHTML = getInitials(leader.fullName);
-            document.getElementById('bioName').textContent = leader.fullName;
-            document.getElementById('bioRole').textContent = leader.role;
-            document.getElementById('bioText').textContent = leader.bio || 'No biography available.';
-            const contactDiv = document.getElementById('bioContact');
-            const contactSection = document.getElementById('bioContactSection');
-            let contactHTML = '';
-            if (leader.email) contactHTML += `<a href="mailto:${leader.email}" class="leader-bio-contact-item" onclick="event.stopPropagation()"><span class="contact-icon">📧</span><div><div class="contact-label">Email</div><div class="contact-value">${escapeHtml(leader.email)}</div></div></a>`;
-            if (leader.phone) contactHTML += `<a href="tel:${leader.phone}" class="leader-bio-contact-item" onclick="event.stopPropagation()"><span class="contact-icon">📞</span><div><div class="contact-label">Phone</div><div class="contact-value">${escapeHtml(leader.phone)}</div></div></a>`;
-            if (contactHTML) { contactDiv.innerHTML = contactHTML; contactSection.style.display = 'block'; } else contactSection.style.display = 'none';
-            document.getElementById('leaderBioModal').classList.add('show');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeLeaderBio() {
-            document.getElementById('leaderBioModal').classList.remove('show');
-            document.body.style.overflow = '';
-        }
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') { closeLeaderBio(); closeProjectModal(); }
+            if (e.key === 'Escape') { closeProjectModal(); }
         });
         // ==============================================
         // 🆕 TYPEWRITER EFFECT LOGIC
@@ -2528,7 +2392,5 @@
             setTimeout(type, 1000);
         });
     </script>
-</body>
-</html>    
 </body>
 </html>

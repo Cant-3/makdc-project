@@ -306,7 +306,7 @@ exports.getProductionBatches = async (req, res) => {
         if (productId) where.productId = parseInt(productId);
         if (status) where.status = status;
         if (released === 'true') where.releasedToSales = true;
-        if (released === 'false') where.releasedToSales = false;
+        if (released === 'false') { where.releasedToSales = false; where.flowId = null; } // 🆕 batches za Product Flow zinaenda kupitia Procurement
         
         const batches = await prisma.productionBatch.findMany({
             where, take: limit ? parseInt(limit) : 50, orderBy: { productionDate: 'desc' },
@@ -496,6 +496,7 @@ exports.releaseToSales = async (req, res) => {
         });
         
         if (!batch) return res.status(404).json({ error: 'Batch haipo' });
+        if (batch.flowId) return res.status(400).json({ error: 'Batch hii iko kwenye Product Flow. Procurement ndiye ana-release kwa Sales.' });
         if (batch.qcStatus !== 'passed' && batch.qcStatus !== 'pending' && batch.qcStatus !== null) {
             return res.status(400).json({ error: 'Cannot release. Batch must pass Quality Check first.' });
         }

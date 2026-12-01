@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>News Detail - MAK DC Investment</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="makdc-logo.jpg">
     
     <!-- Open Graph Meta -->
@@ -16,554 +16,68 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <style>
-        /* ========== RESET & BASE ========== */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        /* ==========================================
-           RANGI MPYA: Bluu Yenye Nguvu (#0288D1) + Kijani + Dhahabu
-           ========================================== */
-        :root {
-            --bg-main:        #f4f9fd; /* Nyeupe iliyochanganywa na bluu kidogo */
-            
-            /* Rangi za Bluu zenye nguvu zaidi kama ulivyoomba */
-            --blue-bright:    #0288D1; /* Bluu angavu (Kwa ajili ya Header, Vitufe) */
-            --blue-dark:      #01579B; /* Bluu iliyokolea kwa maandishi/hover */
-            --blue-light:     #e1f5fe; /* Bluu iliyopepuka sana kwa background */
-            
-            /* Rangi ya Kijani (Teal) kwa ajili ya mchanganyiko */
-            --teal-dark:      #00695C; 
-            
-            /* Rangi ya Dhahabu (Gold) */
-            --gold:           #d4af37; 
-            --gold-light:     #f3d15e; 
-            --gold-dark:      #b8952b; 
-            
-            --text-dark:      #2c3e50; 
-            --white:          #ffffff;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            color: var(--text-dark);
-            -webkit-font-smoothing: antialiased;
-            line-height: 1.6;
-        }
-
-        /* ========== HEADER ========== */
-        .site-header {
-            /* Gradient ya Bluu yenye nguvu inayovutia */
-            background: linear-gradient(135deg, var(--blue-bright) 0%, #0277BD 100%);
-            padding: 12px 40px;
-            border-bottom: 3px solid var(--gold);
-            box-shadow: 0 4px 16px rgba(2, 136, 209, 0.2);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .header-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            max-width: 1320px;
-            margin: 0 auto;
-        }
-
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-shrink: 0;
-        }
-
-        .header-logo {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--gold);
-            padding: 2px;
-            background: var(--white);
-        }
-
-        .header-brand {
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* Maandishi meupe kwa kuwa background ni bluu yenye nguvu */
-        .header-company {
-            font-size: 16px;
-            font-weight: 800;
-            color: var(--white);
-            letter-spacing: 1px;
-            line-height: 1.2;
-        }
-
-        .header-company span {
-            color: var(--gold-light);
-        }
-
-        .header-motto {
-            font-size: 10px;
-            color: rgba(255, 255, 255, 0.8);
-            font-style: italic;
-            letter-spacing: 0.5px;
-        }
-
-        .header-back {
-            background: var(--white);
-            color: var(--blue-bright);
-            border: 1.5px solid var(--white);
-            padding: 8px 20px;
-            border-radius: 30px;
-            font-size: 12px;
-            font-weight: 700;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.3s;
-            white-space: nowrap;
-        }
-
-        .header-back:hover {
-            background: var(--gold);
-            color: #1a1a1a;
-            border-color: var(--gold);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.4);
-        }
-
-        /* ========== CONTAINER ========== */
-        .news-container {
-            max-width: 920px;
-            margin: 0 auto;
-            padding: 40px 24px 60px;
-            flex: 1;
-            width: 100%;
-        }
-
-        /* ========== ARTICLE ========== */
-        .news-article {
-            background: var(--white);
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(2, 136, 209, 0.08);
-            border: 1px solid rgba(2, 136, 209, 0.1);
-        }
-
-        /* ========== HERO IMAGE ========== */
-        .news-hero-img {
-            width: 100%;
-            height: 440px;
-            background-size: cover;
-            background-position: center;
-            position: relative;
-        }
-
-        .news-hero-img::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg,
-                rgba(2, 136, 209, 0.2) 0%, /* Bluu kidogo juu */
-                transparent 40%,
-                rgba(0, 0, 0, 0.75) 100%);
-        }
-
-        .news-hero-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            padding: 48px 48px 36px;
-            z-index: 2;
-            color: white;
-        }
-
-        .news-cat-badge {
-            display: inline-block;
-            padding: 6px 16px;
-            background: var(--gold);
-            color: #1a1a1a;
-            font-size: 10px;
-            font-weight: 900;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            border-radius: 20px;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
-        }
-
-        .news-hero-title {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 40px;
-            font-weight: 800;
-            line-height: 1.15;
-            color: white;
-            margin-bottom: 16px;
-            letter-spacing: -0.8px;
-            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
-        }
-
-        .news-meta {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            font-size: 13px;
-            color: white;
-            font-weight: 500;
-        }
-
-        .news-meta span {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-            padding: 6px 14px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-
-        /* ========== CONTENT ========== */
-        .news-content-wrap {
-            padding: 44px 48px 48px;
-        }
-
-        .news-excerpt {
-            font-size: 18px;
-            color: var(--blue-dark);
-            line-height: 1.7;
-            font-weight: 500;
-            font-style: italic;
-            padding: 22px 26px;
-            background: var(--blue-light);
-            border-left: 4px solid var(--blue-bright);
-            border-radius: 0 12px 12px 0;
-            margin-bottom: 36px;
-            position: relative;
-        }
-
-        .news-excerpt::before {
-            content: '"';
-            position: absolute;
-            top: -10px;
-            left: 16px;
-            font-size: 60px;
-            color: var(--blue-bright);
-            font-family: Georgia, serif;
-            opacity: 0.3;
-            line-height: 1;
-        }
-
-        .news-body-text {
-            font-size: 16px;
-            color: var(--text-dark);
-            line-height: 1.9;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }
-
-        .news-body-text p {
-            margin-bottom: 18px;
-        }
-
-        .news-body-text p:last-child {
-            margin-bottom: 0;
-        }
-
-        /* ========== ATTACHMENT BOX ========== */
-        .news-attachment-box {
-            margin-top: 40px;
-            padding: 24px 28px;
-            background: var(--blue-light);
-            border: 2px solid var(--blue-bright);
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .news-attachment-info {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex: 1;
-            min-width: 200px;
-        }
-
-        .news-attachment-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: 14px;
-            background: var(--blue-bright);
-            color: var(--white);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 26px;
-            flex-shrink: 0;
-            box-shadow: 0 6px 16px rgba(2, 136, 209, 0.3);
-        }
-
-        .news-attachment-label {
-            font-size: 10px;
-            color: var(--blue-dark);
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            margin-bottom: 4px;
-        }
-
-        .news-attachment-name {
-            font-size: 14px;
-            color: var(--blue-dark);
-            font-weight: 700;
-            word-break: break-all;
-        }
-
-        .news-attachment-btn {
-            padding: 13px 28px;
-            background: var(--gold);
-            color: #1a1a1a;
-            border: none;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            font-family: inherit;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s;
-            box-shadow: 0 6px 16px rgba(212, 175, 55, 0.3);
-        }
-
-        .news-attachment-btn:hover {
-            transform: translateY(-3px);
-            background: var(--gold-dark);
-            box-shadow: 0 12px 28px rgba(212, 175, 55, 0.4);
-        }
-
-        /* ========== FOOTER ACTIONS ========== */
-        .news-footer-actions {
-            margin-top: 40px;
-            padding-top: 28px;
-            border-top: 2px dashed var(--blue-light);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        .news-footer-actions .share-label {
-            font-size: 13px;
-            color: var(--blue-dark);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .news-share-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .news-share-btn {
-            padding: 11px 22px;
-            background: #25D366; /* WhatsApp Green */
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            font-family: inherit;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.25s;
-            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
-        }
-
-        .news-share-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 24px rgba(37, 211, 102, 0.45);
-        }
-
-        .news-share-btn.copy {
-            /* Kitufe cha Copy Link sasa ni Bluu yenye nguvu */
-            background: var(--blue-bright);
-            box-shadow: 0 4px 12px rgba(2, 136, 209, 0.3);
-        }
-
-        .news-share-btn.copy:hover {
-            background: var(--blue-dark);
-            box-shadow: 0 10px 24px rgba(2, 136, 209, 0.45);
-        }
-
-        /* ========== SITE FOOTER ========== */
-        .site-footer {
-            /* Hapa nimeweka mchanganyiko wa Bluu iliyokolea na Kijani (Teal) */
-            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--teal-dark) 100%);
-            color: white;
-            padding: 40px 44px 30px;
-            text-align: center;
-            border-top: 3px solid var(--gold);
-            margin-top: auto;
-        }
-
-        .site-footer .footer-brand {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 22px;
-            font-weight: 800;
-            color: var(--gold);
-            text-decoration: none;
-            display: block;
-            margin-bottom: 8px;
-            letter-spacing: 1px;
-        }
-
-        .site-footer .footer-motto {
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.9);
-            font-style: italic;
-            margin-bottom: 14px;
-            font-weight: 500;
-        }
-
-        .site-footer p {
-            font-size: 12px;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 4px;
-        }
-
-        .site-footer small {
-            color: rgba(255, 255, 255, 0.5);
-            font-size: 11px;
-        }
-
-        /* ========== LOADING STATE ========== */
-        .news-loading {
-            text-align: center;
-            padding: 100px 20px;
-        }
-
-        .news-spinner {
-            display: inline-block;
-            width: 52px;
-            height: 52px;
-            border: 4px solid var(--blue-light);
-            border-top-color: var(--blue-bright);
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* ========== ERROR / NOT FOUND ========== */
-        .news-not-found {
-            background: var(--white);
-            border-radius: 20px;
-            padding: 80px 40px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(2, 136, 209, 0.08);
-        }
-
-        .news-not-found .nf-icon {
-            font-size: 64px;
-            margin-bottom: 20px;
-            display: block;
-        }
-
-        .news-not-found h2 {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 26px;
-            color: var(--blue-dark);
-            margin-bottom: 10px;
-            font-weight: 800;
-        }
-
-        .news-not-found p {
-            color: var(--text-dark);
-            opacity: 0.7;
-            font-size: 14px;
-            margin-bottom: 24px;
-        }
-
-        .news-not-found a {
-            display: inline-block;
-            padding: 12px 28px;
-            background: var(--gold);
-            color: #1a1a1a;
-            border-radius: 10px;
-            text-decoration: none;
-            font-weight: 800;
-            font-size: 13px;
-            transition: all 0.3s;
-        }
-
-        .news-not-found a:hover {
-            transform: translateY(-2px);
-            background: var(--gold-dark);
-            box-shadow: 0 10px 24px rgba(212, 175, 55, 0.4);
-        }
-
-        /* ========== RESPONSIVE ========== */
-        @media (max-width: 768px) {
-            .site-header { padding: 12px 16px; }
-            .header-company { font-size: 13px; letter-spacing: 0.5px; }
-            .header-motto { font-size: 9px; }
-            .header-logo { width: 40px; height: 40px; }
-            .header-back { padding: 6px 14px; font-size: 11px; }
-            .news-container { padding: 24px 16px 40px; }
-            .news-hero-img { height: 280px; }
-            .news-hero-overlay { padding: 28px 24px 22px; }
-            .news-hero-title { font-size: 24px; letter-spacing: -0.3px; }
-            .news-cat-badge { font-size: 9px; padding: 5px 12px; }
-            .news-meta { font-size: 11px; gap: 10px; }
-            .news-meta span { padding: 5px 10px; }
-            .news-content-wrap { padding: 28px 24px 32px; }
-            .news-excerpt { font-size: 15px; padding: 18px 20px; margin-bottom: 26px; }
-            .news-excerpt::before { font-size: 48px; }
-            .news-body-text { font-size: 15px; line-height: 1.8; }
-            .news-attachment-box { flex-direction: column; align-items: stretch; padding: 20px; }
-            .news-attachment-btn { width: 100%; justify-content: center; }
-            .news-footer-actions { flex-direction: column; align-items: flex-start; }
-            .news-share-group { width: 100%; }
-            .news-share-btn { flex: 1; justify-content: center; }
-            .site-footer { padding: 30px 24px 24px; }
-            .site-footer .footer-brand { font-size: 18px; }
-        }
-
-        @media (max-width: 480px) {
-            .header-company { font-size: 11px; }
-            .news-hero-title { font-size: 20px; }
-            .news-hero-img { height: 220px; }
-            .news-hero-overlay { padding: 20px 18px 18px; }
-            .news-content-wrap { padding: 24px 18px 28px; }
-            .news-excerpt { font-size: 14px; padding: 16px 18px; }
-            .news-body-text { font-size: 14px; }
-        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--blue:#0288D1;--blue-bright:#0288D1;--blue-dark:#01579B;--blue-deep:#013a6b;--blue-light:#e1f5fe;--gold:#d4af37;--gold-light:#f3d15e;--gold-soft:#f8eecb;--paper:#f0f7fc;--white:#fff;--ink:#0f1e33;--text:#334155;--text-muted:#64748b;--line:#dbe8f3;--shadow:0 1px 2px rgba(1,87,155,.06),0 12px 32px -12px rgba(1,87,155,.18);--shadow-lg:0 30px 70px -25px rgba(1,58,107,.45);--radius:22px;--ease:cubic-bezier(.16,1,.3,1)}
+        html{scroll-behavior:smooth}
+        body{font-family:'Inter',sans-serif;background:var(--paper);color:var(--text);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;line-height:1.6}
+        body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 100% -10%,rgba(2,136,209,.10),transparent 60%),radial-gradient(700px 400px at -10% 30%,rgba(212,175,55,.08),transparent 60%)}
+        ::selection{background:var(--gold);color:var(--ink)}
+        /* HEADER */
+        .site-header{position:sticky;top:0;z-index:100;background:rgba(1,87,155,.88);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);border-bottom:1px solid rgba(212,175,55,.35)}
+        .header-top{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+        .header-left{display:flex;align-items:center;gap:14px;min-width:0}
+        .header-logo{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(212,175,55,.15)}
+        .header-brand{min-width:0}
+        .header-company{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;color:#fff;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .header-company span{color:var(--gold-light);font-weight:500}
+        .header-motto{font-family:'Playfair Display',serif;font-style:italic;font-size:12.5px;color:rgba(255,255,255,.7)}
+        .header-back{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#fff;text-decoration:none;font-size:13.5px;font-weight:600;transition:all .3s var(--ease)}
+        .header-back:hover{background:var(--gold);color:var(--blue-deep);border-color:var(--gold);transform:translateX(-3px)}
+        /* FOOTER */
+        .site-footer{margin-top:auto;background:linear-gradient(180deg,var(--blue-dark),var(--blue-deep));color:rgba(255,255,255,.75);text-align:center;padding:56px 24px 40px;position:relative;font-size:14px}
+        .site-footer::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+        .footer-brand{display:inline-block;font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#fff;text-decoration:none;margin-bottom:8px}
+        .footer-brand:hover{color:var(--gold-light)}
+        .footer-motto{font-family:'Playfair Display',serif;font-style:italic;color:var(--gold-light);margin-bottom:14px}
+        .site-footer small{display:block;margin-top:6px;color:rgba(255,255,255,.5);font-size:12px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+        @media(max-width:640px){.header-top{padding:12px 16px}.header-motto{display:none}.header-company{font-size:15px}.header-logo{width:38px;height:38px}.header-back{padding:8px 14px;font-size:12.5px}}
+        .news-container{width:100%;max-width:880px;margin:0 auto;padding:40px 20px 80px;flex:1}
+        .news-loading{text-align:center;padding:120px 20px}
+        .news-spinner{width:52px;height:52px;margin:0 auto;border-radius:50%;border:3px solid var(--blue-light);border-top-color:var(--blue);border-right-color:var(--gold);animation:spin .9s linear infinite}
+        .news-article{background:#fff;border-radius:28px;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid var(--line);animation:rise .8s var(--ease) both}
+        .news-hero-img{position:relative;min-height:440px;background-size:cover;background-position:center;background-color:var(--blue-dark);display:flex;align-items:flex-end}
+        .news-hero-overlay{width:100%;padding:56px 48px 40px;background:linear-gradient(180deg,rgba(1,58,107,0) 0%,rgba(1,58,107,.55) 45%,rgba(1,40,75,.95) 100%)}
+        .news-cat-badge{display:inline-block;padding:7px 16px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+        .news-hero-title{font-family:'Playfair Display',serif;font-size:clamp(28px,4.6vw,46px);line-height:1.15;font-weight:700;color:#fff;letter-spacing:-.01em;margin-bottom:18px;text-wrap:balance}
+        .news-meta{display:flex;flex-wrap:wrap;gap:10px}
+        .news-meta span{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);color:rgba(255,255,255,.92);font-size:13px;font-weight:500}
+        .news-content-wrap{padding:48px}
+        .news-excerpt{font-family:'Playfair Display',serif;font-style:italic;font-size:21px;line-height:1.6;color:var(--blue-dark);padding:4px 0 28px 24px;border-left:3px solid var(--gold);margin-bottom:32px;border-bottom:1px solid var(--line)}
+        .news-body-text{font-size:17px;line-height:1.85;color:var(--text)}
+        .news-body-text p{margin-bottom:1.3em}
+        .news-body-text p:first-child::first-letter{float:left;font-family:'Playfair Display',serif;font-size:64px;line-height:.9;font-weight:700;color:var(--blue);margin:6px 12px 0 0}
+        .news-attachment-box{margin-top:36px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,var(--blue-light),#fff);border:1px solid var(--line)}
+        .news-attachment-info{display:flex;align-items:center;gap:14px;min-width:0}
+        .news-attachment-icon{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#fff;border:1px solid var(--gold);box-shadow:var(--shadow)}
+        .news-attachment-label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+        .news-attachment-name{font-weight:600;color:var(--ink);word-break:break-word}
+        .news-attachment-btn{padding:12px 22px;border-radius:999px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 10px 24px -8px rgba(2,136,209,.6);transition:all .3s var(--ease)}
+        .news-attachment-btn:hover{background:var(--blue-dark);transform:translateY(-2px)}
+        .news-footer-actions{margin-top:44px;padding-top:28px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+        .share-label{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--ink)}
+        .news-share-group{display:flex;gap:10px;flex-wrap:wrap}
+        .news-share-btn{display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:999px;font:600 14px 'Inter',sans-serif;text-decoration:none;cursor:pointer;border:1px solid #25D366;background:#25D366;color:#fff;transition:all .3s var(--ease)}
+        .news-share-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -8px rgba(37,211,102,.6)}
+        .news-share-btn.copy{background:#fff;color:var(--blue-dark);border-color:var(--gold)}
+        .news-share-btn.copy:hover{background:var(--gold);color:var(--blue-deep);box-shadow:0 10px 22px -8px rgba(212,175,55,.6)}
+        .news-not-found{text-align:center;padding:80px 32px;background:#fff;border-radius:28px;box-shadow:var(--shadow);border:1px solid var(--line);animation:rise .7s var(--ease) both}
+        .nf-icon{display:grid;place-items:center;width:96px;height:96px;margin:0 auto 22px;border-radius:50%;font-size:44px;background:var(--blue-light);border:2px solid var(--gold)}
+        .news-not-found h2{font-family:'Playfair Display',serif;font-size:32px;color:var(--blue-dark);margin-bottom:10px}
+        .news-not-found p{color:var(--text-muted);margin-bottom:26px}
+        .news-not-found a{display:inline-block;padding:13px 30px;border-radius:999px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;box-shadow:0 10px 25px -8px rgba(2,136,209,.6)}
+        @media(max-width:640px){.news-container{padding:20px 12px 60px}.news-article{border-radius:22px}.news-hero-img{min-height:340px}.news-hero-overlay{padding:40px 22px 26px}.news-content-wrap{padding:28px 22px}.news-excerpt{font-size:18px;padding-left:16px}.news-body-text{font-size:16px}.news-footer-actions{flex-direction:column;align-items:flex-start}}
     </style>
 </head>
 <body>

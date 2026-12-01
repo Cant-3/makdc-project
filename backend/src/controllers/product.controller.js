@@ -8,7 +8,9 @@ async function listProducts(req, res) {
     try {
         const products = await prisma.product.findMany({
             where: { 
-                isActive: true 
+                isActive: true,
+                // 🆕 Bidhaa inaonekana sokoni (index.html) baada tu ya Sales kukubali kupitia Product Flow
+                flowStage: 'LISTED'
             },
             orderBy: [
                 { order: 'asc' },
@@ -69,6 +71,10 @@ async function getProduct(req, res) {
 // ================================================================
 async function createProduct(req, res) {
     try {
+        // 🆕 Sales hawezi tena kuweka bidhaa moja kwa moja sokoni. Inapitia Procurement → Production.
+        if (req.user && req.user.role === 'Sales') {
+            return res.status(403).json({ error: 'Tumia Product Flow (POST /api/product-flow) kuongeza bidhaa mpya.' });
+        }
         const {
             name, description, price, unit, category, tag, image, stock, order, isActive
         } = req.body;
@@ -124,6 +130,14 @@ async function updateProduct(req, res) {
         const {
             name, description, price, unit, category, tag, image, stock, order, isActive
         } = req.body;
+
+        // 🆕 Bidhaa iliyo kwenye pipeline haiwezi kuwashwa kwa mkono
+        if (isActive === true || isActive === 'true') {
+            const current = await prisma.product.findUnique({ where: { id: parseInt(id) }, select: { flowStage: true } });
+            if (current && current.flowStage !== 'LISTED') {
+                return res.status(400).json({ error: 'Bidhaa hii bado iko kwenye Product Flow. Ikubali kwanza kupitia Product Flow.' });
+            }
+        }
 
         const product = await prisma.product.update({
             where: { id: parseInt(id) },

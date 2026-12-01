@@ -6,6 +6,7 @@
     <title>Super Admin Dashboard - MAK DC Investment</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/super-admin.css">
+    <link rel="stylesheet" href="assets/css/super-admin-ux.css">
     <link rel="icon" type="image/png" href="makdc-logo.jpg">
     <link rel="apple-touch-icon" href="makdc-logo.jpg">
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
@@ -94,7 +95,7 @@
                 <span class="nav-badge" id="navUsersBadge">0</span>
             </a>
             <a href="#" onclick="switchTab('leadership'); return false;">
-                <span>👔</span><span class="nav-text">Leadership</span>
+                <span>👔</span><span class="nav-text">Leadership &amp; Board</span>
                 <span class="nav-badge" id="navLeadershipBadge">0</span>
             </a>
             <a href="#" onclick="switchTab('products'); return false;">
@@ -203,19 +204,19 @@
         <!-- TAB 1: OVERVIEW -->
         <div class="tab-content active" id="tab-overview" style="background-color: #f8fafc; padding: 24px; border-radius: 24px; min-height: 100vh;">
             <!-- (Maudhui ya Overview yapo kama yalivyokuwa) -->
-            <div style="position: relative; background: linear-gradient(135deg, rgba(26, 36, 33, 0.95) 0%, rgba(15, 22, 20, 0.98) 100%); border-radius: 24px; padding: 40px; overflow: hidden; margin-bottom: 30px;">
+            <div style="position: relative; background: linear-gradient(135deg, rgba(2, 136, 209, 0.95) 0%, rgba(1, 87, 155, 0.98) 100%); border-radius: 24px; padding: 40px; overflow: hidden; margin-bottom: 30px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;">
                     <div>
-                        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 6px 16px; border-radius: 30px; font-size: 12px; font-weight: 800; color: #fbbf24; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px;">
+                        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3); padding: 6px 16px; border-radius: 30px; font-size: 12px; font-weight: 800; color: #f3d15e; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px;">
                             <span>👑</span> Executive Command Center
                         </div>
                         <h1 style="font-size: 42px; font-weight: 900; color: #ffffff; letter-spacing: -1.5px; margin-bottom: 8px; line-height: 1.1;">
-                            Master Control, <br><span style="background: linear-gradient(90deg, #f59e0b, #fbbf24); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;" id="welcomeName">Super Admin</span>
+                            Master Control, <br><span style="background: linear-gradient(90deg, #d4af37, #f3d15e); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;" id="welcomeName">Super Admin</span>
                         </h1>
                         <p style="color: #94a3b8; font-size: 15px; font-weight: 500;">Full system oversight. All nodes operational.</p>
                     </div>
-                    <div style="text-align: right; background: rgba(0,0,0,0.3); padding: 16px 24px; border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.2);">
-                        <div style="font-size: 32px; font-weight: 900; color: #f59e0b; font-family: monospace; letter-spacing: 2px;" id="liveClock">00:00:00</div>
+                    <div style="text-align: right; background: rgba(0,0,0,0.3); padding: 16px 24px; border-radius: 16px; border: 1px solid rgba(212, 175, 55, 0.2);">
+                        <div style="font-size: 32px; font-weight: 900; color: #d4af37; font-family: monospace; letter-spacing: 2px;" id="liveClock">00:00:00</div>
                         <div style="font-size: 12px; color: #94a3b8; font-weight: 700; letter-spacing: 1px; margin-top: 4px;" id="liveDate">LOADING DATE...</div>
                     </div>
                 </div>
@@ -247,7 +248,7 @@
                         </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
                             <div style="background: #f8fafc; padding: 16px; border-radius: 12px; text-align: center; border: 1px solid #e2e8f0;">
-                                <div style="font-size: 28px; font-weight: 900; color: #f59e0b;" id="onlineNowCount">0</div>
+                                <div style="font-size: 28px; font-weight: 900; color: #d4af37;" id="onlineNowCount">0</div>
                                 <div style="font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Online Now</div>
                             </div>
                             <div style="background: #f8fafc; padding: 16px; border-radius: 12px; text-align: center; border: 1px solid #e2e8f0;">
@@ -357,11 +358,23 @@
             </div>
         </div>
 
-        <!-- TAB 3.5: LEADERSHIP -->
+        <!-- TAB 3.5: LEADERSHIP & BOARD -->
         <div class="tab-content" id="tab-leadership">
             <div class="page-header">
-                <div><h1 class="page-title">👔 Leadership Management</h1><p class="page-subtitle">Manage company leadership</p></div>
-                <button class="btn-primary" onclick="openAddLeaderModal()">➕ Add Leader</button>
+                <div><h1 class="page-title">👔 Leadership &amp; Board</h1><p class="page-subtitle">Manage the CEO, Management Team and Board of Directors shown on the Leadership page (uongozi.html)</p></div>
+                <div class="lead-actions">
+                    <a class="btn-secondary lead-link-btn" href="uongozi.html" target="_blank" rel="noopener">🔗 View Page</a>
+                    <button class="btn-secondary" onclick="openLeadershipSettings()">⚙️ Page Settings</button>
+                    <button class="btn-secondary" onclick="seedDefaultLeadership()">📥 Import Defaults</button>
+                    <button class="btn-primary" onclick="openAddLeaderModal()">➕ Add Leader</button>
+                </div>
+            </div>
+            <div class="lead-stats" id="leadershipStats"></div>
+            <div class="lead-filters" id="leadershipFilters">
+                <button class="lead-chip active" data-cat="all" onclick="setLeaderFilter('all')">All</button>
+                <button class="lead-chip" data-cat="ceo" onclick="setLeaderFilter('ceo')">⭐ CEO</button>
+                <button class="lead-chip" data-cat="management" onclick="setLeaderFilter('management')">👥 Management</button>
+                <button class="lead-chip" data-cat="board" onclick="setLeaderFilter('board')">🏛️ Board</button>
             </div>
             <div class="data-card"><div id="leadershipContainer" class="data-container"><div class="loading-state">⏳ Loading leadership...</div></div></div>
         </div>
@@ -399,7 +412,7 @@
                 <div class="mail-top-toolbar">
                     <div class="mail-brand-horizontal">
                         <div class="mail-brand-logo"><img src="assets/makdc-logo.jpg" alt="Logo" onerror="this.src='https://via.placeholder.com/30'"></div>
-                        <div><h3 style="font-size: 16px; font-weight: 900; color: #1A2421; margin: 0;">MAK DC Mail</h3><p style="font-size: 11px; color: #64748b; margin: 0; font-weight: 600;">Super Admin Panel</p></div>
+                        <div><h3 style="font-size: 16px; font-weight: 900; color: #0288D1; margin: 0;">MAK DC Mail</h3><p style="font-size: 11px; color: #64748b; margin: 0; font-weight: 600;">Super Admin Panel</p></div>
                     </div>
                     <div style="display: flex; gap: 10px;">
                         <button class="mail-btn-secondary" onclick="openMinuteComposeModal()">📝 New Minute</button>
@@ -784,6 +797,29 @@
         </div>
     </div>
 
+    <!-- LEADERSHIP PAGE SETTINGS MODAL -->
+    <div class="modal-overlay" id="leadershipSettingsModal">
+        <div class="modal-box">
+            <div class="modal-header"><h3>⚙️ Leadership Page Settings</h3><button class="modal-close" onclick="closeModal('leadershipSettingsModal')">✕</button></div>
+            <div class="modal-body">
+                <p class="lead-hint">These texts appear on uongozi.html. The last word of every title is highlighted automatically. Leave a field empty to keep the default text.</p>
+                <div class="form-grid-2">
+                    <div class="form-group"><label>Hero Badge</label><input type="text" id="ls_hero_badge" placeholder="Leadership Excellence"></div>
+                    <div class="form-group"><label>Hero Title</label><input type="text" id="ls_hero_title" placeholder="Our Leadership"></div>
+                    <div class="form-group" style="grid-column: 1 / -1;"><label>Hero Subtitle</label><textarea id="ls_hero_subtitle" rows="2"></textarea></div>
+                    <div class="form-group"><label>Management Tab Name</label><input type="text" id="ls_mgmt_tab" placeholder="Management Team"></div>
+                    <div class="form-group"><label>Board Tab Name</label><input type="text" id="ls_board_tab" placeholder="Board of Directors"></div>
+                    <div class="form-group"><label>Management Title</label><input type="text" id="ls_mgmt_title" placeholder="Management Structure"></div>
+                    <div class="form-group"><label>Board Title</label><input type="text" id="ls_board_title" placeholder="Board of Directors"></div>
+                    <div class="form-group" style="grid-column: 1 / -1;"><label>Management Subtitle</label><textarea id="ls_mgmt_subtitle" rows="2"></textarea></div>
+                    <div class="form-group" style="grid-column: 1 / -1;"><label>Board Subtitle</label><textarea id="ls_board_subtitle" rows="2"></textarea></div>
+                </div>
+                <div id="leadershipSettingsStatus" class="status-msg"></div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('leadershipSettingsModal')">Cancel</button><button class="btn-submit" onclick="saveLeadershipSettings()">💾 Save Settings</button></div>
+        </div>
+    </div>
+
     <!-- LEADER MODAL -->
     <div class="modal-overlay" id="leaderModal">
         <div class="modal-box">
@@ -792,8 +828,9 @@
                 <div class="form-grid-2">
                     <div class="form-group"><label>Full Name <span class="required">*</span></label><input type="text" id="leaderFullName" placeholder="e.g., John Mwakasege"></div>
                     <div class="form-group"><label>Role / Position <span class="required">*</span></label><input type="text" id="leaderRole" placeholder="e.g., CEO"></div>
-                    <div class="form-group"><label>Order</label><input type="number" id="leaderOrder" placeholder="0" value="0"></div>
-                    <div class="form-group"><label>Status</label><select id="leaderIsActive"><option value="true">✅ Active</option><option value="false">⏸ Inactive</option></select></div>
+                    <div class="form-group"><label>Group (where to show) <span class="required">*</span></label><select id="leaderCategory"><option value="ceo">⭐ CEO (top of Management Team)</option><option value="management">👥 Management Team (Head of Department)</option><option value="board">🏛️ Board of Directors</option></select></div>
+                    <div class="form-group"><label>Order (1 = first)</label><input type="number" id="leaderOrder" placeholder="0" value="0"></div>
+                    <div class="form-group"><label>Status</label><select id="leaderIsActive"><option value="true">✅ Visible on website</option><option value="false">⏸ Hidden from website</option></select></div>
                     <div class="form-group" style="grid-column: 1 / -1;"><label>Email</label><input type="email" id="leaderEmail" placeholder="email@makdc.co.tz"></div>
                     <div class="form-group"><label>Phone</label><input type="tel" id="leaderPhone" placeholder="+255 XXX XXX XXX"></div>
                     <div class="form-group"><label>LinkedIn URL</label><input type="text" id="leaderLinkedin" placeholder="https://linkedin.com/in/..."></div>
@@ -871,8 +908,8 @@
     <!-- ATTEND & ASSIGN MODAL -->
     <div class="modal-overlay" id="attendMailModal">
         <div class="modal-box" style="max-width: 620px; padding: 0; overflow: hidden;">
-            <div style="background: linear-gradient(135deg, #1A2421, #0f1a16); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display:flex; align-items:center; gap:12px;"><div style="width:42px; height:42px; border-radius:10px; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center; font-size:20px;">✅</div><div><div style="font-size:16px; font-weight:800;">Attend & Assign</div><div style="font-size:11px; color:rgba(255,255,255,0.7);" id="attendMailSubject">—</div></div></div>
+            <div style="background: linear-gradient(135deg, #0288D1, #01579B); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display:flex; align-items:center; gap:12px;"><div style="width:42px; height:42px; border-radius:10px; background:rgba(212, 175, 55,0.2); border:1px solid rgba(212, 175, 55,0.4); display:flex; align-items:center; justify-content:center; font-size:20px;">✅</div><div><div style="font-size:16px; font-weight:800;">Attend & Assign</div><div style="font-size:11px; color:rgba(255,255,255,0.7);" id="attendMailSubject">—</div></div></div>
                 <button onclick="closeModal('attendMailModal')" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; font-size:18px; cursor:pointer;">✕</button>
             </div>
             <div style="padding: 22px 26px; max-height: 60vh; overflow-y: auto;">
@@ -882,7 +919,7 @@
             </div>
             <div style="padding: 14px 26px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end;">
                 <button onclick="closeModal('attendMailModal')" style="padding:10px 20px; background:#e2e8f0; color:#475569; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit;">Cancel</button>
-                <button id="attendSubmitBtn" onclick="submitAttend()" style="padding:10px 24px; background:linear-gradient(135deg, #f59e0b, #d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(245,158,11,0.3);">✅ Submit</button>
+                <button id="attendSubmitBtn" onclick="submitAttend()" style="padding:10px 24px; background:linear-gradient(135deg, #d4af37, #b8962e); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(212, 175, 55,0.3);">✅ Submit</button>
             </div>
         </div>
     </div>
@@ -895,7 +932,7 @@
                 <button onclick="closeModal('closeWorkflowModal')" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; font-size:18px; cursor:pointer;">✕</button>
             </div>
             <div style="padding: 22px 26px; max-height: 60vh; overflow-y: auto;">
-                <div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-left: 3px solid #f59e0b; padding: 10px 14px; border-radius: 8px; font-size: 12px; color: #78350f; margin-bottom: 16px;">⚠️ Closing this message means the workflow is complete.</div>
+                <div style="background: rgba(212, 175, 55,0.08); border: 1px solid rgba(212, 175, 55,0.25); border-left: 3px solid #d4af37; padding: 10px 14px; border-radius: 8px; font-size: 12px; color: #78350f; margin-bottom: 16px;">⚠️ Closing this message means the workflow is complete.</div>
                 <div class="mc-field"><label class="mc-label">What was done? <span class="req">*</span></label><textarea class="mc-textarea" id="closeComment" placeholder="Explain what was accomplished..." style="min-height: 100px;"></textarea></div>
                 <div class="mc-field" style="margin-top: 16px;"><label class="mc-label">Assign To (Optional)</label><select class="mc-select" id="closeAssignTo"><option value="">-- No assignment, just close --</option></select></div>
                 <div class="mc-field" style="margin-top: 16px;"><label class="mc-label">Attachments (Optional)</label><div class="mc-attach-zone" onclick="document.getElementById('closeFileInput').click()"><span class="mc-attach-icon">📎</span><div class="mc-attach-title">Click to attach files</div><div class="mc-attach-hint">Max 10MB per file</div></div><input type="file" id="closeFileInput" multiple style="display:none;" onchange="handleCloseAttachments(event)"><div class="mc-attach-list" id="closeAttachList"></div></div>
@@ -910,8 +947,8 @@
     <!-- VIEW ATTACHMENTS MODAL -->
     <div class="modal-overlay" id="viewAttachmentsModal">
         <div class="modal-box" style="max-width: 550px; padding: 0; overflow: hidden;">
-            <div style="background: linear-gradient(135deg, #1A2421, #0f1a16); padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; color: white;">
-                <div style="display:flex; align-items:center; gap:12px;"><div style="width:42px; height:42px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); display:flex; align-items:center; justify-content:center; font-size:20px;">📎</div><div><h3 style="margin: 0; font-size: 18px; font-weight: 900;">Attachments</h3><div style="font-size: 12px; color: rgba(255,255,255,0.7);" id="attachmentsCount">0 file(s) attached</div></div></div>
+            <div style="background: linear-gradient(135deg, #0288D1, #01579B); padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; color: white;">
+                <div style="display:flex; align-items:center; gap:12px;"><div style="width:42px; height:42px; border-radius:10px; background:rgba(212, 175, 55,0.15); border:1px solid rgba(212, 175, 55,0.3); display:flex; align-items:center; justify-content:center; font-size:20px;">📎</div><div><h3 style="margin: 0; font-size: 18px; font-weight: 900;">Attachments</h3><div style="font-size: 12px; color: rgba(255,255,255,0.7);" id="attachmentsCount">0 file(s) attached</div></div></div>
                 <button onclick="closeModal('viewAttachmentsModal')" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
             </div>
             <div id="attachmentsListBody" style="padding: 24px 28px; max-height: 60vh; overflow-y: auto; background: #f8fafc;"></div>
@@ -957,18 +994,18 @@
     <!-- VIEW USER MODAL -->
     <div class="modal-overlay" id="viewUserModal">
         <div class="modal-box" style="max-width: 550px; padding: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
-            <div style="background: linear-gradient(135deg, #1A2421 0%, #0f1614 100%); padding: 30px 24px; color: white; position: relative; overflow: hidden; text-align: center;">
-                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(245, 158, 11, 0.15) 0%, transparent 70%); border-radius: 50%;"></div>
+            <div style="background: linear-gradient(135deg, #0288D1 0%, #01579B 100%); padding: 30px 24px; color: white; position: relative; overflow: hidden; text-align: center;">
+                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(212, 175, 55, 0.15) 0%, transparent 70%); border-radius: 50%;"></div>
                 <button class="modal-close" style="position: absolute; top: 16px; right: 20px; color:white; background: rgba(255,255,255,0.1); border-radius: 50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; border:none; z-index: 2;" onclick="closeModal('viewUserModal')">✕</button>
-                <div id="viewUserAvatar" style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #fbbf24); border: 4px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900; color: #1A2421; margin: 0 auto 16px; position: relative; z-index: 1; overflow: hidden;">GK</div>
+                <div id="viewUserAvatar" style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #d4af37, #f3d15e); border: 4px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900; color: #0288D1; margin: 0 auto 16px; position: relative; z-index: 1; overflow: hidden;">GK</div>
                 <h2 id="viewUserName" style="font-size: 24px; font-weight: 800; color: white; margin-bottom: 4px; position: relative; z-index: 1;">Godfrey Kanti Mwanga</h2>
-                <div id="viewUserRoleBadge" style="display: inline-block; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; position: relative; z-index: 1;">SuperAdmin</div>
+                <div id="viewUserRoleBadge" style="display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.3); color: #f3d15e; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; position: relative; z-index: 1;">SuperAdmin</div>
             </div>
             <div style="padding: 24px 30px; background: white;">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                     <div style="background: #f8fafc; padding: 14px; border-radius: 12px; border-left: 4px solid #3b82f6;"><div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Email</div><div id="viewUserEmail" style="font-size: 13px; font-weight: 700; color: #1e293b; word-break: break-all;">superadmin@makdc.co.tz</div></div>
                     <div style="background: #f8fafc; padding: 14px; border-radius: 12px; border-left: 4px solid #22c55e;"><div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Phone</div><div id="viewUserPhone" style="font-size: 13px; font-weight: 700; color: #1e293b;">+255 754 123 456</div></div>
-                    <div style="background: #f8fafc; padding: 14px; border-radius: 12px; border-left: 4px solid #f59e0b;"><div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Department</div><div id="viewUserDept" style="font-size: 13px; font-weight: 700; color: #1e293b;">IT Department</div></div>
+                    <div style="background: #f8fafc; padding: 14px; border-radius: 12px; border-left: 4px solid #d4af37;"><div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Department</div><div id="viewUserDept" style="font-size: 13px; font-weight: 700; color: #1e293b;">IT Department</div></div>
                     <div style="background: #f8fafc; padding: 14px; border-radius: 12px; border-left: 4px solid #8b5cf6;"><div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Employee ID</div><div id="viewUserEmpId" style="font-size: 13px; font-weight: 700; color: #1e293b;">EMP-000</div></div>
                 </div>
                 <div style="margin-top: 20px; padding: 16px 20px; background: linear-gradient(135deg, rgba(15,118,110,0.05), rgba(15,118,110,0.01)); border: 1.5px solid rgba(15,118,110,0.15); border-radius: 14px; display: flex; justify-content: space-between; align-items: center;">
@@ -1202,6 +1239,7 @@
     <script src="assets/js/ui/toast.js"></script>
     <script src="assets/js/ui/dashboard-common.js"></script>
     <script src="assets/js/dashboards/super-admin.js"></script>
+    <script src="assets/js/dashboards/super-admin-ux.js"></script>
     
 </body>
 </html>

@@ -21,6 +21,9 @@ function generateOrderId() {
 }
 const isCompanyDelivery = o => ['Company Delivery', 'company'].includes(o.deliveryType);
 const normPhone = p => (p || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
+const isSelfPickup = o => ['Self Pickup', 'self-pickup', 'SelfPickup'].includes(o.deliveryType);
+// Kazi zisizo za lazima kwa jibu zinaendelea nyuma, mtumiaji asisubiri
+const inBackground = (label, job) => job.catch(err => console.error(`⚠️ ${label}:`, err.message));
 const transportBlocksFinance = o =>
     isCompanyDelivery(o) && !['agreed', 'not-required'].includes(o.transportFeeStatus);
 // ================================================================
@@ -217,7 +220,7 @@ async function createOrder(req, res) {
 
         // 9. Audit log
         if (req.user?.userId) {
-            await prisma.auditLog.create({
+            inBackground('Audit log', prisma.auditLog.create({
                 data: {
                     userId: req.user.userId,
                     action: 'create_order',
@@ -232,17 +235,12 @@ async function createOrder(req, res) {
                     },
                     ipAddress: req.ip || 'unknown'
                 }
-            });
+            }));
         }
 
         // 10. Marketing KPI
         if (marketingPlanId) {
-            try {
-                await marketingController.recalculateKpiFromOrders(marketingPlanId);
-                console.log(`✅ Marketing plan #${marketingPlanId} KPI recalculated`);
-            } catch (err) {
-                console.error('⚠️ Failed to recalculate marketing KPI:', err.message);
-            }
+            inBackground('Marketing KPI', marketingController.recalculateKpiFromOrders(marketingPlanId));
         }
 
         // 11. Emails
@@ -389,20 +387,23 @@ async function sendToFinance(req, res) {
             return res.status(400).json({ error: 'Gharama ya usafiri bado haijakubaliwa.' });
         const { salesReviewNotes } = req.body;
 
-        const order = await prisma.order.update({
-            where: { orderId },
+        // Inabadilisha tu kama bado iko "pending" (kinga ya maombi mawili kwa pamoja)
+        const claimed = await prisma.order.updateMany({
+            where: { orderId, status: 'pending' },
             data: {
                 status: 'ready-for-finance',
                 reviewedBySales: req.user.userId,
                 reviewedAtSales: new Date(),
                 grandTotal: Number(existing.totalAmount) + Number(existing.transportFee || 0),
                 salesReviewNotes: salesReviewNotes || existing.salesReviewNotes
-            },
-            include: { items: true } 
+            }
         });
+        if (claimed.count === 0)
+            return res.status(400).json({ error: 'Order imeshatumwa au imebadilishwa.' });
+        const order = await prisma.order.findUnique({ where: { orderId }, include: { items: true } });
         sendFinanceNewOrder(order).catch(err => console.error('Email Error (Finance):', err));
 
-        await prisma.auditLog.create({
+        inBackground('Audit log', prisma.auditLog.create({
             data: {
                 userId: req.user.userId,
                 action: 'send_order_to_finance',
@@ -411,7 +412,7 @@ async function sendToFinance(req, res) {
                 details: { notes: salesReviewNotes },
                 ipAddress: req.ip || 'unknown'
             }
-        });
+        }));
 
         res.json({
             message: 'Order sent to Finance successfully!',
@@ -665,6 +666,11 @@ async function setDelivery(req, res) {
         const { orderId } = req.params;
         const { deliveryInfo, deliveryDate } = req.body;
 
+        const existing = await prisma.order.findUnique({ where: { orderId } });
+        if (!existing) return res.status(404).json({ error: 'Order not found.' });
+        if (isSelfPickup(existing))
+            return res.status(400).json({ error: 'Order hii ni Self Pickup, haihitaji delivery.' });
+
         const order = await prisma.order.update({
             where: { orderId },
             data: {
@@ -693,6 +699,11 @@ async function markDelivered(req, res) {
     try {
         const { orderId } = req.params;
 
+        const existing = await prisma.order.findUnique({ where: { orderId } });
+        if (!existing) return res.status(404).json({ error: 'Order not found.' });
+        if (isSelfPickup(existing))
+            return res.status(400).json({ error: 'Order hii ni Self Pickup, haihitaji delivery.' });
+
         const order = await prisma.order.update({
             where: { orderId },
             data: {
@@ -702,7 +713,7 @@ async function markDelivered(req, res) {
             }
         });
 
-        await prisma.auditLog.create({
+        inBackground('Audit log', prisma.auditLog.create({
             data: {
                 userId: req.user.userId,
                 action: 'mark_delivered',
@@ -710,7 +721,7 @@ async function markDelivered(req, res) {
                 entityId: orderId,
                 ipAddress: req.ip || 'unknown'
             }
-        });
+        }));
 
         res.json({
             message: 'Order marked as delivered!',
@@ -766,7 +777,7 @@ async function rejectOrder(req, res) {
             }
         });
 
-        await prisma.auditLog.create({
+        inBackground('Audit log', prisma.auditLog.create({
             data: {
                 userId: req.user.userId,
                 action: 'reject_order',
@@ -775,15 +786,10 @@ async function rejectOrder(req, res) {
                 details: { reason },
                 ipAddress: req.ip || 'unknown'
             }
-        });
+        }));
 
         if (order.marketingPlanId) {
-            try {
-                await marketingController.recalculateKpiFromOrders(order.marketingPlanId);
-                console.log(`✅ Marketing plan #${order.marketingPlanId} KPI recalculated after rejection`);
-            } catch (err) {
-                console.error('⚠️ Failed to recalculate marketing KPI:', err.message);
-            }
+            inBackground('Marketing KPI', marketingController.recalculateKpiFromOrders(order.marketingPlanId));
         }
 
         res.json({
@@ -865,7 +871,7 @@ async function salesEditOrder(req, res) {
             return updated;
         });
 
-        await prisma.auditLog.create({
+        inBackground('Audit log', prisma.auditLog.create({
             data: {
                 userId: req.user.userId,
                 action: 'sales_edit_order',
@@ -874,7 +880,7 @@ async function salesEditOrder(req, res) {
                 details: { totalAmount, totalItems },
                 ipAddress: req.ip || 'unknown'
             }
-        });
+        }));
 
         res.json({
             message: 'Order updated successfully!',

@@ -191,12 +191,12 @@ function renderSystemUsageChart(data) {
                 {
                     label: 'System Actions',
                     data: data.actions,
-                    borderColor: '#f59e0b',
-                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                    borderColor: '#d4af37',
+                    backgroundColor: 'rgba(212, 175, 55, 0.1)',
                     tension: 0.5,
                     fill: true,
                     borderWidth: 3,
-                    pointBackgroundColor: '#f59e0b',
+                    pointBackgroundColor: '#d4af37',
                     pointBorderColor: '#ffffff',
                     pointBorderWidth: 2,
                     pointRadius: 5
@@ -232,7 +232,7 @@ function renderModuleActivityChart(data) {
             labels: data.labels || [],
             datasets: [
                 { label: 'Users', data: data.users || [], borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#3b82f6', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
-                { label: 'Products', data: data.products || [], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#f59e0b', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
+                { label: 'Products', data: data.products || [], borderColor: '#d4af37', backgroundColor: 'rgba(212, 175, 55, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#d4af37', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
                 { label: 'Orders', data: data.orders || [], borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#22c55e', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
                 { label: 'Payments', data: data.payments || [], borderColor: '#8b5cf6', backgroundColor: 'rgba(139, 92, 246, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#8b5cf6', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
                 { label: 'Leadership', data: data.leadership || [], borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.05)', tension: 0.4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#ef4444', pointBorderColor: '#ffffff', pointBorderWidth: 2 },
@@ -276,7 +276,7 @@ function renderLiveAnalytics(data) {
                         <span>${loc.count}</span>
                     </div>
                     <div style="height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden;">
-                        <div style="width: ${percentage}%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 3px;"></div>
+                        <div style="width: ${percentage}%; height: 100%; background: linear-gradient(90deg, #d4af37, #f3d15e); border-radius: 3px;"></div>
                     </div>
                 </div>
             `;
@@ -289,12 +289,12 @@ function renderLiveAnalytics(data) {
     if (deviceBar && deviceLabels && data.devices) {
         const { mobile = 0, desktop = 0, tablet = 0 } = data.devices;
         deviceBar.innerHTML = `
-            <div style="width: ${mobile}%; background: #f59e0b;"></div>
+            <div style="width: ${mobile}%; background: #d4af37;"></div>
             <div style="width: ${desktop}%; background: #3b82f6;"></div>
             <div style="width: ${tablet}%; background: #8b5cf6;"></div>
         `;
         deviceLabels.innerHTML = `
-            <span style="color: #f59e0b;">📱 Mobile ${mobile}%</span>
+            <span style="color: #d4af37;">📱 Mobile ${mobile}%</span>
             <span style="color: #3b82f6;">💻 Desktop ${desktop}%</span>
             <span style="color: #8b5cf6;">📟 Tablet ${tablet}%</span>
         `;
@@ -319,7 +319,7 @@ function renderLiveActivity(logs) {
         const action = (log.action || '').toLowerCase();
         if (action.includes('create')) { dotColor = '#22c55e'; icon = '✅'; }
         else if (action.includes('delete')) { dotColor = '#ef4444'; icon = '🗑️'; }
-        else if (action.includes('update')) { dotColor = '#f59e0b'; icon = '🖊️'; }
+        else if (action.includes('update')) { dotColor = '#d4af37'; icon = '🖊️'; }
         else if (action.includes('login')) { dotColor = '#3b82f6'; icon = '🔐'; }
 
         const timeStr = log.createdAt ? new Date(log.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Just now';
@@ -1150,8 +1150,159 @@ async function saveNewContent() {
     }
 }
 // ================================================================
-// LEADERSHIP MANAGEMENT
+// LEADERSHIP & BOARD MANAGEMENT
+// Categories: ceo | management | board  (shown on uongozi.html)
 // ================================================================
+let leadersCache = [];
+let leaderGroups = {};       // { leaderId: category }  (backup copy kept in site content: uongozi_groups)
+let leaderFilter = 'all';
+
+const LEADER_CATEGORY_LABELS = {
+    ceo: '⭐ CEO',
+    management: '👥 Management',
+    board: '🏛️ Board'
+};
+
+const LEADERSHIP_SETTING_FIELDS = {
+    uongozi_hero_badge: 'ls_hero_badge',
+    uongozi_hero_title: 'ls_hero_title',
+    uongozi_hero_subtitle: 'ls_hero_subtitle',
+    uongozi_mgmt_tab: 'ls_mgmt_tab',
+    uongozi_board_tab: 'ls_board_tab',
+    uongozi_mgmt_title: 'ls_mgmt_title',
+    uongozi_mgmt_subtitle: 'ls_mgmt_subtitle',
+    uongozi_board_title: 'ls_board_title',
+    uongozi_board_subtitle: 'ls_board_subtitle'
+};
+
+const DEFAULT_LEADERS = [
+    {
+        "fullName": "Eng. Michael John",
+        "role": "Chief Executive Officer (CEO)",
+        "photo": "https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&q=80&w=400",
+        "bio": "Eng. Michael John is a visionary leader with over 15 years of experience in the construction and manufacturing sector. He drives the company's strategic direction, ensuring innovation and operational excellence. Under his leadership, MAK DC has expanded its market share and embraced sustainable building practices.",
+        "category": "ceo",
+        "order": 1
+    },
+    {
+        "fullName": "Sarah Mwakyusa",
+        "role": "Head of Sales & Marketing",
+        "photo": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400",
+        "bio": "Sarah is a dynamic marketing strategist who leads our sales team with a customer-first approach. She has been instrumental in building strong relationships with contractors and developers, driving consistent revenue growth and expanding our brand presence across Tanzania.",
+        "category": "management",
+        "order": 2
+    },
+    {
+        "fullName": "James Kimaro",
+        "role": "Head of Operations",
+        "photo": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400",
+        "bio": "James oversees the entire supply chain, from production to delivery. His expertise in logistics and process optimization ensures that our clients receive high-quality materials on time, every time. He is committed to maintaining safety and efficiency in all operations.",
+        "category": "management",
+        "order": 3
+    },
+    {
+        "fullName": "Grace Mushi",
+        "role": "Head of Finance",
+        "photo": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=400",
+        "bio": "Grace is a seasoned financial expert responsible for the company's fiscal health. She manages budgets, investments, and financial planning, ensuring that MAK DC remains financially stable and capable of funding its growth initiatives.",
+        "category": "management",
+        "order": 4
+    },
+    {
+        "fullName": "John Mwita",
+        "role": "Chairman of the Board",
+        "photo": "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400",
+        "bio": "John brings over 20 years of experience in the construction industry and strategic leadership. As Chairman, he guides the Board in setting the long-term vision and ensuring corporate governance. His mentorship has been pivotal in MAK DC's journey to becoming a trusted name in Tanzania.",
+        "category": "board",
+        "order": 5
+    },
+    {
+        "fullName": "Amina Said",
+        "role": "Managing Director",
+        "photo": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400",
+        "bio": "Amina oversees daily operations, ensuring that our commitment to quality and customer satisfaction is upheld across all departments. She bridges the gap between the Board's strategy and operational execution, fostering a culture of excellence and accountability.",
+        "category": "board",
+        "order": 6
+    },
+    {
+        "fullName": "David Mushi",
+        "role": "Finance Director",
+        "photo": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=400",
+        "bio": "David manages the financial strategy and ensures the company's resources are used efficiently to drive growth and stability. He brings a wealth of experience in corporate finance and risk management, helping MAK DC make sound investment decisions.",
+        "category": "board",
+        "order": 7
+    },
+    {
+        "fullName": "Grace Kimaro",
+        "role": "Operations Director",
+        "photo": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400",
+        "bio": "Grace is responsible for the supply chain, logistics, and ensuring that all projects are executed smoothly from start to finish. She ensures operational efficiency and high standards across all MAK DC projects.",
+        "category": "board",
+        "order": 8
+    }
+];
+
+function inferLeaderCategory(l) {
+    const r = String(l.role || '').toLowerCase();
+    if (/\b(ceo|chief executive)\b|mkurugenzi mtendaji/.test(r)) return 'ceo';
+    if (/board|chairman|chairperson|director|mwenyekiti|bodi|mjumbe/.test(r)) return 'board';
+    return 'management';
+}
+
+function getLeaderCategory(l) {
+    const c = l.category || leaderGroups[l.id] || leaderGroups[String(l.id)];
+    return LEADER_CATEGORY_LABELS[c] ? c : inferLeaderCategory(l);
+}
+
+function siteContentToMap(content) {
+    const map = {};
+    if (Array.isArray(content)) content.forEach(i => { map[i.key] = i.value; });
+    else if (content && typeof content === 'object') Object.assign(map, content);
+    return map;
+}
+
+async function loadLeaderSettingsMap() {
+    try {
+        const map = siteContentToMap(await API.getSiteContent());
+        try { leaderGroups = JSON.parse(map.uongozi_groups || '{}') || {}; } catch (_) { leaderGroups = {}; }
+        return map;
+    } catch (err) {
+        console.warn('Leadership settings not loaded:', err.message);
+        leaderGroups = {};
+        return {};
+    }
+}
+
+async function persistLeaderGroups() {
+    try {
+        await API.updateSiteContent('uongozi_groups', JSON.stringify(leaderGroups));
+    } catch (err) {
+        console.warn('Could not save leader groups:', err.message);
+    }
+}
+
+function sameId(a, b) { return String(a) === String(b); }
+
+function leaderPayload(l, overrides = {}) {
+    return {
+        fullName: l.fullName,
+        role: l.role,
+        bio: l.bio || '',
+        photo: l.photo || '',
+        email: l.email || '',
+        phone: l.phone || '',
+        linkedin: l.linkedin || '',
+        order: l.order || 0,
+        isActive: l.isActive !== false,
+        category: getLeaderCategory(l),
+        ...overrides
+    };
+}
+
+function leaderInitials(name) {
+    return String(name || '?').trim().split(/\s+/).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+}
+
 async function loadLeadership() {
     const container = document.getElementById('leadershipContainer');
     if (!container) return;
@@ -1159,58 +1310,10 @@ async function loadLeadership() {
     container.innerHTML = '<div class="loading-state">⏳ Loading leadership...</div>';
 
     try {
-        const leaders = await API.getLeadershipAdmin();
-
-        if (!leaders || leaders.length === 0) {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <span class="empty-icon">👔</span>
-                    <div class="empty-title">No Leaders Found</div>
-                    <div class="empty-desc">Click "Add Leader" to create one.</div>
-                </div>
-            `;
-            setEl('navLeadershipBadge', 0);
-            return;
-        }
-
-        container.innerHTML = `
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Role</th>
-                        <th>Order</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${leaders.map((leader, index) => `
-                        <tr>
-                            <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
-                            <td>
-                                <div style="font-weight:700;">${esc(leader.fullName)}</div>
-                                <div style="font-size:11px;color:#64748b;">${esc((leader.bio || '').slice(0, 50))}${(leader.bio || '').length > 50 ? '...' : ''}</div>
-                            </td>
-                            <td><span class="status-badge role-badge">${esc(leader.role)}</span></td>
-                            <td>${leader.order}</td>
-                            <td>
-                                <span class="status-badge ${leader.isActive ? 'active' : 'inactive'}">
-                                    ${leader.isActive ? 'Active' : 'Inactive'}
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn-icon edit" onclick="openEditLeaderModal(${leader.id})" title="Edit">✏</button>
-                                <button class="btn-icon delete" onclick="deleteLeader(${leader.id}, '${esc(leader.fullName)}')" title="Delete">🗑</button>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-
-        setEl('navLeadershipBadge', leaders.length);
+        const [leaders] = await Promise.all([API.getLeadershipAdmin(), loadLeaderSettingsMap()]);
+        leadersCache = (leaders || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+        setEl('navLeadershipBadge', leadersCache.length);
+        renderLeadership();
     } catch (err) {
         container.innerHTML = `
             <div class="empty-state">
@@ -1222,24 +1325,123 @@ async function loadLeadership() {
     }
 }
 
+function setLeaderFilter(cat) {
+    leaderFilter = cat;
+    document.querySelectorAll('#leadershipFilters .lead-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+    });
+    renderLeadership();
+}
+
+function renderLeadership() {
+    const container = document.getElementById('leadershipContainer');
+    if (!container) return;
+
+    // Stats
+    const count = c => leadersCache.filter(l => getLeaderCategory(l) === c).length;
+    const inactive = leadersCache.filter(l => l.isActive === false).length;
+    const stats = document.getElementById('leadershipStats');
+    if (stats) {
+        stats.innerHTML = `
+            <div class="lead-stat"><div class="num">${leadersCache.length}</div><div class="lbl">Total</div></div>
+            <div class="lead-stat gold"><div class="num">${count('ceo')}</div><div class="lbl">CEO</div></div>
+            <div class="lead-stat"><div class="num">${count('management')}</div><div class="lbl">Management</div></div>
+            <div class="lead-stat"><div class="num">${count('board')}</div><div class="lbl">Board</div></div>
+            <div class="lead-stat gold"><div class="num">${inactive}</div><div class="lbl">Hidden</div></div>
+        `;
+    }
+
+    const list = leaderFilter === 'all'
+        ? leadersCache
+        : leadersCache.filter(l => getLeaderCategory(l) === leaderFilter);
+
+    if (list.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <span class="empty-icon">👔</span>
+                <div class="empty-title">No Leaders Found</div>
+                <div class="empty-desc">Click "Add Leader", or "Import Defaults" to load the existing CEO, Management and Board members.</div>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Group</th>
+                    <th>Role</th>
+                    <th>Order</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${list.map((leader, index) => {
+                    const cat = getLeaderCategory(leader);
+                    const bio = leader.bio || '';
+                    const active = leader.isActive !== false;
+                    return `
+                    <tr>
+                        <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
+                        <td>
+                            <div class="lead-person">
+                                <div class="lead-thumb">${leader.photo ? `<img src="${esc(leader.photo)}" alt="">` : esc(leaderInitials(leader.fullName))}</div>
+                                <div>
+                                    <div style="font-weight:700;">${esc(leader.fullName)}</div>
+                                    <div style="font-size:11px;color:#64748b;">${esc(bio.slice(0, 50))}${bio.length > 50 ? '...' : ''}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="cat-badge ${cat}">${LEADER_CATEGORY_LABELS[cat]}</span></td>
+                        <td><span class="status-badge role-badge">${esc(leader.role)}</span></td>
+                        <td>
+                            <span class="lead-order-cell">
+                                ${leader.order || 0}
+                                <span class="lead-order-btns">
+                                    <button onclick="moveLeader('${leader.id}', -1)" title="Move up">▲</button>
+                                    <button onclick="moveLeader('${leader.id}', 1)" title="Move down">▼</button>
+                                </span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge ${active ? 'active' : 'inactive'}">${active ? 'Active' : 'Hidden'}</span>
+                        </td>
+                        <td>
+                            <button class="btn-icon toggle" onclick="toggleLeaderActive('${leader.id}')" title="${active ? 'Hide from website' : 'Show on website'}">${active ? '👁' : '🚫'}</button>
+                            <button class="btn-icon edit" onclick="openEditLeaderModal('${leader.id}')" title="Edit">✏</button>
+                            <button class="btn-icon delete" onclick="deleteLeader('${leader.id}')" title="Delete">🗑</button>
+                        </td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>
+    `;
+}
+
 function openAddLeaderModal() {
     currentLeaderId = null;
+    const cat = LEADER_CATEGORY_LABELS[leaderFilter] ? leaderFilter : 'management';
+    const sameGroup = leadersCache.filter(l => getLeaderCategory(l) === cat);
+    const nextOrder = sameGroup.reduce((m, l) => Math.max(m, l.order || 0), 0) + 1;
+
     setEl('leaderModalTitle', '➕ Add Leader');
     setEl('leaderFullName', '');
     setEl('leaderRole', '');
+    setEl('leaderCategory', cat);
     setEl('leaderBio', '');
     setEl('leaderEmail', '');
     setEl('leaderPhone', '');
     setEl('leaderLinkedin', '');
-    setEl('leaderOrder', 0);
+    setEl('leaderOrder', nextOrder);
     setEl('leaderIsActive', 'true');
     removeLeaderPhoto();
 
     const status = document.getElementById('leaderStatus');
-    if (status) {
-        status.className = 'status-msg';
-        status.textContent = '';
-    }
+    if (status) { status.className = 'status-msg'; status.textContent = ''; }
 
     showModal('leaderModal');
 }
@@ -1249,29 +1451,26 @@ async function openEditLeaderModal(id) {
     setEl('leaderModalTitle', '🖋️ Edit Leader');
 
     try {
-        const leaders = await API.getLeadershipAdmin();
-        const leader = leaders.find(l => l.id === id);
-
+        let leader = leadersCache.find(l => sameId(l.id, id));
         if (!leader) {
-            Toast.error('Leader not found');
-            return;
+            const leaders = await API.getLeadershipAdmin();
+            leader = (leaders || []).find(l => sameId(l.id, id));
         }
+        if (!leader) { Toast.error('Leader not found'); return; }
 
         setEl('leaderFullName', leader.fullName);
         setEl('leaderRole', leader.role);
+        setEl('leaderCategory', getLeaderCategory(leader));
         setEl('leaderBio', leader.bio || '');
         setEl('leaderEmail', leader.email || '');
         setEl('leaderPhone', leader.phone || '');
         setEl('leaderLinkedin', leader.linkedin || '');
-        setEl('leaderOrder', leader.order);
-        setEl('leaderIsActive', leader.isActive ? 'true' : 'false');
+        setEl('leaderOrder', leader.order || 0);
+        setEl('leaderIsActive', leader.isActive !== false ? 'true' : 'false');
         setLeaderPhotoPreview(leader.photo || '');
 
         const status = document.getElementById('leaderStatus');
-        if (status) {
-            status.className = 'status-msg';
-            status.textContent = '';
-        }
+        if (status) { status.className = 'status-msg'; status.textContent = ''; }
 
         showModal('leaderModal');
     } catch (err) {
@@ -1285,6 +1484,7 @@ async function saveLeader() {
     const data = {
         fullName: document.getElementById('leaderFullName').value.trim(),
         role: document.getElementById('leaderRole').value.trim(),
+        category: document.getElementById('leaderCategory').value,
         bio: document.getElementById('leaderBio').value.trim(),
         photo: document.getElementById('leaderPhoto').value || '',
         email: document.getElementById('leaderEmail').value.trim(),
@@ -1301,18 +1501,28 @@ async function saveLeader() {
     }
 
     const saveBtn = document.querySelector('#leaderModal .btn-submit');
-    if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.textContent = '⏳ Saving...';
-    }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Saving...'; }
 
     try {
+        let savedId = currentLeaderId;
         if (currentLeaderId) {
             await API.updateLeadership(currentLeaderId, data);
             Toast.success('✅ Leader updated!');
         } else {
-            await API.createLeadership(data);
+            const res = await API.createLeadership(data);
+            savedId = res?.id ?? res?.data?.id ?? res?.leader?.id ?? res?.leadership?.id ?? null;
             Toast.success('✅ Leader created!');
+        }
+
+        // Keep the category backup in sync (works even if the backend ignores "category")
+        if (savedId !== null && savedId !== undefined && leaderGroups[savedId] !== data.category) {
+            leaderGroups[savedId] = data.category;
+            await persistLeaderGroups();
+        }
+
+        if (data.category === 'ceo' && data.isActive) {
+            const otherCeo = leadersCache.some(l => !sameId(l.id, savedId) && l.isActive !== false && getLeaderCategory(l) === 'ceo');
+            if (otherCeo) Toast.warning('There is another CEO — only the first one (by order) is shown at the top.');
         }
 
         statusDiv.className = 'status-msg success';
@@ -1327,22 +1537,129 @@ async function saveLeader() {
         statusDiv.textContent = '⚠ ' + err.message;
         Toast.error('Failed to save');
     } finally {
-        if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.textContent = '💾 Save Leader';
-        }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save Leader'; }
     }
 }
 
-async function deleteLeader(id, name) {
+async function toggleLeaderActive(id) {
+    const leader = leadersCache.find(l => sameId(l.id, id));
+    if (!leader) return;
+    const nextActive = leader.isActive === false;
+    try {
+        await API.updateLeadership(leader.id, leaderPayload(leader, { isActive: nextActive }));
+        Toast.success(nextActive ? 'Leader is now visible on the website' : 'Leader hidden from the website');
+        loadLeadership();
+    } catch (err) {
+        Toast.error('Failed: ' + err.message);
+    }
+}
+
+async function moveLeader(id, direction) {
+    const leader = leadersCache.find(l => sameId(l.id, id));
+    if (!leader) return;
+    const cat = getLeaderCategory(leader);
+    const group = leadersCache.filter(l => getLeaderCategory(l) === cat);
+    const idx = group.findIndex(l => sameId(l.id, id));
+    const swapIdx = idx + direction;
+    if (swapIdx < 0 || swapIdx >= group.length) return;
+
+    // Move the person in the list, then renumber the whole group 1..n
+    const reordered = group.slice();
+    [reordered[idx], reordered[swapIdx]] = [reordered[swapIdx], reordered[idx]];
+    const updates = reordered
+        .map((l, i) => ({ l, order: i + 1 }))
+        .filter(x => (x.l.order || 0) !== x.order);
+
+    try {
+        await Promise.all(updates.map(x => API.updateLeadership(x.l.id, leaderPayload(x.l, { order: x.order }))));
+        loadLeadership();
+    } catch (err) {
+        Toast.error('Failed to reorder: ' + err.message);
+    }
+}
+
+async function deleteLeader(id) {
+    const leader = leadersCache.find(l => sameId(l.id, id));
+    const name = leader ? leader.fullName : 'this leader';
     if (!confirm(`Delete leader "${name}"? This cannot be undone.`)) return;
 
     try {
         await API.deleteLeadership(id);
         Toast.success('Leader deleted successfully');
+        if (leaderGroups[id] !== undefined) {
+            delete leaderGroups[id];
+            await persistLeaderGroups();
+        }
         loadLeadership();
     } catch (err) {
         Toast.error('Failed to delete: ' + err.message);
+    }
+}
+
+// Import the original CEO / Management / Board profiles (skips names that already exist)
+async function seedDefaultLeadership() {
+    if (!confirm('Import the default CEO, Management and Board profiles? Names that already exist will be skipped. You can edit or delete them afterwards.')) return;
+
+    const existing = new Set(leadersCache.map(l => String(l.fullName || '').trim().toLowerCase()));
+    let created = 0, failed = 0, groupsChanged = false;
+
+    for (const item of DEFAULT_LEADERS) {
+        if (existing.has(item.fullName.trim().toLowerCase())) continue;
+        try {
+            const res = await API.createLeadership({ ...item, email: '', phone: '', linkedin: '', isActive: true });
+            const newId = res?.id ?? res?.data?.id ?? res?.leader?.id ?? res?.leadership?.id ?? null;
+            if (newId !== null && newId !== undefined) { leaderGroups[newId] = item.category; groupsChanged = true; }
+            created++;
+        } catch (err) {
+            failed++;
+            console.warn('Import failed for', item.fullName, err.message);
+        }
+    }
+
+    if (groupsChanged) await persistLeaderGroups();
+
+    if (created) Toast.success(`✅ ${created} leader(s) imported`);
+    else if (!failed) Toast.info('Nothing to import — all default leaders already exist');
+    if (failed) Toast.error(`${failed} leader(s) failed to import`);
+    loadLeadership();
+}
+
+// ---------- Page settings (texts shown on uongozi.html) ----------
+async function openLeadershipSettings() {
+    const map = await loadLeaderSettingsMap();
+    Object.entries(LEADERSHIP_SETTING_FIELDS).forEach(([key, fieldId]) => {
+        const el = document.getElementById(fieldId);
+        if (el) el.value = map[key] || '';
+    });
+    const status = document.getElementById('leadershipSettingsStatus');
+    if (status) { status.className = 'status-msg'; status.textContent = ''; }
+    showModal('leadershipSettingsModal');
+}
+
+async function saveLeadershipSettings() {
+    const status = document.getElementById('leadershipSettingsStatus');
+    const saveBtn = document.querySelector('#leadershipSettingsModal .btn-submit');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Saving...'; }
+
+    try {
+        const current = siteContentToMap(await API.getSiteContent());
+        const jobs = [];
+        Object.entries(LEADERSHIP_SETTING_FIELDS).forEach(([key, fieldId]) => {
+            const value = (document.getElementById(fieldId)?.value || '').trim();
+            if (value && value !== (current[key] || '')) jobs.push(API.updateSiteContent(key, value));
+        });
+        await Promise.all(jobs);
+
+        status.className = 'status-msg success';
+        status.textContent = jobs.length ? `✓ ${jobs.length} setting(s) saved!` : '✓ Nothing changed';
+        Toast.success('✅ Page settings saved');
+        setTimeout(() => closeModal('leadershipSettingsModal'), 700);
+    } catch (err) {
+        status.className = 'status-msg error';
+        status.textContent = '⚠ ' + err.message;
+        Toast.error('Failed to save settings');
+    } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save Settings'; }
     }
 }
 
@@ -1702,7 +2019,7 @@ async function loadTestimonials() {
                                 </div>
                             </td>
                             <td>
-                                <span style="color:#f59e0b;font-size:14px;">
+                                <span style="color:#d4af37;font-size:14px;">
                                     ${'⭐'.repeat(t.rating || 5)}
                                 </span>
                             </td>
@@ -3313,7 +3630,7 @@ function renderMailList(messages) {
             
         const initials = (displayName || 'U').substring(0, 2).toUpperCase();
         
-        const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#14b8a6'];
+        const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#d4af37', '#ef4444', '#14b8a6'];
         const colorIndex = displayName.length % colors.length;
         const avatarColor = colors[colorIndex];
 
@@ -3324,7 +3641,7 @@ function renderMailList(messages) {
         if (isClosed) {
             badges += `<span style="font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px; background: rgba(100,116,139,0.15); color: #475569; letter-spacing: 0.5px;">🔒 CLOSED</span>`;
         } else if (isPending) {
-            badges += `<span style="font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px; background: rgba(245,158,11,0.15); color: #b45309; letter-spacing: 0.5px;">⏳ IN PROGRESS</span>`;
+            badges += `<span style="font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px; background: rgba(212, 175, 55,0.15); color: #b45309; letter-spacing: 0.5px;">⏳ IN PROGRESS</span>`;
         }
         if (msg.isStarred) {
             badges += `<span style="font-size: 14px;">⭐</span>`;
@@ -4230,7 +4547,7 @@ async function openReplyModal(originalId) {
     document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-overlay show" id="replyMailModal">
             <div class="modal-box" style="max-width: 600px; padding: 0; overflow: hidden; border-radius: 16px;">
-                <div style="background: linear-gradient(135deg, #1A2421, #0f1a16); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: linear-gradient(135deg, #0288D1, #01579B); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
                     <h3 style="margin: 0; font-size: 18px; font-weight: 800;">↩️ Reply: ${esc(msg.subject)}</h3>
                     <button onclick="document.getElementById('replyMailModal').remove()" style="background: rgba(255,255,255,0.15); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
                 </div>
@@ -4239,7 +4556,7 @@ async function openReplyModal(originalId) {
                 </div>
                 <div style="padding: 16px 24px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
                     <button onclick="document.getElementById('replyMailModal').remove()" style="padding: 10px 20px; background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
+                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #d4af37, #b8962e); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
                 </div>
             </div>
         </div>
@@ -4360,10 +4677,10 @@ function openAttachmentsModal(id) {
                         </div>
                         <div>
                             <div style="font-weight:800; color:#0f172a; font-size:14px;">${esc(att.name)}</div>
-                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#1A2421; font-weight:800;">${esc(att.source)}</span></div>
+                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#0288D1; font-weight:800;">${esc(att.source)}</span></div>
                         </div>
                     </div>
-                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdfa; color:#1A2421; border:1.5px solid #99f6e4; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px;">
+                    <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdfa; color:#0288D1; border:1.5px solid #99f6e4; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px;">
                         ⬇️ Download
                     </button>
                 </div>

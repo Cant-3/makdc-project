@@ -154,8 +154,26 @@ function showToast(message, type = 'success') {
     if (typeof Toast !== 'undefined' && typeof Toast[type] === 'function') {
         Toast[type](message);
     } else {
-        console.log(`[${type.toUpperCase()}] ${message}`);
+        fallbackToast(message, type);
     }
+}
+
+// Ujumbe unaoonekana hata kama toast.js haina aina hiyo
+function fallbackToast(message, type) {
+    const el = document.createElement('div');
+    el.className = `sales-toast sales-toast-${type}`;
+    el.setAttribute('role', 'status');
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+}
+
+// modernToast ikikosekana au ikileta hitilafu, action haikwami
+function notify(title, message, type = 'success') {
+    if (typeof modernToast === 'function') {
+        try { modernToast(title, message, type); return; } catch (e) { console.error(e); }
+    }
+    showToast(`${title}: ${message}`, type);
 }
 
 // ================================================================
@@ -336,13 +354,15 @@ function switchSidebarTab(targetId, event) {
     }
     if (targetId === 'tab-my-submitted-reports') loadMySubmittedReports();
     if (targetId === 'sub-create-order') {
-        loadProductsForSales().then(() => {
+        const ensureRow = () => {
             const tbody = document.getElementById('itemsTableBody');
             if (tbody && tbody.children.length === 0) {
                 itemCounter = 0;
                 addItemRow();
             }
-        });
+        };
+        if (currentProducts?.length) ensureRow(); // papo hapo kama bidhaa zipo
+        loadProductsForSales().then(ensureRow);
         loadMarketingPlansForOrder();
     }
     // 🆕 MY KPIs
@@ -597,7 +617,7 @@ async function saveUserProfile() {
         statusDiv.textContent = '✓ Profile updated!';
         showToast('✅ Profile saved!', 'success');
         
-        setTimeout(() => closeModal('editProfileModal'), 1000);
+        closeModal('editProfileModal');
         
     } catch (err) {
         statusDiv.className = 'status-msg error';
@@ -761,15 +781,15 @@ function renderDeptAttachments() {
     if (!list) return;
 
     if (window.deptRequestAttachments.length === 0) {
-        list.innerHTML = `<span style="font-size:12px;color:#9aa38b;">No files attached yet.</span>`;
+        list.innerHTML = `<span style="font-size:12px;color:#94a3b8;">No files attached yet.</span>`;
         return;
     }
 
     list.innerHTML = window.deptRequestAttachments.map((file, index) => `
-        <div style="display:flex;align-items:center;gap:8px;background:white;border:1px solid #dde1d6;border-radius:8px;padding:6px 10px;font-size:12px;color:#252a1e;">
+        <div style="display:flex;align-items:center;gap:8px;background:white;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;font-size:12px;color:#1e293b;">
             <span>${getFileIcon(file.name)}</span>
             <span style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${file.name}">${file.name}</span>
-            <span style="color:#9aa38b;font-size:10px;">${(file.size/1024).toFixed(0)}KB</span>
+            <span style="color:#94a3b8;font-size:10px;">${(file.size/1024).toFixed(0)}KB</span>
             <button type="button" onclick="removeDeptAttachment(${index})" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:14px;padding:0 2px;line-height:1;">✕</button>
         </div>
     `).join('');
@@ -876,7 +896,7 @@ function showDeptRequestPreview(data) {
                 <td style="padding:8px;font-weight:600;">${esc(item.itemName)}</td>
                 <td style="padding:8px;color:#64748b;font-size:11px;">${esc(item.specification || '—')}</td>
                 <td style="padding:8px;">${item.quantity} ${item.unit}</td>
-                <td style="padding:8px;text-align:right;font-weight:700;color:#022908;">TSh ${sub.toLocaleString()}</td>
+                <td style="padding:8px;text-align:right;font-weight:700;color:#01579B;">TSh ${sub.toLocaleString()}</td>
             </tr>
         `;
     }).join('');
@@ -887,7 +907,7 @@ function showDeptRequestPreview(data) {
     const attContainer = document.getElementById('previewAttachments');
     if (attContainer) {
         if (atts.length === 0) {
-            attContainer.innerHTML = '<span style="font-size:12px;color:#9aa38b;">No attachments</span>';
+            attContainer.innerHTML = '<span style="font-size:12px;color:#94a3b8;">No attachments</span>';
         } else {
             attContainer.innerHTML = atts.map(f => `
                 <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;
@@ -902,7 +922,7 @@ function showDeptRequestPreview(data) {
     const msgContainer = document.getElementById('previewMessage');
     if (msgContainer) {
         if (!data.message || !data.message.body) {
-            msgContainer.innerHTML = '<span style="font-size:12px;color:#9aa38b;">No message</span>';
+            msgContainer.innerHTML = '<span style="font-size:12px;color:#94a3b8;">No message</span>';
         } else {
             msgContainer.innerHTML = `
                 ${data.message.subject ? `<div style="font-weight:700;font-size:12px;margin-bottom:4px;">${esc(data.message.subject)}</div>` : ''}
@@ -942,11 +962,11 @@ async function confirmDeptRequestSubmit() {
         
         showToast('✅ Request sent to Procurement!', 'success');
         
-        setTimeout(() => {
-            closeDeptRequestPreview();
-            pendingDeptRequestData = null;
-            loadMyRequests();
-        }, 1500);
+        closeDeptRequestPreview();
+        restoreButton(btn, original);
+        btn.style.background = '';
+        pendingDeptRequestData = null;
+        loadMyRequests();
         
     } catch (err) {
         btn.innerHTML = original.html;
@@ -964,7 +984,7 @@ async function loadMyRequests() {
     const tbody = document.getElementById('myRequestsTableBody');
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#9aa38b;">⏳ Loading requests...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8;">⏳ Loading requests...</td></tr>`;
 
     try {
         const all = await API.getProcurementRequests('/all');
@@ -977,7 +997,7 @@ async function loadMyRequests() {
         });
 
         if (myRequests.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#9aa38b;">📭 Hujatuma ombi lolote bado.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8;">📭 Hujatuma ombi lolote bado.</td></tr>`;
             return;
         }
 
@@ -986,14 +1006,14 @@ async function loadMyRequests() {
 
             const atts = r.attachments || [];
             const attHtml = atts.length
-                ? `<span title="${atts.map(a => a.name || a).join(', ')}" style="cursor:pointer;color:#3d5a3d;font-weight:600;">📎 ${atts.length}</span>`
-                : `<span style="color:#c4cab8;">—</span>`;
+                ? `<span title="${atts.map(a => a.name || a).join(', ')}" style="cursor:pointer;color:#0288D1;font-weight:600;">📎 ${atts.length}</span>`
+                : `<span style="color:#cbd5e1;">—</span>`;
 
             const fups = r.followUps || r.follow_ups || [];
             const lastFU = fups.length ? fups[fups.length - 1] : null;
             const fuHtml = lastFU
-                ? `<span title="${esc(lastFU.note)}" style="color:#3d5a3d;font-size:12px;">✅ ${new Date(lastFU.created_at || lastFU.date).toLocaleDateString('en-GB')}</span>`
-                : `<span style="color:#c4cab8;">—</span>`;
+                ? `<span title="${esc(lastFU.note)}" style="color:#0288D1;font-size:12px;">✅ ${new Date(lastFU.created_at || lastFU.date).toLocaleDateString('en-GB')}</span>`
+                : `<span style="color:#cbd5e1;">—</span>`;
 
             const unread = Number(r.unread_messages || 0);
             const msgBadge = unread
@@ -1001,8 +1021,8 @@ async function loadMyRequests() {
                 : '';
 
             return `
-            <tr style="border-bottom:1px solid #eef0ea;">
-                <td style="padding:10px 12px;"><strong style="font-family:monospace;color:#3d5a3d;">${esc(r.request_number || '—')}</strong></td>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+                <td style="padding:10px 12px;"><strong style="font-family:monospace;color:#0288D1;">${esc(r.request_number || '—')}</strong></td>
                 <td style="padding:10px 12px;">${esc(r.title || '—')}</td>
                 <td style="padding:10px 12px;">TSh ${Number(r.total_amount || 0).toLocaleString()}</td>
                 <td style="padding:10px 12px;">
@@ -1015,8 +1035,8 @@ async function loadMyRequests() {
                 <td style="padding:10px 12px;text-align:center;">
                     ${fuHtml}
                     <button onclick="openFollowUpModal(${r.id}, '${esc(r.title || '').replace(/'/g, "\\'")}')"
-                            style="margin-left:6px;padding:4px 8px;background:#eef0ea;color:#3d5a3d;
-                                   border:1px solid #dde1d6;border-radius:6px;font-size:11px;
+                            style="margin-left:6px;padding:4px 8px;background:#f1f5f9;color:#0288D1;
+                                   border:1px solid #e2e8f0;border-radius:6px;font-size:11px;
                                    cursor:pointer;font-weight:600;">+ FU</button>
                 </td>
                 <td style="padding:10px 12px;text-align:center;white-space:nowrap;">
@@ -1037,7 +1057,7 @@ async function loadMyRequests() {
         console.error('❌ loadMyRequests error:', err);
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#dc2626;">
             ❌ Kosa: ${esc(err.message)}<br>
-            <small style="color:#9aa38b;">Angalia Console (F12)</small>
+            <small style="color:#94a3b8;">Angalia Console (F12)</small>
         </td></tr>`;
     }
 }
@@ -1074,7 +1094,7 @@ async function viewDeptRequest(id) {
             <div class="modern-modal-overlay show" id="viewRequestModal" style="z-index: 50000;">
                 <div class="modern-modal" style="max-width: 650px;">
                     
-                    <div class="modern-modal-header" style="background: linear-gradient(135deg, #2a3d2a 0%, #3d5a3d 100%);">
+                    <div class="modern-modal-header" style="background: linear-gradient(135deg, #01579B 0%, #0288D1 100%);">
                         <div class="modern-modal-header-left">
                             <div class="modern-modal-icon" style="background:rgba(255,255,255,0.1); border-radius:12px;">
                                 <span style="font-size:28px;">📋</span>
@@ -1219,7 +1239,7 @@ function closeMessages() {
 function loadMessages(reqId) {
     const thread = document.getElementById('msgThread');
     thread.innerHTML = `
-        <div style="text-align:center;color:#9aa38b;padding:40px 20px;">
+        <div style="text-align:center;color:#94a3b8;padding:40px 20px;">
             <div style="font-size:36px;margin-bottom:8px;opacity:0.4;">💬</div>
             <div style="font-size:13px;">Loading messages...</div>
         </div>`;
@@ -1228,7 +1248,7 @@ function loadMessages(reqId) {
     .then(msgs => {
         if (!msgs || msgs.length === 0) {
             thread.innerHTML = `
-                <div style="text-align:center;color:#9aa38b;padding:50px 20px;">
+                <div style="text-align:center;color:#94a3b8;padding:50px 20px;">
                     <div style="font-size:48px;margin-bottom:12px;opacity:0.4;">💬</div>
                     <div style="font-size:14px;font-weight:700;color:#64748b;">No messages yet</div>
                     <div style="font-size:12px;margin-top:6px;">Start the conversation below</div>
@@ -1393,7 +1413,11 @@ async function sendMessage(btnEl) {
 let lastSeenMessageCount = {};
 let unreadMessageCount = 0;
 
+let checkingMessages = false;
+
 async function checkNewMessages() {
+    if (checkingMessages || document.hidden) return;
+    checkingMessages = true;
     try {
         const user = Auth.getUser();
         if (!user) return;
@@ -1408,9 +1432,12 @@ async function checkNewMessages() {
         let totalNew = 0;
         let latestNewMsg = null;
 
-        for (const req of myRequests) {
+        const threads = await Promise.all(myRequests.map(req =>
+            API.getRequestMessages(req.id).catch(() => null)));
+
+        for (const [index, req] of myRequests.entries()) {
             try {
-                const msgs = await API.getRequestMessages(req.id);
+                const msgs = threads[index];
                 if (!msgs || msgs.length === 0) continue;
                 
                 const otherMsgs = msgs.filter(m => m.sender_id !== user.userId);
@@ -1449,6 +1476,8 @@ async function checkNewMessages() {
         }
     } catch (err) {
         console.error('checkNewMessages error:', err);
+    } finally {
+        checkingMessages = false;
     }
 }
 
@@ -1547,30 +1576,58 @@ async function saveFollowUp() {
 // ================================================================
 // ORDERS DASHBOARD
 // ================================================================
-async function loadSalesDashboard() {
-    try {
-        const rawResponse = await API.getOrders().catch(() => []);
+const isSelfPickupOrder = o => ['Self Pickup', 'self-pickup', 'SelfPickup'].includes(o.deliveryType);
+// Self Pickup: malipo yakishathibitishwa imekamilika — hakuna delivery ya kuseti
+const SETTLED_STATUSES = ['paid', 'manager-approved', 'ceo-approved', 'delivered', 'completed'];
 
-        let orders = [];
+let dashboardRequest = 0;
+
+async function loadSalesDashboard() {
+    const requestNo = ++dashboardRequest;
+    try {
+        const rawResponse = await API.getOrders();
+        if (requestNo !== dashboardRequest) return; // jibu la zamani
+
+        let orders = null;
         if (Array.isArray(rawResponse)) orders = rawResponse;
         else if (rawResponse && Array.isArray(rawResponse.orders)) orders = rawResponse.orders;
         else if (rawResponse && Array.isArray(rawResponse.data)) orders = rawResponse.data;
+        if (!orders) return;
 
+        renderSalesDashboard(orders);
+    } catch (err) {
+        console.error('Sales dashboard error:', err);
+        showToast('Failed to load: ' + err.message, 'error');
+    }
+}
+
+// Onyesha mabadiliko papo hapo, kisha thibitisha na server nyuma ya pazia
+function applyOrderChange(orderId, changes) {
+    dashboardRequest++; // puuza majibu yaliyoombwa kabla ya mabadiliko haya
+    sessionStorage.removeItem(`order_cache_${orderId}`);
+    renderSalesDashboard((allOrders || []).map(o => o.orderId === orderId ? { ...o, ...changes } : o));
+    refreshInBackground();
+}
+
+function refreshInBackground() {
+    loadSalesDashboard();
+    if (typeof loadDashboard === 'function') loadDashboard();
+}
+
+function renderSalesDashboard(orders) {
         allOrders = orders;
 
         const pending = orders.filter(o => o.status === 'pending');
         const readyForFinance = orders.filter(o => o.status === 'ready-for-finance');
-        const paid = orders.filter(o => o.status === 'paid');
-        const delivered = orders.filter(o => o.status === 'delivered' || o.status === 'completed');
+        const paid = orders.filter(o => o.status === 'paid' && !isSelfPickupOrder(o));
+        const delivered = orders.filter(o => (o.status === 'delivered' || o.status === 'completed') && !isSelfPickupOrder(o));
         const rejected = orders.filter(o => o.status === 'rejected');
 
         const customerOrders = orders.filter(o =>
             o.source === 'Customer Portal' || o.source === 'customer-portal' || o.source === 'Customer'
         );
 
-        const selfPickupOrders = orders.filter(o =>
-            o.deliveryType === 'Self Pickup' || o.deliveryType === 'self-pickup' || o.deliveryType === 'SelfPickup'
-        );
+        const selfPickupOrders = orders.filter(o => isSelfPickupOrder(o) && o.status !== 'rejected');
 
         // Badges
         setText('navAllOrdersBadge', orders.length);
@@ -1598,11 +1655,6 @@ async function loadSalesDashboard() {
         setText('waitingCount', pending.length);
         setText('approvedCount', readyForFinance.length);
         setText('rejectedCount', rejected.length);
-
-    } catch (err) {
-        console.error('Sales dashboard error:', err);
-        showToast('Failed to load: ' + err.message, 'error');
-    }
 }
 
 // ================================================================
@@ -1638,7 +1690,7 @@ function renderAllOrders(orders) {
                 actions += ` <button onclick="openSendToFinanceModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📤 Send</button>`;
             }
         }
-        if (order.status === 'paid') {
+        if (order.status === 'paid' && !isSelfPickupOrder(order)) {
             actions += ` <button onclick="openDeliveryModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🚚 Deliver</button>`;
         }
         if (order.receiptNumber) {
@@ -1679,90 +1731,88 @@ const ORDER_STATUS_UI = {
     'rejected':          ['Rejected', 'red']
 };
 
-function transportPanelHtml(order) {
-    if (order.status !== 'pending' || !isCompanyDeliveryOrder(order)) return '';
-    if (order.transportFeeStatus === 'not-required') return '';
+function transportCellHtml(order) {
+    if (!isCompanyDeliveryOrder(order)) return '<span class="ol-sub">Haihitajiki</span>';
+    const money = v => 'TSh ' + Number(v || 0).toLocaleString();
     if (order.transportFeeStatus === 'agreed') {
-        return `<div class="oc-transport is-agreed">
-            <div><span class="oc-transport-title">🚚 Usafiri umekubaliwa</span>
-            <p>TSh ${Number(order.transportFee || 0).toLocaleString()}</p></div></div>`;
+        return `<span class="ol-pill tone-green">✓ ${money(order.transportFee)}</span>`;
     }
+    if (order.transportFeeStatus === 'not-required') return '<span class="ol-sub">Haijawekwa</span>';
+    if (order.status !== 'pending') return '<span class="ol-sub">—</span>';
 
     const last = (order.transportNegotiations || []).slice(-1)[0];
-    const amount = last ? `TSh ${Number(last.amount).toLocaleString()}` : '';
-    let message = 'Mteja anasubiri uweke bei ya usafiri.';
-    let button = `<button class="oc-btn oc-btn-transport" onclick="salesOpenCounterForm('${order.orderId}', 0)">Weka Bei</button>`;
+    const button = (text, action) => `<button class="ol-btn ol-btn-gold" onclick="${action}">${text}</button>`;
+    const quote = button('Weka Bei', `salesOpenCounterForm('${order.orderId}', 0)`);
 
     if (last && last.status === 'pending' && last.proposedBy === 'customer') {
-        message = `Mteja ameomba <strong>${amount}</strong>${last.note ? ` · "${esc(last.note)}"` : ''}`;
-        button = `<button class="oc-btn oc-btn-transport" onclick="viewOrder('${order.orderId}')">Jibu Offer</button>`;
-    } else if (last && last.status === 'pending') {
-        message = `Umetoa <strong>${amount}</strong>. Inasubiri majibu ya mteja.`;
-        button = '';
-    } else if (last && last.status === 'rejected') {
-        message = 'Offer imekataliwa. Weka bei yako au subiri offer mpya.';
+        return `<span class="ol-sub" title="${esc(last.note || '')}">Mteja: <b>${money(last.amount)}</b></span>${button('Jibu', `viewOrder('${order.orderId}')`)}`;
     }
-
-    return `<div class="oc-transport">
-        <div><span class="oc-transport-title">🚚 Gharama ya usafiri</span><p>${message}</p></div>
-        ${button}
-    </div>`;
+    if (last && last.status === 'pending') {
+        return `<span class="ol-sub">Umetoa <b>${money(last.amount)}</b><br>Inasubiri mteja</span>`;
+    }
+    if (last && last.status === 'rejected') return `<span class="ol-sub">Imekataliwa</span>${quote}`;
+    return quote;
 }
 
-function orderCardHtml(order) {
-    const [label, tone] = ORDER_STATUS_UI[order.status] || [order.status || 'Pending', 'amber'];
+const shortDate = value => value
+    ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+    : '';
+
+// view: { extraTitle, extra(order), actions(order), tone, showAddress }
+function orderRowHtml(order, view = {}) {
+    const [label, tone] = view.status?.(order) || ORDER_STATUS_UI[order.status] || [order.status || 'Pending', 'amber'];
     const isPending = order.status === 'pending';
-    const name = order.customerName || '—';
-    const initials = name.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    const date = order.createdAt
-        ? new Date(order.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-        : '';
-    const location = [order.district, order.region].filter(Boolean).join(', ') || '—';
+    const isCompany = isCompanyDeliveryOrder(order);
+    const blocked = transportBlocksFinance(order);
+    const area = [order.district, order.region].filter(Boolean).join(', ') || '—';
+    const location = view.showAddress && isCompany && order.deliveryAddress ? order.deliveryAddress : area;
+    const items = getItemCount(order);
+    const viewButton = `<button class="ol-btn" onclick="viewOrder('${order.orderId}')">View</button>`;
+    const actions = view.actions ? view.actions(order) : `
+        ${isPending ? `
+            <button class="ol-btn" onclick="openEditOrderModal('${order.orderId}')">Edit</button>
+            <button class="ol-btn ol-btn-danger" onclick="openRejectOrderModal('${order.orderId}')">Reject</button>
+            <button class="ol-btn ol-btn-primary" ${blocked
+                ? 'disabled title="Kubalianeni gharama ya usafiri kwanza"'
+                : `onclick="openSendToFinanceModal('${order.orderId}')"`}>Send to Finance</button>
+        ` : ''}`;
 
     return `
-        <article class="oc-card">
-            <header class="oc-head">
-                <div><span class="oc-id">${esc(order.orderId)}</span><span class="oc-date">${date}</span></div>
-                <span class="oc-status tone-${tone}">${esc(label)}</span>
-            </header>
-            <div class="oc-customer">
-                <span class="oc-avatar">${esc(initials)}</span>
-                <div>
-                    <div class="oc-name">${esc(name)}</div>
-                    <div class="oc-phone">${esc(order.phone || '—')}</div>
-                </div>
+        <div class="ol-row">
+            <div class="ol-cell ol-order">
+                <span class="ol-id">${esc(order.orderId)}</span>
+                <span class="ol-sub"><span class="ol-status tone-${view.tone || tone}">${esc(label)}</span> ${shortDate(order.createdAt)}</span>
             </div>
-            <dl class="oc-details">
-                <div><dt>Email</dt><dd>${esc(order.email || '—')}</dd></div>
-                <div><dt>Eneo</dt><dd>${esc(location)}</dd></div>
-                <div><dt>Delivery</dt><dd>${isCompanyDeliveryOrder(order) ? 'Company Delivery' : 'Self Pickup'}</dd></div>
-                <div><dt>Bidhaa</dt><dd>${order.totalItems || (order.items || []).length || 0} items</dd></div>
-            </dl>
-            ${order.hasProductionItems ? '<div class="oc-note">⏳ Baadhi ya bidhaa zinatengenezwa</div>' : ''}
-            ${transportPanelHtml(order)}
-            <footer class="oc-foot">
-                <div class="oc-total"><span>Jumla</span><strong>TSh ${orderTotalOf(order).toLocaleString()}</strong></div>
-                <div class="oc-actions">
-                    <button class="oc-btn" onclick="viewOrder('${order.orderId}')">View</button>
-                    ${isPending ? `
-                        <button class="oc-btn" onclick="openEditOrderModal('${order.orderId}')">Edit</button>
-                        <button class="oc-btn oc-btn-danger" onclick="openRejectOrderModal('${order.orderId}')">Reject</button>
-                        <button class="oc-btn oc-btn-primary" ${transportBlocksFinance(order)
-                            ? 'disabled title="Kubalianeni gharama ya usafiri kwanza"'
-                            : `onclick="openSendToFinanceModal('${order.orderId}')"`}>Send to Finance</button>
-                    ` : ''}
-                </div>
-            </footer>
-        </article>
+            <div class="ol-cell ol-customer">
+                <span class="ol-main">${esc(order.customerName || '—')}</span>
+                <span class="ol-sub" title="${esc(order.email || '')}">${esc(order.phone || '—')} · ${esc(order.email || '—')}</span>
+            </div>
+            <div class="ol-cell ol-place">
+                <span class="ol-main" title="${esc(location)}">${esc(location)}</span>
+                <span class="ol-sub">${isCompany ? 'Company Delivery' : 'Self Pickup'} · ${items} ${items === 1 ? 'item' : 'items'}${order.hasProductionItems ? ' · ⏳ Uzalishaji' : ''}</span>
+            </div>
+            <div class="ol-cell ol-transport">${(view.extra || transportCellHtml)(order)}</div>
+            <div class="ol-cell ol-total">TSh ${orderTotalOf(order).toLocaleString()}</div>
+            <div class="ol-cell ol-actions">${viewButton}${actions}</div>
+        </div>
     `;
 }
 
-function renderOrderCards(containerId, orders, emptyTitle) {
+function renderOrderCards(containerId, orders, emptyTitle, view = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
     container.innerHTML = orders.length
-        ? `<div class="oc-grid">${orders.map(orderCardHtml).join('')}</div>`
-        : `<div class="empty-state"><span class="empty-icon">📭</span><div class="empty-title">${emptyTitle}</div></div>`;
+        ? `<div class="ol-wrap"><div class="ol-list">
+               <div class="ol-row ol-header"><span>Order</span><span>Mteja</span><span>Eneo na delivery</span><span>${view.extraTitle || 'Usafiri'}</span><span class="ol-total">Jumla</span><span class="ol-actions">Vitendo</span></div>
+               ${orders.map(order => orderRowHtml(order, view)).join('')}
+           </div></div>`
+        : `<div class="empty-state"><span class="empty-icon">${view.emptyIcon || '📭'}</span><div class="empty-title">${emptyTitle}</div></div>`;
+}
+
+// Safu ya risiti + tarehe (sehemu ya Delivery)
+function receiptCell(order, dateLabel, date) {
+    return `<span class="ol-main" title="${esc(order.receiptNumber || '')}">${esc(order.receiptNumber || '—')}</span>
+        <span class="ol-sub">${date ? `${dateLabel}: ${shortDate(date)}` : 'Tarehe haijawekwa'}</span>`;
 }
 
 function renderPendingOrders(orders) {
@@ -1770,169 +1820,49 @@ function renderPendingOrders(orders) {
 }
 
 function renderReadyForFinanceOrders(orders) {
-    const container = document.getElementById('approvedOrdersContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">📤</span><div class="empty-title">No Orders Sent to Finance</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(20,184,166,0.15);color:#14b8a6;">📤 SENT TO FINANCE</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>📍 ${esc(order.district || '—')}, ${esc(order.region || '—')}</div>
-            </div>
-            <div class="inc-total">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-            </div>
-        </div>
-    `).join('');
+    renderOrderCards('approvedOrdersContainer', orders, 'No Orders Sent to Finance', { emptyIcon: '📤' });
 }
 
 function renderPaidOrdersForDelivery(orders) {
-    const container = document.getElementById('pendingDeliveryContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">📦</span><div class="empty-title">No Orders Ready for Delivery</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(34,197,94,0.15);color:#22c55e;">✅ PAID</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>🚚 ${esc(order.deliveryType || '—')}</div>
-                <div>📍 ${esc(order.deliveryAddress || '—')}</div>
-                <div>🧾 ${esc(order.receiptNumber || '—')}</div>
-            </div>
-            <div class="inc-total">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-                <button class="btn-accept" onclick="openDeliveryModal('${order.orderId}')">🚚 Set Delivery</button>
-            </div>
-        </div>
-    `).join('');
+    renderOrderCards('pendingDeliveryContainer', orders, 'No Orders Ready for Delivery', {
+        emptyIcon: '📦', tone: 'brand', showAddress: true, extraTitle: 'Risiti',
+        extra: o => receiptCell(o, 'Delivery', o.deliveryDate || o.expectedDate),
+        actions: o => `<button class="ol-btn ol-btn-primary" onclick="openDeliveryModal('${o.orderId}')">Set Delivery</button>`
+    });
 }
 
 function renderDeliveredOrders(orders) {
-    const container = document.getElementById('deliveredOrdersContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">✅</span><div class="empty-title">No Delivered Orders</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(34,197,94,0.15);color:#22c55e;">✅ DELIVERED</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>🧾 ${esc(order.receiptNumber || '—')}</div>
-                <div>📅 ${order.deliveredAt ? new Date(order.deliveredAt).toLocaleDateString() : '—'}</div>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-            </div>
-        </div>
-    `).join('');
+    renderOrderCards('deliveredOrdersContainer', orders, 'No Delivered Orders', {
+        emptyIcon: '✅', tone: 'brand', showAddress: true, extraTitle: 'Risiti',
+        extra: o => receiptCell(o, 'Imefika', o.deliveredAt),
+        actions: () => ''
+    });
 }
 
 function renderCustomerOrders(orders) {
     renderOrderCards('customerOrdersContainer', orders, 'No Customer Orders Yet');
 }
 
+const rejectionReasonOf = o => o.rejectionReason
+    || (String(o.notes || '').startsWith('[REJECTED]') ? o.notes.slice('[REJECTED]'.length).trim() : '');
+
 function renderRejectedOrders(orders) {
-    const container = document.getElementById('rejectedOrdersContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">❌</span><div class="empty-title">No Rejected Orders</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(239,68,68,0.15);color:#ef4444;">❌ REJECTED</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>📍 ${esc(order.district || '—')}, ${esc(order.region || '—')}</div>
-            </div>
-            ${order.rejectionReason ? `
-                <div style="background:rgba(239,68,68,0.08); padding:10px 12px; border-radius:8px; border-left:3px solid #ef4444; margin-bottom:10px; font-size:12px; color:#7f1d1d;">
-                    <strong>Reason:</strong> ${esc(order.rejectionReason)}
-                </div>
-            ` : ''}
-            <div class="inc-total" style="background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-            </div>
-        </div>
-    `).join('');
+    renderOrderCards('rejectedOrdersContainer', orders, 'No Rejected Orders', {
+        emptyIcon: '❌', extraTitle: 'Sababu',
+        extra: o => `<span class="ol-sub ol-reason" title="${esc(rejectionReasonOf(o))}">${esc(rejectionReasonOf(o) || 'Haikuandikwa')}</span>`,
+        actions: () => ''
+    });
 }
 
 function renderSelfPickupOrders(orders) {
-    const container = document.getElementById('selfPickupContainer');
-    if (!container) return;
-
-    if (orders.length === 0) {
-        container.innerHTML = `<div class="empty-state"><span class="empty-icon">🚗</span><div class="empty-title">No Self Pickup Orders</div></div>`;
-        return;
-    }
-
-    container.innerHTML = orders.map(order => `
-        <div class="incoming-card" style="margin-bottom:12px;">
-            <div class="inc-header">
-                <span class="inc-id">${esc(order.orderId)}</span>
-                <span class="inc-status" style="background:rgba(139,92,246,0.15);color:#8b5cf6;">🚗 SELF PICKUP</span>
-            </div>
-            <div class="inc-name">${esc(order.customerName || '—')}</div>
-            <div class="inc-info">
-                <div>📞 ${esc(order.phone || '—')}</div>
-                <div>📍 ${esc(order.district || '—')}, ${esc(order.region || '—')}</div>
-                <div>🧾 ${esc(order.receiptNumber || '—')}</div>
-                <div>📅 ${order.expectedDate ? new Date(order.expectedDate).toLocaleDateString() : '—'}</div>
-            </div>
-            <div class="inc-total" style="background:linear-gradient(135deg,#8b5cf6 0%,#7c3aed 100%);">
-                <span class="inc-total-label">TOTAL</span>
-                <span class="inc-total-amount">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-            <div class="inc-actions">
-                <button class="btn-view" onclick="viewOrder('${order.orderId}')">👁 View</button>
-            </div>
-        </div>
-    `).join('');
+    const isSettled = o => SETTLED_STATUSES.includes(o.status);
+    renderOrderCards('selfPickupContainer', orders, 'No Self Pickup Orders', {
+        emptyIcon: '🚗', extraTitle: 'Risiti',
+        status: o => isSettled(o) ? ['✓ Imekamilika', 'brand'] : null,
+        extra: o => `<span class="ol-main">${esc(o.receiptNumber || '—')}</span>
+            <span class="ol-sub">${isSettled(o) ? 'Mteja anachukua mwenyewe' : 'Taratibu hazijakamilika'}</span>`,
+        actions: () => ''
+    });
 }
 
 // ================================================================
@@ -2043,19 +1973,49 @@ function updateSalesTotals() {
 
     setText('itemCount', totalItems);
     setText('totalQuantity', totalQuantity);
-    setText('orderTotal', 'TSh ' + grandTotal.toLocaleString());
+    const transport = getSalesTransport();
+    const agreedFee = transport.mode === 'agreed' ? transport.amount : 0;
+    setText('orderItemsTotal', 'TSh ' + grandTotal.toLocaleString());
+    setText('orderTransportTotal',
+        !transport.mode ? '—'
+        : transport.mode === 'later' ? 'Itawekwa baadaye'
+        : 'TSh ' + transport.amount.toLocaleString() + (transport.mode === 'offer' ? ' (inasubiri mteja)' : ''));
+    setText('orderTotal', 'TSh ' + (grandTotal + agreedFee).toLocaleString());
 }
 
-function selectSalesDelivery(label) {
-    document.querySelectorAll('.delivery-radio').forEach(opt => opt.classList.remove('selected'));
-    label.classList.add('selected');
+function selectSalesDelivery() {
+    const isCompany = document.querySelector('input[name="salesDeliveryType"]:checked')?.value === 'company';
+    ['salesAddressGroup', 'salesTransportGroup'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = !isCompany;
+    });
+    if (!isCompany) {
+        document.querySelectorAll('input[name="salesTransportMode"]').forEach(r => r.checked = false);
+    }
+    selectSalesTransport();
+}
 
-    const radio = label.querySelector('input[type="radio"]');
-    if (radio) radio.checked = true;
+function selectSalesTransport() {
+    const mode = document.querySelector('input[name="salesTransportMode"]:checked')?.value;
+    const fields = document.getElementById('salesTransportFields');
+    if (fields) fields.hidden = !(mode === 'agreed' || mode === 'offer');
+    updateSalesTotals();
+}
+
+// Gharama ya usafiri iliyochaguliwa kwenye fomu
+function getSalesTransport() {
+    const mode = document.querySelector('input[name="salesTransportMode"]:checked')?.value || null;
+    const needsFee = mode === 'agreed' || mode === 'offer';
+    return {
+        mode,
+        needsFee,
+        amount: needsFee ? Number(document.getElementById('salesTransportFee')?.value) || 0 : 0,
+        note: needsFee ? (document.getElementById('salesTransportNote')?.value.trim() || '') : ''
+    };
 }
 
 function clearOrderForm() {
-    const fields = ['orderCustomerName', 'orderPhone', 'orderEmail', 'orderDeliveryAddress', 'orderExpectedDate', 'orderTimeSlot', 'orderNotes'];
+    const fields = ['orderCustomerName', 'orderPhone', 'orderEmail', 'orderDeliveryAddress', 'orderExpectedDate', 'orderTimeSlot', 'orderNotes', 'salesTransportFee', 'salesTransportNote'];
     fields.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
@@ -2074,16 +2034,15 @@ function clearOrderForm() {
     if (tbody) tbody.innerHTML = '';
 
     document.querySelectorAll('input[name="salesDeliveryType"]').forEach(r => r.checked = false);
-    document.querySelectorAll('.delivery-radio').forEach(o => o.classList.remove('selected'));
-
     itemCounter = 0;
     addItemRow();
-    updateSalesTotals();
+    selectSalesDelivery();
 }
 
-async function submitSalesOrder() {
-    const submitBtn = document.querySelector('button[onclick="submitSalesOrder()"]');
-    
+let pendingSalesOrder = null;
+
+// Hatua ya 1: kagua taarifa kama mteja anavyofanya kabla ya kutuma
+function reviewSalesOrder() {
     const name = document.getElementById('orderCustomerName').value.trim();
     const phoneRaw = document.getElementById('orderPhone').value.trim();
     const phone = normalizePhone(phoneRaw);
@@ -2106,6 +2065,20 @@ async function submitSalesOrder() {
     }
     if (!deliveryType) {
         alert('⚠️ Please select a delivery type.');
+        return;
+    }
+    const isCompany = deliveryType.value === 'company';
+    const transport = getSalesTransport();
+    if (isCompany && !deliveryAddress) {
+        alert('⚠️ Please provide the Site Address for company delivery.');
+        return;
+    }
+    if (isCompany && !transport.mode) {
+        alert('⚠️ Chagua namna ya kushughulikia gharama ya usafiri.');
+        return;
+    }
+    if (isCompany && transport.needsFee && transport.amount <= 0) {
+        alert('⚠️ Weka gharama ya usafiri.');
         return;
     }
 
@@ -2132,42 +2105,101 @@ async function submitSalesOrder() {
         return;
     }
 
+    const marketingPlanId = document.getElementById('orderMarketingPlan')?.value;
+
+    const payload = {
+        customerName: name,
+        phone,
+        email,
+        region,
+        district,
+        deliveryAddress: isCompany ? deliveryAddress : 'Self Pickup',
+        deliveryType: isCompany ? 'Company Delivery' : 'Self Pickup',
+        expectedDate: expectedDate || null,
+        timeSlot: timeSlot || null,
+        notes: notes || null,
+        items,
+        source: 'Sales Dashboard'
+    };
+    if (marketingPlanId) payload.marketingPlanId = parseInt(marketingPlanId);
+
+    pendingSalesOrder = { payload, transport: isCompany ? transport : null };
+    showSalesOrderReview(pendingSalesOrder);
+}
+
+function showSalesOrderReview({ payload, transport }) {
+    const money = v => 'TSh ' + Number(v || 0).toLocaleString();
+    const itemsTotal = payload.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+    const agreedFee = transport?.mode === 'agreed' ? transport.amount : 0;
+    const transportText = !transport ? 'Haihitajiki (Self Pickup)'
+        : transport.mode === 'later' ? 'Itawekwa baadaye'
+        : `${money(transport.amount)} ${transport.mode === 'agreed' ? '(mmekubaliana)' : '(inasubiri mteja akubali)'}`;
+    const line = (label, value) => `<div class="rv-line"><span>${label}</span><b>${value}</b></div>`;
+
+    document.getElementById('salesReviewBody').innerHTML = `
+        <h4>Mteja</h4>
+        ${line('Jina', esc(payload.customerName))}
+        ${line('Simu', esc(payload.phone))}
+        ${line('Email', esc(payload.email))}
+        ${line('Eneo', esc(`${payload.district}, ${payload.region}`))}
+        <h4>Delivery</h4>
+        ${line('Aina', esc(payload.deliveryType))}
+        ${transport ? line('Anwani', esc(payload.deliveryAddress)) : ''}
+        ${payload.expectedDate ? line('Tarehe', esc(payload.expectedDate)) : ''}
+        ${payload.timeSlot ? line('Muda', esc(payload.timeSlot)) : ''}
+        ${payload.notes ? line('Maelezo', esc(payload.notes)) : ''}
+        <h4>Bidhaa</h4>
+        ${payload.items.map(i => line(`${i.quantity} × ${esc(i.productName)}`, money(i.unitPrice * i.quantity))).join('')}
+        <h4>Malipo</h4>
+        ${line('Bidhaa', money(itemsTotal))}
+        ${line('Usafiri', transportText)}
+        <div class="rv-line rv-total"><span>Jumla</span><b>${money(itemsTotal + agreedFee)}</b></div>
+    `;
+    const modal = document.getElementById('salesReviewModal');
+    document.body.appendChild(modal); // ili ikae juu ya ukurasa wote
+    modal.classList.add('show');
+}
+
+// Hatua ya 2: hifadhi order, kisha weka gharama ya usafiri
+async function submitSalesOrder() {
+    if (!pendingSalesOrder) return;
+    const submitBtn = document.getElementById('salesReviewConfirmBtn');
+    const { payload, transport } = pendingSalesOrder;
     const original = setButtonLoading(submitBtn, '⏳ Saving...');
 
     try {
-        const marketingPlanId = document.getElementById('orderMarketingPlan')?.value;
-
-        const orderPayload = {
-            customerName: name,
-            phone,
-            email,
-            region,
-            district,
-            deliveryAddress: deliveryAddress || 'Self Pickup',
-            deliveryType: deliveryType.value === 'company' ? 'Company Delivery' : 'Self Pickup',
-            expectedDate: expectedDate || null,
-            timeSlot: timeSlot || null,
-            notes: notes || null,
-            items,
-            source: 'Sales Dashboard'
-        };
-
-        if (marketingPlanId) {
-            orderPayload.marketingPlanId = parseInt(marketingPlanId);
-        }
-
-        const response = await API.createOrder(orderPayload);
+        const response = await API.createOrder(payload);
         const createdOrder = response?.order || response?.data || response;
         const orderId = createdOrder?.orderId || createdOrder?.id || 'N/A';
 
-        showToast('✅ Order created! Tracking: ' + orderId, 'success');
+        let transportError = null;
+        if (transport?.needsFee) {
+            try {
+                await API.salesRespondTransport(orderId, {
+                    action: 'counter', amount: transport.amount, note: transport.note
+                });
+                if (transport.mode === 'agreed') {
+                    await API.customerAcceptTransport(orderId, payload.phone);
+                }
+            } catch (err) {
+                transportError = err;
+            }
+        }
+
+        pendingSalesOrder = null;
+        closeModal('salesReviewModal');
+        if (transportError) {
+            showToast(`⚠️ Order ${orderId} imehifadhiwa, ila gharama ya usafiri haikukamilika: ${transportError.message}. Iangalie kwenye Waiting Orders.`, 'error');
+        } else {
+            showToast('✅ Order created! Tracking: ' + orderId, 'success');
+        }
         clearOrderForm();
 
         Object.keys(sessionStorage).forEach(key => {
             if (key.startsWith('order_cache_')) sessionStorage.removeItem(key);
         });
 
-        await loadSalesDashboard();
+        refreshInBackground();
 
     } catch (err) {
         console.error('❌ Order creation failed:', err);
@@ -2192,13 +2224,13 @@ async function openSendToFinanceModal(orderId) {
             const rawOrder = await API.getOrder(orderId);
             order = rawOrder?.order || rawOrder?.data || rawOrder;
         } catch (err) {
-            modernToast('Error', 'Order not found: ' + err.message, 'error');
+            notify('Error', 'Order not found: ' + err.message, 'error');
             return;
         }
     }
 
     if (!order) {
-        modernToast('Error', 'Order not found', 'error');
+        notify('Error', 'Order not found', 'error');
         return;
     }
 
@@ -2225,20 +2257,20 @@ function closeSendToFinanceModern() {
 }
 
 async function confirmSendToFinanceModern() {
+    const orderId = currentSendOrderId;
     const btn = document.getElementById('sendFinanceBtnModern');
     const notes = document.getElementById('sendFinanceNotesModern').value.trim();
     const original = setButtonLoading(btn, '⏳ Sending...');
 
     try {
-        await API.sendOrderToFinance(currentSendOrderId, notes);
-        
+        const response = await API.sendOrderToFinance(orderId, notes);
         closeSendToFinanceModern();
-        modernToast('✅ Sent to Finance', 'Order sent successfully to Finance department.', 'success');
-        
-        setTimeout(() => loadSalesDashboard(), 500);
-
+        applyOrderChange(orderId, { ...response?.order, status: 'ready-for-finance' });
+        notify('✅ Sent to Finance', 'Order sent successfully to Finance department.', 'success');
     } catch (err) {
-        modernToast('Failed', err.message, 'error');
+        notify('Failed', err.message, 'error');
+        loadSalesDashboard(); // huenda hali ya order imeshabadilika
+    } finally {
         restoreButton(btn, original);
     }
 }
@@ -2249,6 +2281,11 @@ async function confirmSendToFinanceModern() {
 let currentDeliveryOrderId = null;
 
 function openDeliveryModal(orderId) {
+    const target = (allOrders || []).find(o => o.orderId === orderId);
+    if (target && isSelfPickupOrder(target)) {
+        showToast('Order hii ni Self Pickup — haihitaji delivery.', 'info');
+        return;
+    }
     currentDeliveryOrderId = orderId;
 
     const modal = document.getElementById('deliveryModal');
@@ -2256,7 +2293,7 @@ function openDeliveryModal(orderId) {
         const modalHTML = `
             <div class="modal-overlay" id="deliveryModal">
                 <div class="modal-box" style="max-width: 580px; padding: 0; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column;">
-                    <div style="background:linear-gradient(135deg,#22c55e 0%,#16a34a 100%); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                    <div style="background:#0288D1; padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
                         <div style="display:flex;align-items:center;gap:14px;">
                             <div style="width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:24px;">🚚</div>
                             <div>
@@ -2267,9 +2304,9 @@ function openDeliveryModal(orderId) {
                         <button onclick="closeModal('deliveryModal')" style="background:rgba(255,255,255,0.2);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;">✕</button>
                     </div>
                     <div style="padding:22px 26px; overflow-y:auto; flex:1;">
-                        <div style="background:rgba(34,197,94,0.06); border-left:4px solid #22c55e; border-radius:10px; padding:14px 18px; margin-bottom:18px;">
-                            <div style="font-size:10px; color:#166534; text-transform:uppercase; letter-spacing:1.5px; font-weight:800; margin-bottom:4px;">Order</div>
-                            <div style="font-family:monospace; font-size:15px; font-weight:800; color:#14532d;" id="deliveryOrderIdDisplay">—</div>
+                        <div style="background:#f3f6f0; border-left:4px solid #0288D1; border-radius:10px; padding:14px 18px; margin-bottom:18px;">
+                            <div style="font-size:10px; color:#0288D1; text-transform:uppercase; letter-spacing:1.5px; font-weight:800; margin-bottom:4px;">Order</div>
+                            <div style="font-family:monospace; font-size:15px; font-weight:800; color:#01579B;" id="deliveryOrderIdDisplay">—</div>
                         </div>
 
                         <label style="font-size:12px; font-weight:700; color:#334155; display:block; margin-bottom:6px;">Delivery Notes / Instructions</label>
@@ -2285,7 +2322,7 @@ function openDeliveryModal(orderId) {
                     </div>
                     <div style="padding:14px 26px; background:#f8fafc; border-top:1px solid #e5e7eb; display:flex; gap:12px; justify-content:flex-end; flex-shrink:0;">
                         <button onclick="closeModal('deliveryModal')" style="padding:11px 24px; background:#e5e7eb; color:#475569; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">Cancel</button>
-                        <button onclick="confirmDelivery(this)" style="padding:11px 24px; background:linear-gradient(135deg,#22c55e,#16a34a); color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">🚚 Mark Delivered</button>
+                        <button onclick="confirmDelivery(this)" style="padding:11px 24px; background:#0288D1; color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">🚚 Mark Delivered</button>
                     </div>
                 </div>
             </div>
@@ -2316,29 +2353,23 @@ async function confirmDelivery(btn) {
         fullDeliveryInfo = `Delivered by: ${deliveredBy}\n${fullDeliveryInfo}`.trim();
     }
 
+    const orderId = currentDeliveryOrderId;
     const original = setButtonLoading(btn, '⏳ Processing...');
 
     try {
-        await API.setDeliveryInfo(currentDeliveryOrderId, {
+        await API.setDeliveryInfo(orderId, {
             deliveryInfo: fullDeliveryInfo,
             deliveryDate: deliveryDate || null
         });
-        await API.markOrderDelivered(currentDeliveryOrderId);
+        const response = await API.markOrderDelivered(orderId);
 
-        sessionStorage.removeItem(`order_cache_${currentDeliveryOrderId}`);
-
-        statusDiv.className = 'status-msg success';
-        statusDiv.textContent = '✓ Order delivered!';
+        closeModal('deliveryModal');
+        applyOrderChange(orderId, { deliveryDate, ...response?.order, status: 'delivered' });
         showToast('✅ Order marked as delivered!', 'success');
-
-        setTimeout(() => {
-            closeModal('deliveryModal');
-            loadSalesDashboard();
-        }, 1000);
-
     } catch (err) {
         statusDiv.className = 'status-msg error';
         statusDiv.textContent = '⚠ ' + err.message;
+    } finally {
         restoreButton(btn, original);
     }
 }
@@ -2372,24 +2403,23 @@ async function confirmRejectOrderModern() {
     const btn = document.getElementById('rejectOrderBtnModern');
 
     if (!reason) {
-        modernToast('Required', 'Please provide a rejection reason.', 'warning');
+        notify('Required', 'Please provide a rejection reason.', 'warning');
         document.getElementById('rejectReasonModern').focus();
         return;
     }
 
+    const orderId = currentRejectOrderId;
     const original = setButtonLoading(btn, '⏳ Rejecting...');
 
     try {
-        await API.rejectOrder(currentRejectOrderId, reason);
-        sessionStorage.removeItem(`order_cache_${currentRejectOrderId}`);
-        
+        const response = await API.rejectOrder(orderId, reason);
         closeRejectOrderModern();
-        modernToast('Order Rejected', 'The order has been rejected.', 'warning');
-        
-        setTimeout(() => loadSalesDashboard(), 500);
-
+        applyOrderChange(orderId, { ...response?.order, status: 'rejected', rejectionReason: reason });
+        notify('Order Rejected', 'The order has been rejected.', 'warning');
     } catch (err) {
-        modernToast('Failed', err.message, 'error');
+        notify('Failed', err.message, 'error');
+        loadSalesDashboard();
+    } finally {
         restoreButton(btn, original);
     }
 }
@@ -2404,7 +2434,9 @@ async function openEditOrderModal(orderId) {
     currentEditOrderId = orderId;
 
     try {
-        const order = await API.getOrder(orderId);
+        // Tumia taarifa zilizopo tayari ili dirisha lifunguke papo hapo
+        const order = (allOrders || []).find(o => o.orderId === orderId && o.items)
+            || await API.getOrder(orderId);
         if (!order) {
             showToast('Order not found', 'error');
             return;
@@ -2419,7 +2451,7 @@ async function openEditOrderModal(orderId) {
             const modalHTML = `
                 <div class="modal-overlay" id="editOrderModal">
                     <div class="modal-box" style="max-width: 780px; padding: 0; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column;">
-                        <div style="background:linear-gradient(135deg,#3d5a3d 0%,#2a3d2a 100%); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                        <div style="background:linear-gradient(135deg,#0288D1 0%,#01579B 100%); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
                             <div style="display:flex; align-items:center; gap:14px;">
                                 <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; font-size:24px;">🖋️</div>
                                 <div>
@@ -2435,7 +2467,7 @@ async function openEditOrderModal(orderId) {
                                 <div style="font-family:monospace; font-size:16px; font-weight:800; color:#78350f;" id="editOrderIdDisplay">—</div>
                             </div>
                             
-                            <h4 style="font-size:13px; font-weight:800; color:#1a4d3c; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #e5e7eb;">🛒 Order Items</h4>
+                            <h4 style="font-size:13px; font-weight:800; color:#01579B; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #e5e7eb;">🛒 Order Items</h4>
                             
                             <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
                                 <thead>
@@ -2455,19 +2487,19 @@ async function openEditOrderModal(orderId) {
                             <div style="background:#f0f7f3; border-radius:12px; padding:16px 20px; margin-bottom:18px; border:1.5px solid #d1e0d9;">
                                 <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
                                     <span style="color:#475569;">Total Items:</span>
-                                    <strong id="editTotalItems" style="color:#1a4d3c;">0</strong>
+                                    <strong id="editTotalItems" style="color:#01579B;">0</strong>
                                 </div>
                                 <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
                                     <span style="color:#475569;">Total Quantity:</span>
-                                    <strong id="editTotalQty" style="color:#1a4d3c;">0</strong>
+                                    <strong id="editTotalQty" style="color:#01579B;">0</strong>
                                 </div>
                                 <div style="display:flex; justify-content:space-between; padding:12px 0 0; margin-top:8px; border-top:2px solid #c6a12a; font-size:18px;">
-                                    <span style="font-weight:800; color:#1a4d3c;">GRAND TOTAL:</span>
+                                    <span style="font-weight:800; color:#01579B;">GRAND TOTAL:</span>
                                     <strong id="editGrandTotal" style="color:#c6a12a; font-family:'Courier New',monospace;">TSh 0</strong>
                                 </div>
                             </div>
                             
-                            <h4 style="font-size:13px; font-weight:800; color:#1a4d3c; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #e5e7eb;">📝 Notes</h4>
+                            <h4 style="font-size:13px; font-weight:800; color:#01579B; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #e5e7eb;">📝 Notes</h4>
                             
                             <label style="font-size:12px; font-weight:600; color:#334155; display:block; margin-bottom:6px;">Sales Review Notes (Optional)</label>
                             <textarea id="editOrderNotes" placeholder="Any adjustments made..." style="width:100%; padding:10px 14px; border:1.5px solid #e5e7eb; border-radius:8px; font-size:13px; font-family:inherit; min-height:70px; resize:vertical;"></textarea>
@@ -2476,7 +2508,7 @@ async function openEditOrderModal(orderId) {
                         </div>
                         <div style="padding:14px 26px; background:#f8fafc; border-top:1px solid #e5e7eb; display:flex; gap:12px; justify-content:flex-end; flex-shrink:0;">
                             <button onclick="closeModal('editOrderModal')" style="padding:11px 24px; background:#e5e7eb; color:#475569; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">Cancel</button>
-                            <button onclick="saveSalesEditedOrder(this)" style="padding:11px 24px; background:linear-gradient(135deg,#3d5a3d,#2a3d2a); color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save Changes</button>
+                            <button onclick="saveSalesEditedOrder(this)" style="padding:11px 24px; background:linear-gradient(135deg,#0288D1,#01579B); color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save Changes</button>
                         </div>
                     </div>
                 </div>
@@ -2634,27 +2666,23 @@ async function saveSalesEditedOrder(btn) {
     const original = setButtonLoading(btn, '⏳ Saving...');
 
     try {
-        await API.salesEditOrder(currentEditOrderId, { items, salesReviewNotes: notes });
-        sessionStorage.removeItem(`order_cache_${currentEditOrderId}`);
+        const orderId = currentEditOrderId;
+        const response = await API.salesEditOrder(orderId, { items, salesReviewNotes: notes });
 
-        statusDiv.className = 'status-msg success';
-        statusDiv.textContent = '✓ Order updated!';
+        closeModal('editOrderModal');
+        applyOrderChange(orderId, response?.order || {});
         showToast('✅ Order updated!', 'success');
-
-        setTimeout(async () => {
-            closeModal('editOrderModal');
-            restoreButton(btn, original);
-            await loadSalesDashboard();
-            if (typeof loadDashboard === 'function') loadDashboard();
-        }, 1000);
-
     } catch (err) {
         statusDiv.className = 'status-msg error';
         statusDiv.textContent = '⚠ ' + err.message;
+    } finally {
         restoreButton(btn, original);
     }
 }
+let viewingOrderId = null;
+
 async function viewOrder(orderId) {
+    viewingOrderId = orderId;
     const modal = document.getElementById('viewOrderModal');
     const body = document.getElementById('viewOrderBody');
     const title = document.getElementById('viewOrderTitleId');
@@ -2668,23 +2696,30 @@ async function viewOrder(orderId) {
     // 🆕 Futa cache kila mara ili kupata data mpya (muhimu kwa majadiliano)
     sessionStorage.removeItem(cacheKey);
 
-    if (body) {
-        body.innerHTML = `
-            <div style="text-align:center; padding:60px 20px;">
-                <div style="display:inline-block; width:48px; height:48px; border:4px solid #e5e7eb; border-top-color:#0f766e; border-radius:50%; animation: spin 0.8s linear infinite;"></div>
-                <div style="margin-top:16px; color:#64748b; font-size:13px; font-weight:600;">⏳ Loading order details...</div>
-            </div>
-            <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
-        `;
-    }
+    // Onyesha mara moja kwa taarifa zilizopo, kisha sasisha kutoka server
+    const local = (allOrders || []).find(o => o.orderId === orderId && o.items);
+    if (local) {
+        renderOrderView({ ...local, transportNegotiations: local.transportNegotiations || [] });
+    } else {
+        if (body) {
+            body.innerHTML = `
+                <div style="text-align:center; padding:60px 20px;">
+                    <div style="display:inline-block; width:48px; height:48px; border:4px solid #e5e7eb; border-top-color:#0f766e; border-radius:50%; animation: spin 0.8s linear infinite;"></div>
+                    <div style="margin-top:16px; color:#64748b; font-size:13px; font-weight:600;">⏳ Loading order details...</div>
+                </div>
+                <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+            `;
+        }
 
-    if (statusPill) {
-        statusPill.textContent = 'LOADING...';
-        statusPill.style.cssText = 'background:#94a3b8;color:white;';
+        if (statusPill) {
+            statusPill.textContent = 'LOADING...';
+            statusPill.style.cssText = 'background:#94a3b8;color:white;';
+        }
     }
 
     try {
         const order = await API.getOrder(orderId);
+        if (viewingOrderId !== orderId) return; // mtumiaji ameshafungua order nyingine
         if (!order) {
             if (body) body.innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444;">❌ Order not found</div>';
             return;
@@ -2699,7 +2734,8 @@ async function viewOrder(orderId) {
         renderOrderView(order);
 
     } catch (err) {
-        if (body) {
+        if (viewingOrderId !== orderId) return;
+        if (body && !local) {
             body.innerHTML = `
                 <div style="text-align:center; padding:40px 20px; color:#ef4444;">
                     <div style="font-size:40px; margin-bottom:12px;">❌</div>
@@ -2856,14 +2892,13 @@ function renderOrderView(order) {
     `;
 }
 
-async function salesAcceptCustomerOffer(orderId, btn) {
+async function salesAcceptCustomerOffer(orderId) {
     if (!confirm('Kubali offer ya mteja?')) return;
     try {
-        await API.salesRespondTransport(orderId, { action: 'accept_customer' });
-        showToast('✅ Offer imekubaliwa!', 'success');
-        sessionStorage.removeItem(`order_cache_${orderId}`);
+        const response = await API.salesRespondTransport(orderId, { action: 'accept_customer' });
         closeModal('viewOrderModal');
-        await loadSalesDashboard();
+        applyOrderChange(orderId, { ...response?.order, transportFeeStatus: 'agreed' });
+        showToast('✅ Offer imekubaliwa!', 'success');
     } catch (err) {
         showToast('❌ ' + err.message, 'error');
     }
@@ -2873,10 +2908,12 @@ async function salesRejectTransportOffer(orderId) {
     if (!confirm('Kataa offer ya mteja?')) return;
     try {
         await API.salesRespondTransport(orderId, { action: 'reject' });
-        showToast('Mteja atapewa taarifa.', 'info');
-        sessionStorage.removeItem(`order_cache_${orderId}`);
         closeModal('viewOrderModal');
-        await loadSalesDashboard();
+        const order = (allOrders || []).find(o => o.orderId === orderId);
+        const history = (order?.transportNegotiations || []).map(n =>
+            n.status === 'pending' ? { ...n, status: 'rejected' } : n);
+        applyOrderChange(orderId, { transportFeeStatus: 'rejected', transportNegotiations: history });
+        showToast('Mteja atapewa taarifa.', 'info');
     } catch (err) {
         showToast('❌ ' + err.message, 'error');
     }
@@ -2950,12 +2987,16 @@ async function submitTransportCounter() {
     const original = setButtonLoading(btn, '⏳ Inatuma...');
 
     try {
-        await API.salesRespondTransport(orderId, { action: 'counter', amount: amount, note: note });
-        showToast(`✅ Bei ya TSh ${amount.toLocaleString()} imetumwa kwa mteja.`, 'success');
-        sessionStorage.removeItem(`order_cache_${orderId}`);
+        const response = await API.salesRespondTransport(orderId, { action: 'counter', amount: amount, note: note });
         closeTransportNegotiationModal();
         closeModal('viewOrderModal');
-        await loadSalesDashboard();
+        const order = (allOrders || []).find(o => o.orderId === orderId);
+        const sent = response?.negotiation || { proposedBy: 'sales', status: 'pending', amount, note };
+        applyOrderChange(orderId, {
+            transportFeeStatus: 'counter-offered',
+            transportNegotiations: [...(order?.transportNegotiations || []), sent]
+        });
+        showToast(`✅ Bei ya TSh ${amount.toLocaleString()} imetumwa kwa mteja.`, 'success');
     } catch (err) {
         showToast('❌ ' + err.message, 'error');
     } finally {
@@ -3012,7 +3053,7 @@ async function loadSalesProducts() {
                                     </div>
                                 </div>
                             </td>
-                            <td><span style="padding:3px 10px;border-radius:12px;font-size:10px;font-weight:700;background:rgba(61,90,61,0.15);color:var(--primary);">${esc(p.category || 'N/A')}</span></td>
+                            <td><span style="padding:3px 10px;border-radius:12px;font-size:10px;font-weight:700;background:rgba(2,136,209,0.15);color:var(--primary);">${esc(p.category || 'N/A')}</span></td>
                             <td><strong>TSh ${Number(p.price).toLocaleString()}</strong> <small style="color:var(--gray-500);">${esc(p.unit)}</small></td>
                             <td>${p.stock}</td>
                             <td>
@@ -3173,10 +3214,8 @@ async function saveSalesProduct() {
         statusDiv.className = 'status-msg success';
         statusDiv.textContent = '✓ Saved successfully!';
 
-        setTimeout(() => {
-            closeModal('salesProductModal');
-            loadSalesProducts();
-        }, 800);
+        closeModal('salesProductModal');
+        loadSalesProducts();
 
     } catch (err) {
         statusDiv.className = 'status-msg error';
@@ -3226,13 +3265,15 @@ function switchSubTab(subTabId) {
     if (targetBtn) targetBtn.classList.add('active');
 
     if (subTabId === 'sub-create-order') {
-        loadProductsForSales().then(() => {
+        const ensureRow = () => {
             const tbody = document.getElementById('itemsTableBody');
             if (tbody && tbody.children.length === 0) {
                 itemCounter = 0;
                 addItemRow();
             }
-        });
+        };
+        if (currentProducts?.length) ensureRow(); // papo hapo kama bidhaa zipo
+        loadProductsForSales().then(ensureRow);
     }
 }
 
@@ -3320,18 +3361,18 @@ async function loadMyBudget() {
 
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#c9a227,#e0b93a); color:#2a3d2a; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3);">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#d4af37,#f3d15e); color:#01579B; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3);">✏️ Continue Draft</button>`;
         } 
         else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
             buttonHtml = `
-                <button onclick="viewSubmittedBreakdown()" style="padding:12px 24px; background:linear-gradient(135deg,#3d5a3d,#2a3d2a); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #c9a227;">👁️ View Details</button>
+                <button onclick="viewSubmittedBreakdown()" style="padding:12px 24px; background:linear-gradient(135deg,#0288D1,#01579B); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #d4af37;">👁️ View Details</button>
                 <span style="display:inline-flex; align-items:center; padding:0 16px; background:#f1f5f9; color:#94a3b8; border-radius:10px; font-weight:800; font-size:12px; margin-left:8px;">🔒 Locked</span>
             `;
         }
         else {
             badgeText = '⏳ Action Required';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#3d5a3d,#2a3d2a); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #c9a227;">➕ Prepare Breakdown</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#0288D1,#01579B); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #d4af37;">➕ Prepare Breakdown</button>`;
         }
 
         if (allocStatus === 'approved' || allocStatus === 'submitted') {
@@ -3343,22 +3384,22 @@ async function loadMyBudget() {
         const isSubmitted = allocStatus === 'submitted' || allocStatus === 'approved';
         
         container.innerHTML = `
-            <div style="background:linear-gradient(135deg, #3d5a3d, #2a3d2a); padding:24px 28px; border-radius:14px; color:white; margin-bottom:20px; border-left: 5px solid #c9a227;">
+            <div style="background:linear-gradient(135deg, #0288D1, #01579B); padding:24px 28px; border-radius:14px; color:white; margin-bottom:20px; border-left: 5px solid #d4af37;">
                 <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:6px;">Ceiling Allocated</div>
-                <div style="font-size:32px; font-weight:900; font-family:'Courier New',monospace; color:#e0b93a;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
+                <div style="font-size:32px; font-weight:900; font-family:'Courier New',monospace; color:#f3d15e;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
                 <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-top:8px;">${esc(latest.title)} • ${esc(latest.period)}</div>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
-                <div style="background:#f7f8f5; border-radius:10px; padding:16px; border:1px solid #dde1d6; border-left: 4px solid #3d5a3d;">
-                    <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Status</div>
-                    <div style="font-size:14px; font-weight:800; color:${isSubmitted ? '#22c55e' : allocStatus === 'draft' ? '#f59e0b' : '#6e7a5e'};">
+                <div style="background:#f4f9fd; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #0288D1;">
+                    <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Status</div>
+                    <div style="font-size:14px; font-weight:800; color:${isSubmitted ? '#22c55e' : allocStatus === 'draft' ? '#f59e0b' : '#64748b'};">
                         ${isSubmitted ? '✅ Submitted' : allocStatus === 'draft' ? '📝 Draft Saved' : '⏳ Pending'}
                     </div>
                 </div>
-                <div style="background:#f7f8f5; border-radius:10px; padding:16px; border:1px solid #dde1d6; border-left: 4px solid #c9a227;">
-                    <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Activities</div>
-                    <div style="font-size:14px; font-weight:800; color:#252a1e;">${(myAllocation.items || []).length} items listed</div>
+                <div style="background:#f4f9fd; border-radius:10px; padding:16px; border:1px solid #e2e8f0; border-left: 4px solid #d4af37;">
+                    <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Activities</div>
+                    <div style="font-size:14px; font-weight:800; color:#1e293b;">${(myAllocation.items || []).length} items listed</div>
                 </div>
             </div>
 
@@ -3423,19 +3464,19 @@ function addNewActivity(activityName = '', items = []) {
     ).join('');
 
     const activityHtml = `
-        <div id="${activityId}" style="background:white; border-radius:14px; border:1.5px solid #dde1d6; margin-bottom:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid #3d5a3d;">
-            <div style="background:#f7f8f5; padding:16px 20px; border-bottom:1px solid #dde1d6; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div id="${activityId}" style="background:white; border-radius:14px; border:1.5px solid #e2e8f0; margin-bottom:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid #0288D1;">
+            <div style="background:#f4f9fd; padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                 <div style="flex:1; min-width:250px;">
-                    <label style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:6px;">Activity / Kipengele</label>
-                    <select class="bd-activity-name" style="width:100%; padding:10px 14px; border:1.5px solid #c4cab8; border-radius:8px; font-size:14px; font-weight:700; font-family:inherit; background:white; outline:none;">
+                    <label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:6px;">Activity / Kipengele</label>
+                    <select class="bd-activity-name" style="width:100%; padding:10px 14px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px; font-weight:700; font-family:inherit; background:white; outline:none;">
                         ${activityOptions}
                         <option value="__custom__" ${!STANDARD_ACTIVITIES.includes(activityName) ? 'selected' : ''}>Nyingine (Andika Mwenyewe)...</option>
                     </select>
-                    <input type="text" class="bd-activity-custom" value="${!STANDARD_ACTIVITIES.includes(activityName) ? esc(activityName) : ''}" placeholder="Andika jina la Activity..." style="display:${!STANDARD_ACTIVITIES.includes(activityName) ? 'block' : 'none'}; width:100%; padding:10px 14px; border:1.5px solid #c4cab8; border-radius:8px; font-size:14px; font-weight:700; font-family:inherit; margin-top:8px; outline:none;">
+                    <input type="text" class="bd-activity-custom" value="${!STANDARD_ACTIVITIES.includes(activityName) ? esc(activityName) : ''}" placeholder="Andika jina la Activity..." style="display:${!STANDARD_ACTIVITIES.includes(activityName) ? 'block' : 'none'}; width:100%; padding:10px 14px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px; font-weight:700; font-family:inherit; margin-top:8px; outline:none;">
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px;">Activity Total</div>
-                    <div class="bd-activity-total" style="font-size:20px; font-weight:900; color:#3d5a3d; font-family:'Courier New',monospace;">TSh 0</div>
+                    <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px;">Activity Total</div>
+                    <div class="bd-activity-total" style="font-size:20px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh 0</div>
                 </div>
                 <button onclick="document.getElementById('${activityId}').remove(); updateGrandTotal();" style="padding:8px 14px; background:rgba(239,68,68,0.1); color:#dc2626; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:12px;">🗑️ Remove</button>
             </div>
@@ -3443,13 +3484,13 @@ function addNewActivity(activityName = '', items = []) {
             <div style="padding:16px 20px;">
                 <table style="width:100%; border-collapse:collapse; font-size:13px;">
                     <thead>
-                        <tr style="background:#f7f8f5;">
-                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; border-bottom:1px solid #dde1d6;">Item</th>
-                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; border-bottom:1px solid #dde1d6; width:80px;">Qty</th>
-                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; border-bottom:1px solid #dde1d6; width:90px;">Unit</th>
-                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; border-bottom:1px solid #dde1d6; width:130px;">Unit Price</th>
-                            <th style="padding:10px; text-align:right; font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; border-bottom:1px solid #dde1d6; width:130px;">Subtotal</th>
-                            <th style="width:40px; border-bottom:1px solid #dde1d6;"></th>
+                        <tr style="background:#f4f9fd;">
+                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; border-bottom:1px solid #e2e8f0;">Item</th>
+                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; border-bottom:1px solid #e2e8f0; width:80px;">Qty</th>
+                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; border-bottom:1px solid #e2e8f0; width:90px;">Unit</th>
+                            <th style="padding:10px; text-align:left; font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; border-bottom:1px solid #e2e8f0; width:130px;">Unit Price</th>
+                            <th style="padding:10px; text-align:right; font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; border-bottom:1px solid #e2e8f0; width:130px;">Subtotal</th>
+                            <th style="width:40px; border-bottom:1px solid #e2e8f0;"></th>
                         </tr>
                     </thead>
                     <tbody class="bd-items-body"></tbody>
@@ -3506,18 +3547,18 @@ function addItemRowToTable(tbody, itemName = '', quantity = '', unit = 'pcs', un
 
     row.innerHTML = `
         <td style="padding:8px 6px;">
-            <select class="bd-item-name" style="width:100%; padding:8px 10px; border:1.5px solid #dde1d6; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
+            <select class="bd-item-name" style="width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
                 <option value="">-- Chagua Item --</option>
                 ${itemOptions}
                 <option value="__custom__" ${itemName && !STANDARD_ITEMS.includes(itemName) ? 'selected' : ''}>Nyingine (Andika)...</option>
             </select>
-            <input type="text" class="bd-item-custom" value="${itemName && !STANDARD_ITEMS.includes(itemName) ? esc(itemName) : ''}" placeholder="Andika jina la item..." style="display:${itemName && !STANDARD_ITEMS.includes(itemName) ? 'block' : 'none'}; width:100%; padding:6px 10px; border:1.5px solid #dde1d6; border-radius:6px; font-size:12px; font-family:inherit; margin-top:6px; outline:none;">
+            <input type="text" class="bd-item-custom" value="${itemName && !STANDARD_ITEMS.includes(itemName) ? esc(itemName) : ''}" placeholder="Andika jina la item..." style="display:${itemName && !STANDARD_ITEMS.includes(itemName) ? 'block' : 'none'}; width:100%; padding:6px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; margin-top:6px; outline:none;">
         </td>
         <td style="padding:8px 6px;">
-            <input type="number" class="bd-item-qty" placeholder="0" value="${quantity}" oninput="this.closest('tr').closest('tbody').closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id)" style="width:100%; padding:8px 10px; border:1.5px solid #dde1d6; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
+            <input type="number" class="bd-item-qty" placeholder="0" value="${quantity}" oninput="this.closest('tr').closest('tbody').closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id)" style="width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
         </td>
         <td style="padding:8px 6px;">
-            <select class="bd-item-unit" style="width:100%; padding:8px 10px; border:1.5px solid #dde1d6; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
+            <select class="bd-item-unit" style="width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
                 <option value="pcs" ${unit === 'pcs' ? 'selected' : ''}>pcs</option>
                 <option value="bags" ${unit === 'bags' ? 'selected' : ''}>bags</option>
                 <option value="tons" ${unit === 'tons' ? 'selected' : ''}>tons</option>
@@ -3533,10 +3574,10 @@ function addItemRowToTable(tbody, itemName = '', quantity = '', unit = 'pcs', un
             </select>
         </td>
         <td style="padding:8px 6px;">
-            <input type="number" class="bd-item-price" placeholder="0" value="${unitPrice}" oninput="this.closest('tr').closest('tbody').closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id)" style="width:100%; padding:8px 10px; border:1.5px solid #dde1d6; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
+            <input type="number" class="bd-item-price" placeholder="0" value="${unitPrice}" oninput="this.closest('tr').closest('tbody').closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id)" style="width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:6px; font-size:12px; font-family:inherit; background:white; outline:none;">
         </td>
         <td style="padding:8px 6px; text-align:right;">
-            <span class="bd-item-subtotal" style="font-family:'Courier New',monospace; font-weight:800; color:#3d5a3d; font-size:12px;">TSh 0</span>
+            <span class="bd-item-subtotal" style="font-family:'Courier New',monospace; font-weight:800; color:#0288D1; font-size:12px;">TSh 0</span>
         </td>
         <td style="padding:8px 6px;">
             <button onclick="this.closest('tr').remove(); this.closest('div[id^=bd-activity]') && updateActivityTotal(this.closest('div[id^=bd-activity]').id);" style="background:rgba(239,68,68,0.1); color:#dc2626; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:700;">✕</button>
@@ -3621,12 +3662,12 @@ function viewSubmittedBreakdown() {
             const subtotal = Number(item.quantity) * Number(item.unitPrice);
             activityTotal += subtotal;
             return `
-                <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #dde1d6; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #e2e8f0; font-size:13px;">
                     <div>
-                        <span style="font-weight:600; color:#252a1e;">${esc(item.itemName)}</span>
-                        <span style="color:#6e7a5e; font-size:12px; margin-left:6px;">(${item.quantity} ${item.unit} × TSh ${Number(item.unitPrice).toLocaleString()})</span>
+                        <span style="font-weight:600; color:#1e293b;">${esc(item.itemName)}</span>
+                        <span style="color:#64748b; font-size:12px; margin-left:6px;">(${item.quantity} ${item.unit} × TSh ${Number(item.unitPrice).toLocaleString()})</span>
                     </div>
-                    <span style="font-weight:700; color:#3d5a3d; font-family:'Courier New',monospace;">TSh ${subtotal.toLocaleString()}</span>
+                    <span style="font-weight:700; color:#0288D1; font-family:'Courier New',monospace;">TSh ${subtotal.toLocaleString()}</span>
                 </div>
             `;
         }).join('');
@@ -3634,10 +3675,10 @@ function viewSubmittedBreakdown() {
         grandTotal += activityTotal;
 
         activitiesHtml += `
-            <div style="background:white; border:1px solid #dde1d6; border-radius:10px; margin-bottom:12px; overflow:hidden;">
-                <div style="background:#f7f8f5; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #dde1d6;">
-                    <div style="font-weight:800; color:#3d5a3d; font-size:14px;">${idx + 1}. ${esc(activityName)}</div>
-                    <div style="font-weight:900; color:#3d5a3d; font-family:'Courier New',monospace; font-size:14px;">TSh ${activityTotal.toLocaleString()}</div>
+            <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:12px; overflow:hidden;">
+                <div style="background:#f4f9fd; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0;">
+                    <div style="font-weight:800; color:#0288D1; font-size:14px;">${idx + 1}. ${esc(activityName)}</div>
+                    <div style="font-weight:900; color:#0288D1; font-family:'Courier New',monospace; font-size:14px;">TSh ${activityTotal.toLocaleString()}</div>
                 </div>
                 <div style="padding:8px 16px;">
                     ${itemsHtml}
@@ -3655,7 +3696,7 @@ function viewSubmittedBreakdown() {
     
     modal.innerHTML = `
         <div style="background:white; border-radius:20px; max-width:700px; width:100%; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.4);">
-            <div style="background:linear-gradient(135deg,#3d5a3d,#2a3d2a); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #c9a227;">
+            <div style="background:linear-gradient(135deg,#0288D1,#01579B); padding:20px 26px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #d4af37;">
                 <div>
                     <h3 style="font-size:20px; font-weight:900; margin:0 0 4px 0;">🔒 Submitted Breakdown</h3>
                     <div style="font-size:12px; color:rgba(255,255,255,0.7);">${esc(title)} • ${esc(period)}</div>
@@ -3663,28 +3704,28 @@ function viewSubmittedBreakdown() {
                 <button onclick="document.getElementById('viewBreakdownModal').remove()" style="background:rgba(255,255,255,0.2); border:none; color:white; width:36px; height:36px; border-radius:50%; font-size:18px; cursor:pointer;">✕</button>
             </div>
 
-            <div style="padding:24px 26px; overflow-y:auto; flex:1; background:#f7f8f5;">
-                <div style="background:rgba(201,162,39,0.08); border-left:4px solid #c9a227; border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:13px; color:#78350f;">
+            <div style="padding:24px 26px; overflow-y:auto; flex:1; background:#f4f9fd;">
+                <div style="background:rgba(201,162,39,0.08); border-left:4px solid #d4af37; border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:13px; color:#78350f;">
                     👁️ This is a read-only view. Your breakdown has been submitted and cannot be edited.
                 </div>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #dde1d6; border-left: 3px solid #3d5a3d;">
-                        <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
-                        <div style="font-size:18px; font-weight:900; color:#3d5a3d; font-family:'Courier New',monospace;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
+                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #0288D1;">
+                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
+                        <div style="font-size:18px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh ${Number(myAllocation.ceilingAmount).toLocaleString()}</div>
                     </div>
-                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #dde1d6; border-left: 3px solid #22c55e;">
-                        <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Total Submitted</div>
+                    <div style="background:white; padding:14px 18px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #22c55e;">
+                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Total Submitted</div>
                         <div style="font-size:18px; font-weight:900; color:#16a34a; font-family:'Courier New',monospace;">TSh ${grandTotal.toLocaleString()}</div>
                     </div>
                 </div>
 
-                <div style="font-size:11px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">📋 Activities (${Object.keys(grouped).length})</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">📋 Activities (${Object.keys(grouped).length})</div>
                 ${activitiesHtml}
             </div>
 
-            <div style="padding:16px 26px; background:white; border-top:1px solid #dde1d6; display:flex; justify-content:flex-end; flex-shrink:0;">
-                <button onclick="document.getElementById('viewBreakdownModal').remove()" style="padding:12px 28px; background:linear-gradient(135deg,#3d5a3d,#2a3d2a); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #c9a227;">Close</button>
+            <div style="padding:16px 26px; background:white; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; flex-shrink:0;">
+                <button onclick="document.getElementById('viewBreakdownModal').remove()" style="padding:12px 28px; background:linear-gradient(135deg,#0288D1,#01579B); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; border: 1.5px solid #d4af37;">Close</button>
             </div>
         </div>
     `;
@@ -3826,16 +3867,16 @@ function openBudgetReviewModal() {
     }
 
     const activitiesHtml = activities.map((act, idx) => `
-        <div style="background:white; border:1px solid #dde1d6; border-radius:10px; margin-bottom:12px; overflow:hidden;">
-            <div style="background:#f7f8f5; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #dde1d6;">
-                <div style="font-weight:800; color:#3d5a3d; font-size:14px;">${idx + 1}. ${esc(act.activityName)}</div>
-                <div style="font-weight:900; color:#3d5a3d; font-family:'Courier New',monospace; font-size:14px;">TSh ${act.activityTotal.toLocaleString()}</div>
+        <div style="background:white; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:12px; overflow:hidden;">
+            <div style="background:#f4f9fd; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0;">
+                <div style="font-weight:800; color:#0288D1; font-size:14px;">${idx + 1}. ${esc(act.activityName)}</div>
+                <div style="font-weight:900; color:#0288D1; font-family:'Courier New',monospace; font-size:14px;">TSh ${act.activityTotal.toLocaleString()}</div>
             </div>
             <div style="padding:8px 16px;">
                 ${act.items.map(item => `
                     <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:12px; border-bottom:1px dashed #f1f5f9;">
-                        <span style="color:#505a44;">${esc(item.itemName)} <span style="color:#9aa38b;">(${item.quantity} ${item.unit} × TSh ${item.unitPrice.toLocaleString()})</span></span>
-                        <span style="font-weight:700; color:#252a1e; font-family:'Courier New',monospace;">TSh ${item.subtotal.toLocaleString()}</span>
+                        <span style="color:#475569;">${esc(item.itemName)} <span style="color:#94a3b8;">(${item.quantity} ${item.unit} × TSh ${item.unitPrice.toLocaleString()})</span></span>
+                        <span style="font-weight:700; color:#1e293b; font-family:'Courier New',monospace;">TSh ${item.subtotal.toLocaleString()}</span>
                     </div>
                 `).join('')}
             </div>
@@ -3851,7 +3892,7 @@ function openBudgetReviewModal() {
     
     modal.innerHTML = `
         <div style="background:white; border-radius:20px; max-width:750px; width:100%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.4); transform:scale(0.95); transition:transform 0.3s;">
-            <div style="background:linear-gradient(135deg,#3d5a3d,#2a3d2a); padding:20px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #c9a227;">
+            <div style="background:linear-gradient(135deg,#0288D1,#01579B); padding:20px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; border-bottom: 3px solid #d4af37;">
                 <div>
                     <h3 style="font-size:20px; font-weight:900; margin:0 0 4px 0;">👁️ Review Your Breakdown</h3>
                     <div style="font-size:12px; color:rgba(255,255,255,0.7);">Please verify everything is correct before submitting</div>
@@ -3859,14 +3900,14 @@ function openBudgetReviewModal() {
                 <button onclick="document.getElementById('budgetReviewModal').remove()" style="background:rgba(255,255,255,0.2); border:none; color:white; width:36px; height:36px; border-radius:50%; font-size:18px; cursor:pointer;">✕</button>
             </div>
 
-            <div style="padding:24px 28px; overflow-y:auto; flex:1; background:#f7f8f5;">
+            <div style="padding:24px 28px; overflow-y:auto; flex:1; background:#f4f9fd;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #dde1d6; border-left: 3px solid #3d5a3d;">
-                        <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
-                        <div style="font-size:20px; font-weight:900; color:#3d5a3d; font-family:'Courier New',monospace;">TSh ${ceiling.toLocaleString()}</div>
+                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid #0288D1;">
+                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Ceiling</div>
+                        <div style="font-size:20px; font-weight:900; color:#0288D1; font-family:'Courier New',monospace;">TSh ${ceiling.toLocaleString()}</div>
                     </div>
-                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #dde1d6; border-left: 3px solid ${grandTotal > ceiling ? '#dc2626' : '#22c55e'};">
-                        <div style="font-size:10px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Total</div>
+                    <div style="background:white; padding:16px 20px; border-radius:10px; border:1px solid #e2e8f0; border-left: 3px solid ${grandTotal > ceiling ? '#dc2626' : '#22c55e'};">
+                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Your Total</div>
                         <div style="font-size:20px; font-weight:900; color:${grandTotal > ceiling ? '#dc2626' : '#16a34a'}; font-family:'Courier New',monospace;">TSh ${grandTotal.toLocaleString()}</div>
                     </div>
                 </div>
@@ -3880,13 +3921,13 @@ function openBudgetReviewModal() {
                     </div>`
                 }
 
-                <div style="font-size:11px; font-weight:800; color:#6e7a5e; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">📋 Activities (${activities.length})</div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">📋 Activities (${activities.length})</div>
                 ${activitiesHtml}
             </div>
 
-            <div style="padding:16px 28px; background:white; border-top:1px solid #dde1d6; display:flex; justify-content:space-between; gap:12px; flex-shrink:0;">
-                <button onclick="document.getElementById('budgetReviewModal').remove()" style="padding:12px 24px; background:#eef0ea; color:#505a44; border:1.5px solid #c4cab8; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">← Edit</button>
-                <button onclick="confirmAndSubmitBudget()" ${grandTotal > ceiling ? 'disabled' : ''} style="padding:12px 28px; background:linear-gradient(135deg,#c9a227,#e0b93a); color:#2a3d2a; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3); ${grandTotal > ceiling ? 'opacity:0.5; cursor:not-allowed;' : ''}">✅ Confirm & Submit to Manager</button>
+            <div style="padding:16px 28px; background:white; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; gap:12px; flex-shrink:0;">
+                <button onclick="document.getElementById('budgetReviewModal').remove()" style="padding:12px 24px; background:#f1f5f9; color:#475569; border:1.5px solid #cbd5e1; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">← Edit</button>
+                <button onclick="confirmAndSubmitBudget()" ${grandTotal > ceiling ? 'disabled' : ''} style="padding:12px 28px; background:linear-gradient(135deg,#d4af37,#f3d15e); color:#01579B; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3); ${grandTotal > ceiling ? 'opacity:0.5; cursor:not-allowed;' : ''}">✅ Confirm & Submit to Manager</button>
             </div>
         </div>
     `;
@@ -3917,13 +3958,13 @@ function showBudgetSuccessDialog(title, message) {
     const modalHTML = `
         <div class="modal-overlay show" id="budgetSuccessModal" style="z-index: 60000;">
             <div style="background:white; border-radius:20px; max-width:400px; width:100%; text-align:center; padding:32px 28px; box-shadow:0 25px 60px rgba(0,0,0,0.3); animation: modalIn 0.3s ease;">
-                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #3d5a3d, #2a3d2a); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(61,90,61,0.4); border: 3px solid #c9a227;">
-                    <span style="font-size:40px; color:#e0b93a;">✔</span>
+                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #0288D1, #01579B); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 24px rgba(2,136,209,0.4); border: 3px solid #d4af37;">
+                    <span style="font-size:40px; color:#f3d15e;">✔</span>
                 </div>
-                <h3 style="font-size:22px; font-weight:900; color:#3d5a3d; margin:0 0 10px 0;">${title}</h3>
-                <p style="font-size:14px; color:#6e7a5e; line-height:1.6; margin:0 0 24px 0;">${message}</p>
+                <h3 style="font-size:22px; font-weight:900; color:#0288D1; margin:0 0 10px 0;">${title}</h3>
+                <p style="font-size:14px; color:#64748b; line-height:1.6; margin:0 0 24px 0;">${message}</p>
                 <button onclick="document.getElementById('budgetSuccessModal').remove()" 
-                        style="width:100%; padding:14px; background:linear-gradient(135deg, #3d5a3d, #2a3d2a); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #c9a227;"
+                        style="width:100%; padding:14px; background:linear-gradient(135deg, #0288D1, #01579B); color:white; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; transition:transform 0.2s; border: 1.5px solid #d4af37;"
                         onmouseover="this.style.transform='translateY(-2px)'" 
                         onmouseout="this.style.transform='translateY(0)'">
                     Understood
@@ -4019,7 +4060,7 @@ async function loadAllMyBudgets() {
                 <div style="font-size:40px;margin-bottom:10px;">❌</div>
                 <div style="font-weight:800;">Imeshindwa Kupakia Budgets</div>
                 <div style="font-size:12px;color:#64748b;margin-top:8px;">${err.message}</div>
-                <button onclick="loadAllMyBudgets()" style="margin-top:16px;padding:10px 20px;background:#3d5a3d;color:white;border:none;border-radius:8px;cursor:pointer;">🔄 Jaribu Tena</button>
+                <button onclick="loadAllMyBudgets()" style="margin-top:16px;padding:10px 20px;background:#0288D1;color:white;border:none;border-radius:8px;cursor:pointer;">🔄 Jaribu Tena</button>
             </div>`;
     }
 }
@@ -4036,8 +4077,8 @@ function renderBudgetsFilters() {
     }
     // Panga kuanzia mwaka mpya kuja chini
     years.sort((a, b) => b - a);
-    const primary = '#3d5a3d';
-    const accent = '#c9a227';
+    const primary = '#0288D1';
+    const accent = '#d4af37';
 
     container.innerHTML = `
         <!-- Stats Cards -->
@@ -4093,7 +4134,7 @@ function renderBudgetsStats() {
         sum + Number(b.myAllocation?.ceilingAmount || 0), 0
     );
 
-    const primary = '#3d5a3d';
+    const primary = '#0288D1';
 
     statsContainer.innerHTML = `
         <div style="background:white; border-radius:14px; padding:18px 20px; border-left:4px solid ${primary}; border:1px solid #e2e8f0;">
@@ -4171,8 +4212,8 @@ function renderBudgetsList() {
         return;
     }
 
-    const primary = '#3d5a3d';
-    const accent = '#c9a227';
+    const primary = '#0288D1';
+    const accent = '#d4af37';
 
     container.innerHTML = `
         <div style="background:white; border-radius:14px; border:1px solid #e2e8f0; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.03);">
@@ -4208,15 +4249,15 @@ function renderBudgetsList() {
                     // Kama bajeti imekamilika (submitted/approved), weka kitufe cha Book na Breakdown
                     if (status === 'submitted' || status === 'approved') {
                         btnAction += `<button onclick="openBudgetBookForDept('${b.id}')" style="padding:6px 12px; background:linear-gradient(135deg,#16a34a,#15803d); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">📖 Book</button>`;
-                        btnAction += `<button onclick="viewBudgetDetailsFromAll('${b.id}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#2a3d2a); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; border:1.5px solid ${accent}; margin-left:4px;">📋 Breakdown</button>`;
+                        btnAction += `<button onclick="viewBudgetDetailsFromAll('${b.id}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#01579B); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; border:1.5px solid ${accent}; margin-left:4px;">📋 Breakdown</button>`;
                     } 
                     // Kama bajeti inasubiri (pending), weka kitufe cha Add
                     else if (status === 'pending' || status === 'pending-department') {
-                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', '${status}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#2a3d2a); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">➕ Add</button>`;
+                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', '${status}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#01579B); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">➕ Add</button>`;
                     } 
                     // Kama ni draft, weka kitufe cha Edit
                     else if (status === 'draft') {
-                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#e0b93a); color:#2a3d2a; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
+                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#f3d15e); color:#01579B; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
                     }
                     // Rejection reason ikiwa ipo
                     const rejectionHtml = (status === 'rejected' && alloc.rejectionReason) ? `
@@ -4759,7 +4800,7 @@ async function loadSalesKpis() {
     const currentPeriod = selectedPeriod || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     container.innerHTML = `
-        <div style="text-align: center; padding: 50px; color: #6e7a5e;">
+        <div style="text-align: center; padding: 50px; color: #64748b;">
             <div style="font-size: 40px; margin-bottom: 10px; opacity: 0.5;">⏳</div>
             <div style="font-weight: 700;">Loading targets for ${currentPeriod}...</div>
         </div>`;
@@ -4794,10 +4835,10 @@ async function loadSalesKpis() {
         if (allSalesKpisData.length === 0) {
             periodLabel.textContent = 'No Targets';
             container.innerHTML = `
-                <div style="text-align: center; padding: 40px; color: #6e7a5e;">
+                <div style="text-align: center; padding: 40px; color: #64748b;">
                     <div style="font-size: 40px; margin-bottom: 10px;">🎯</div>
-                    <div style="font-size: 16px; font-weight: 800; color: #505a44;">No Targets Assigned</div>
-                    <div style="font-size: 13px; color: #6e7a5e; margin-top: 4px;">CEO has not assigned any KPIs for <strong>${currentPeriod}</strong>.</div>
+                    <div style="font-size: 16px; font-weight: 800; color: #475569;">No Targets Assigned</div>
+                    <div style="font-size: 13px; color: #64748b; margin-top: 4px;">CEO has not assigned any KPIs for <strong>${currentPeriod}</strong>.</div>
                 </div>
             `;
             return;
@@ -4819,21 +4860,21 @@ function renderSalesKpiTable(kpis) {
     if (!container) return;
 
     if (kpis.length === 0) {
-        container.innerHTML = `<div style="text-align: center; padding: 40px; color: #6e7a5e;">No targets match your search.</div>`;
+        container.innerHTML = `<div style="text-align: center; padding: 40px; color: #64748b;">No targets match your search.</div>`;
         return;
     }
 
     // 🎨 RANGI ZA SALES
-    const PRIMARY = '#3d5a3d';
-    const ACCENT = '#c9a227';
+    const PRIMARY = '#0288D1';
+    const ACCENT = '#d4af37';
 
     let rowsHtml = '';
 
     kpis.forEach((kpi) => {
         let percentage = 0;
-        let statusColor = '#6e7a5e'; 
+        let statusColor = '#64748b'; 
         let statusText = 'Pending';
-        let bgStatus = '#f7f8f5';
+        let bgStatus = '#f4f9fd';
         let isOver = false;
 
         if (kpi.actualValue !== null && kpi.actualValue !== undefined) {
@@ -4868,33 +4909,33 @@ function renderSalesKpiTable(kpis) {
             const historyLines = kpi.notes.split('\n').filter(l => l.includes('['));
             const recentHistory = historyLines.slice(-3).reverse();
             historyHtml = `
-                <div style="margin-top: 8px; background: #f7f8f5; padding: 8px 12px; border-radius: 8px; border-left: 3px solid ${PRIMARY};">
+                <div style="margin-top: 8px; background: #f4f9fd; padding: 8px 12px; border-radius: 8px; border-left: 3px solid ${PRIMARY};">
                     <div style="font-size: 9px; font-weight: 800; color: ${PRIMARY}; text-transform: uppercase; margin-bottom: 4px;">📅 Recent Progress Log</div>
-                    ${recentHistory.map(line => `<div style="font-size: 11px; color: #505a44; margin-bottom: 2px;">${esc(line.trim())}</div>`).join('')}
+                    ${recentHistory.map(line => `<div style="font-size: 11px; color: #475569; margin-bottom: 2px;">${esc(line.trim())}</div>`).join('')}
                 </div>
             `;
         }
 
         rowsHtml += `
-            <tr style="border-bottom: 1px solid #eef0ea; transition: background 0.2s;" onmouseover="this.style.background='#f7f8f5'" onmouseout="this.style.background='white'">
-                <td style="padding: 16px; font-weight: 800; color: #252a1e; font-size: 14px;">
+            <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.2s;" onmouseover="this.style.background='#f4f9fd'" onmouseout="this.style.background='white'">
+                <td style="padding: 16px; font-weight: 800; color: #1e293b; font-size: 14px;">
                     ${kpi.metricLabel}
                     ${historyHtml}
                 </td>
                 <td style="padding: 16px; text-align: center;">
-                    <div style="display: inline-flex; align-items: center; gap: 8px; background: #f7f8f5; padding: 4px 12px; border-radius: 8px; border: 1px solid #dde1d6;">
-                        <span style="font-size: 13px; font-weight: 800; color: #6e7a5e;">${tarText}</span>
-                        <span style="color: #c4cab8; font-size: 14px;">➔</span>
+                    <div style="display: inline-flex; align-items: center; gap: 8px; background: #f4f9fd; padding: 4px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <span style="font-size: 13px; font-weight: 800; color: #64748b;">${tarText}</span>
+                        <span style="color: #cbd5e1; font-size: 14px;">➔</span>
                         <span style="font-size: 13px; font-weight: 900; color: ${statusColor};">${valText}</span>
-                        <span style="font-size: 10px; font-weight: 700; color: #9aa38b; margin-left: 2px;">${kpi.metricUnit}</span>
+                        <span style="font-size: 10px; font-weight: 700; color: #94a3b8; margin-left: 2px;">${kpi.metricUnit}</span>
                     </div>
                 </td>
                 <td style="padding: 16px; width: 200px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #505a44; margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #475569; margin-bottom: 6px;">
                         <span>Progress</span>
                         <span style="color: ${statusColor};">${percentage}%</span>
                     </div>
-                    <div style="width: 100%; height: 6px; background: #dde1d6; border-radius: 3px; overflow: hidden;">
+                    <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
                         <div style="width: ${barWidth}%; height: 100%; background: ${statusColor}; border-radius: 3px;"></div>
                     </div>
                 </td>
@@ -4905,7 +4946,7 @@ function renderSalesKpiTable(kpis) {
                 </td>
                 <td style="padding: 16px; text-align: center;">
                     <button onclick="openUpdateSalesActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" 
-                            style="padding: 6px 12px; background: rgba(61,90,61,0.1); color: ${PRIMARY}; border: 1px solid rgba(61,90,61,0.2); border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
+                            style="padding: 6px 12px; background: rgba(2,136,209,0.1); color: ${PRIMARY}; border: 1px solid rgba(2,136,209,0.2); border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
                         ✏️ Update
                     </button>
                 </td>
@@ -4916,13 +4957,13 @@ function renderSalesKpiTable(kpis) {
     container.innerHTML = `
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; text-align: left;">
-                <thead style="background: #f7f8f5; border-bottom: 2px solid #dde1d6;">
+                <thead style="background: #f4f9fd; border-bottom: 2px solid #e2e8f0;">
                     <tr>
-                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #6e7a5e; text-transform: uppercase; letter-spacing: 1px;">Metric</th>
-                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #6e7a5e; text-transform: uppercase; letter-spacing: 1px; text-align: center;">Target ➔ Actual</th>
-                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #6e7a5e; text-transform: uppercase; letter-spacing: 1px;">Completion</th>
-                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #6e7a5e; text-transform: uppercase; letter-spacing: 1px; text-align: right;">Status</th>
-                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #6e7a5e; text-transform: uppercase; letter-spacing: 1px; text-align: center;">Action</th>
+                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Metric</th>
+                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; text-align: center;">Target ➔ Actual</th>
+                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Completion</th>
+                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; text-align: right;">Status</th>
+                        <th style="padding: 14px 16px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; text-align: center;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -5006,12 +5047,12 @@ function openUpdateSalesActualModal(kpiId, metricLabel, metricUnit, currentActua
     if (historyNotes && historyNotes.includes('[')) {
         const historyLines = historyNotes.split('\n').filter(l => l.includes('[')).reverse();
         historyContainer.innerHTML = historyLines.map(line => `
-            <div style="font-size: 11.5px; color: #505a44; padding: 6px 0; border-bottom: 1px dashed #dde1d6;">
+            <div style="font-size: 11.5px; color: #475569; padding: 6px 0; border-bottom: 1px dashed #e2e8f0;">
                 ${line}
             </div>
         `).join('');
     } else {
-        historyContainer.innerHTML = `<div style="font-size: 12px; color: #9aa38b; font-style: italic;">No history yet.</div>`;
+        historyContainer.innerHTML = `<div style="font-size: 12px; color: #94a3b8; font-style: italic;">No history yet.</div>`;
     }
 
     document.getElementById('salesUaStatus').className = 'status-msg';
@@ -5063,10 +5104,11 @@ async function saveSalesActualValue() {
         statusDiv.className = 'status-msg success';
         statusDiv.textContent = '✓ Progress saved successfully!';
 
-        setTimeout(() => {
-            closeModal('updateSalesActualModal');
-            loadSalesKpis();
-        }, 800);
+        closeModal('updateSalesActualModal');
+        saveBtn.disabled = false;
+        saveBtn.textContent = '🚀 Save Progress';
+        saveBtn.style.opacity = '1';
+        loadSalesKpis();
 
     } catch (err) {
         statusDiv.className = 'status-msg error';
@@ -5151,7 +5193,7 @@ async function loadMailboxMessages(type) {
         return;
     }
 
-    container.innerHTML = `<div style="text-align: center; padding: 60px; color: #6e7a5e;"><div style="font-size: 40px; margin-bottom: 10px; opacity: 0.5;">⏳</div><div style="font-weight: 700;">Fetching messages...</div></div>`;
+    container.innerHTML = `<div style="text-align: center; padding: 60px; color: #64748b;"><div style="font-size: 40px; margin-bottom: 10px; opacity: 0.5;">⏳</div><div style="font-weight: 700;">Fetching messages...</div></div>`;
 
     try {
         const messages = await API.getMailboxMessages(type);
@@ -5229,17 +5271,17 @@ function renderMailList(messages) {
                 </div>
                 <div style="flex: 1; min-width: 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 10px;">
-                        <div style="font-size: 14.5px; font-weight: ${isUnread ? '900' : '700'}; color: #3a4130; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <div style="font-size: 14.5px; font-weight: ${isUnread ? '900' : '700'}; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             ${prefix}${esc(displayName)}
                         </div>
-                        <div style="font-size: 11px; font-weight: 800; color: #9aa38b; flex-shrink: 0; background: #eef0ea; padding: 3px 8px; border-radius: 6px;">
+                        <div style="font-size: 11px; font-weight: 800; color: #94a3b8; flex-shrink: 0; background: #f1f5f9; padding: 3px 8px; border-radius: 6px;">
                             ${dateStr}
                         </div>
                     </div>
-                    <div style="font-size: 14px; font-weight: ${isUnread ? '800' : '600'}; color: #252a1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px;">
+                    <div style="font-size: 14px; font-weight: ${isUnread ? '800' : '600'}; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px;">
                         ${esc(msg.subject || '(No Subject)')}
                     </div>
-                    <div style="font-size: 13px; color: #6e7a5e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5;">
+                    <div style="font-size: 13px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5;">
                         ${esc((msg.body || '').substring(0, 120))}${(msg.body || '').length > 120 ? '...' : ''}
                     </div>
                 </div>
@@ -6108,7 +6150,7 @@ async function openReplyModal(originalId) {
     document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-overlay show" id="replyMailModal">
             <div class="modal-box" style="max-width: 600px; padding: 0; overflow: hidden; border-radius: 16px;">
-                <div style="background: linear-gradient(135deg, #3d5a3d, #2a3d2a); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: linear-gradient(135deg, #0288D1, #01579B); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center;">
                     <h3 style="margin: 0; font-size: 18px; font-weight: 800;">↩️ Reply: ${esc(msg.subject)}</h3>
                     <button onclick="document.getElementById('replyMailModal').remove()" style="background: rgba(255,255,255,0.15); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
                 </div>
@@ -6117,7 +6159,7 @@ async function openReplyModal(originalId) {
                 </div>
                 <div style="padding: 16px 24px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
                     <button onclick="document.getElementById('replyMailModal').remove()" style="padding: 10px 20px; background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #c9a227, #e0b93a); color: #2a3d2a; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
+                    <button onclick="submitReply('${originalId}')" style="padding: 10px 24px; background: linear-gradient(135deg, #d4af37, #f3d15e); color: #01579B; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">📤 Send Reply</button>
                 </div>
             </div>
         </div>
@@ -6227,7 +6269,7 @@ function openAttachmentsModal(id) {
                         </div>
                         <div>
                             <div style="font-weight:800; color:#0f172a; font-size:14px;">${esc(att.name)}</div>
-                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#3d5a3d; font-weight:800;">${esc(att.source)}</span></div>
+                            <div style="font-size:11px; color:#64748b; margin-top:2px;">${sizeStr} • <span style="color:#0288D1; font-weight:800;">${esc(att.source)}</span></div>
                         </div>
                     </div>
                     <button onclick="downloadMailAttachment('${att.data}', '${esc(att.name)}')" style="padding:8px 16px; background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; border-radius:8px; font-weight:800; cursor:pointer; font-size:12px;">
@@ -6272,7 +6314,7 @@ async function openSubmitReportModal() {
                 <div class="modal-box" style="max-width: 700px; padding: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; max-height: 92vh;">
                     
                     <!-- Header -->
-                    <div style="background: linear-gradient(135deg, #0a1929 0%, #1a7f5a 100%); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+                    <div style="background: linear-gradient(135deg, #0a1929 0%, #0288D1 100%); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
                         <div style="font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
                             <span style="font-size: 20px;">📤</span> Send Report to CEO
                         </div>
@@ -6303,7 +6345,7 @@ async function openSubmitReportModal() {
                                 </select>
                                 <input type="number" id="repYear" value="${new Date().getFullYear()}" style="width: 100%; padding: 10px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-family: inherit; outline: none;">
                             </div>
-                            <button onclick="generateReportData(this)" style="width: 100%; padding: 12px; background: #1a7f5a; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                            <button onclick="generateReportData(this)" style="width: 100%; padding: 12px; background: #0288D1; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
                                 🔄 Generate Data from System
                             </button>
                         </div>
@@ -6342,7 +6384,7 @@ async function openSubmitReportModal() {
                     <!-- Footer -->
                     <div style="padding: 16px 24px; background: var(--gray-50); border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0;">
                         <button onclick="closeModal('submitReportModal')" style="padding: 10px 20px; background: white; border: 1px solid var(--gray-300); color: var(--gray-700); border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                        <button onclick="submitReportToCEO(this)" style="padding: 10px 24px; background: linear-gradient(135deg, #1a7f5a, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">📤 Submit Report</button>
+                        <button onclick="submitReportToCEO(this)" style="padding: 10px 24px; background: linear-gradient(135deg, #0288D1, #0f2942); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">📤 Submit Report</button>
                     </div>
                 </div>
             </div>
@@ -6403,10 +6445,8 @@ async function submitReportToCEO(btn) {
         statusDiv.style.color = '#15803d';
         statusDiv.textContent = '✓ Report submitted successfully to CEO!';
         
-        setTimeout(() => {
-            closeModal('submitReportModal');
-            showToast('Report sent to CEO successfully!', 'success');
-        }, 1500);
+        closeModal('submitReportModal');
+        showToast('Report sent to CEO successfully!', 'success');
 
     } catch (err) {
         statusDiv.style.display = 'block';
@@ -6537,10 +6577,10 @@ async function loadMySubmittedReports() {
             const statusText = isUnread ? '🆕 Unread by CEO' : '✅ Reviewed by CEO';
 
             return `
-                <div style="background: white; border: 1.5px solid var(--gray-200); border-left: 4px solid #c9a227; border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.02);" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.06)'" onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)'">
+                <div style="background: white; border: 1.5px solid var(--gray-200); border-left: 4px solid #d4af37; border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.02);" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.06)'" onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)'">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <div style="font-size: 16px; font-weight: 800; color: #2a3d2a; margin-bottom: 4px;">${esc(r.title)}</div>
+                            <div style="font-size: 16px; font-weight: 800; color: #01579B; margin-bottom: 4px;">${esc(r.title)}</div>
                             <div style="font-size: 12px; color: var(--gray-500); display: flex; gap: 12px; flex-wrap: wrap;">
                                 <span>📅 ${dateStr}</span>
                                 <span>🏢 ${esc(r.department)}</span>
@@ -6551,11 +6591,11 @@ async function loadMySubmittedReports() {
                             ${statusText}
                         </span>
                     </div>
-                    <div style="font-size: 13px; color: var(--gray-600); line-height: 1.6; background: var(--gray-50); padding: 12px; border-radius: 8px; border-left: 3px solid #3d5a3d; margin-bottom: 12px;">
+                    <div style="font-size: 13px; color: var(--gray-600); line-height: 1.6; background: var(--gray-50); padding: 12px; border-radius: 8px; border-left: 3px solid #0288D1; margin-bottom: 12px;">
                         <div style="font-size: 10px; font-weight: 800; color: var(--gray-500); text-transform: uppercase; margin-bottom: 4px;">Summary</div>
                         ${esc(r.summary).substring(0, 200)}${r.summary && r.summary.length > 200 ? '...' : ''}
                     </div>
-                    <button onclick="viewMySubmittedReport(${r.id})" style="padding: 8px 16px; background: #c9a227; color: #2a3d2a; border: none; border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;" onmouseover="this.style.background='#b08d22'" onmouseout="this.style.background='#c9a227'">
+                    <button onclick="viewMySubmittedReport(${r.id})" style="padding: 8px 16px; background: #d4af37; color: #01579B; border: none; border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;" onmouseover="this.style.background='#b08d22'" onmouseout="this.style.background='#d4af37'">
                         👁️ View Full Report
                     </button>
                 </div>
@@ -6582,7 +6622,7 @@ async function viewMySubmittedReport(id) {
             document.body.insertAdjacentHTML('beforeend', `
                 <div class="modal-overlay" id="viewMyReportModal" style="z-index: 10000; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
                     <div class="modal-box" style="max-width: 800px; padding: 0; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column; border-radius: 12px; background: white;">
-                        <div style="background: linear-gradient(135deg, #3d5a3d 0%, #2a3d2a 100%); border-bottom: 3px solid #c9a227; padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+                        <div style="background: linear-gradient(135deg, #0288D1 0%, #01579B 100%); border-bottom: 3px solid #d4af37; padding: 16px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
                             <div style="font-size: 16px; font-weight: 700;">📄 Report Details</div>
                             <button onclick="closeModal('viewMyReportModal')" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 36px; height: 36px; border-radius: 6px; font-size: 18px; cursor: pointer;">✕</button>
                         </div>
@@ -6599,12 +6639,12 @@ async function viewMySubmittedReport(id) {
         if (report.metrics && Object.keys(report.metrics).length > 0) {
             metricsHtml = `
                 <div style="margin-top: 20px; background: #f8fafc; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0;">
-                    <h4 style="font-size: 12px; font-weight: 800; color: #c9a227; text-transform: uppercase; margin-top: 0; margin-bottom: 12px;">📊 Key Metrics</h4>
+                    <h4 style="font-size: 12px; font-weight: 800; color: #d4af37; text-transform: uppercase; margin-top: 0; margin-bottom: 12px;">📊 Key Metrics</h4>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         ${Object.entries(report.metrics).map(([key, value]) => `
                             <div style="background: white; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
                                 <div style="font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 800;">${esc(key)}</div>
-                                <div style="font-size: 15px; font-weight: 800; color: #2a3d2a; margin-top: 4px;">${esc(value)}</div>
+                                <div style="font-size: 15px; font-weight: 800; color: #01579B; margin-top: 4px;">${esc(value)}</div>
                             </div>
                         `).join('')}
                     </div>
@@ -6614,7 +6654,7 @@ async function viewMySubmittedReport(id) {
 
         document.getElementById('viewMyReportBody').innerHTML = `
             <div style="margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
-                <h1 style="font-size: 22px; font-weight: 900; color: #2a3d2a; margin: 0 0 8px 0;">${esc(report.title)}</h1>
+                <h1 style="font-size: 22px; font-weight: 900; color: #01579B; margin: 0 0 8px 0;">${esc(report.title)}</h1>
                 <div style="display: flex; gap: 16px; font-size: 13px; color: #64748b; font-weight: 600;">
                     <span>📅 ${dateStr}</span>
                     <span>🏢 ${esc(report.department)}</span>
@@ -6623,7 +6663,7 @@ async function viewMySubmittedReport(id) {
             </div>
             
             <div style="margin-bottom: 24px;">
-                <h4 style="font-size: 12px; font-weight: 800; color: #c9a227; text-transform: uppercase; margin-top: 0; margin-bottom: 8px;">📝 Executive Narrative</h4>
+                <h4 style="font-size: 12px; font-weight: 800; color: #d4af37; text-transform: uppercase; margin-top: 0; margin-bottom: 8px;">📝 Executive Narrative</h4>
                 <div style="font-size: 14px; line-height: 1.8; color: #334155; white-space: pre-wrap;">${esc(report.summary)}</div>
             </div>
 
@@ -6640,3 +6680,100 @@ async function viewMySubmittedReport(id) {
         showToast('Failed to load report details', 'error');
     }
 }
+// ================================================================
+// KINGA YA DOUBLE CLICK — action moja haiwezi kuanza tena kabla haijaisha
+// ================================================================
+function guardActions(names) {
+    const running = new Map();
+    names.forEach(name => {
+        const action = window[name];
+        if (typeof action !== 'function' || action.isGuarded) return;
+
+        const guarded = function (...args) {
+            const key = name + JSON.stringify(args.filter(a => ['string', 'number', 'boolean'].includes(typeof a)));
+            if (running.has(key)) return running.get(key);
+
+            const button = window.event?.target?.closest?.('button, a');
+            button?.classList.add('is-busy');
+            button?.setAttribute('aria-busy', 'true');
+
+            const done = Promise.resolve(action.apply(this, args)).finally(() => {
+                running.delete(key);
+                button?.classList.remove('is-busy');
+                button?.removeAttribute('aria-busy');
+            });
+            running.set(key, done);
+            return done;
+        };
+        guarded.isGuarded = true;
+        window[name] = guarded;
+    });
+}
+
+// Bonyezo la pili la haraka (ndani ya nusu sekunde) kwenye kitufe kile kile linapuuzwa
+const lastClicks = new WeakMap();
+document.addEventListener('click', event => {
+    const button = event.target.closest?.('button[onclick]');
+    if (!button) return;
+    // Vitufe vinavyoruhusiwa kubonyezwa mfululizo
+    if (/^\s*(add|remove|toggle|navigate)/i.test(button.getAttribute('onclick'))) return;
+    const now = Date.now();
+    if (now - (lastClicks.get(button) || 0) < 500) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+    lastClicks.set(button, now);
+}, true);
+
+guardActions([
+    'submitChangePassword',
+    'saveUserProfile',
+    'confirmDeptRequestSubmit',
+    'viewDeptRequest',
+    'sendMessage',
+    'saveFollowUp',
+    'submitSalesOrder',
+    'openSendToFinanceModal',
+    'confirmSendToFinanceModern',
+    'confirmDelivery',
+    'confirmRejectOrderModern',
+    'openEditOrderModal',
+    'saveSalesEditedOrder',
+    'viewOrder',
+    'salesAcceptCustomerOffer',
+    'salesRejectTransportOffer',
+    'submitTransportCounter',
+    'openSalesEditProductModal',
+    'saveSalesProduct',
+    'deleteSalesProduct',
+    'submitBudgetBreakdown',
+    'confirmAndSubmitBudget',
+    'loadAllMyBudgets',
+    'openBudgetForDepartment',
+    'viewBudgetDetailsFromAll',
+    'openMyDeptBudgetBook',
+    'openBudgetBookForDept',
+    'loadSalesKpis',
+    'saveSalesActualValue',
+    'switchMailBox',
+    'viewMailDetail',
+    'openComposeMailModal',
+    'sendMail',
+    'saveMailDraft',
+    'openMinuteComposeModal',
+    'sendMinute',
+    'openAttendModal',
+    'submitAttend',
+    'closeCurrentMail',
+    'submitCloseWorkflow',
+    'openReplyModal',
+    'submitReply',
+    'toggleStarCurrentMail',
+    'toggleArchiveCurrentMail',
+    'deleteCurrentMail',
+    'submitReportToCEO',
+    'generateReportData',
+    'loadMySubmittedReports',
+    'viewMySubmittedReport',
+]);

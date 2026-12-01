@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadership & Board - MAK DC Investment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="makdc-logo.jpg">
+    
+    <style>
+        /* ===== RANGI ZA BRAND ===== */
+        :root {
+            --ink: #0a0e1a;
+            --paper: #f0f6fc;
+            --blue-deep: #0288D1;
+            --blue-dark: #01579B;
+            --blue-light: #e1f5fe;
+            --blue-glow: rgba(2, 136, 209, 0.4);
+            --gold: #d4af37;
+            --gold-light: #f3d15e;
+            --gold-dark: #b8962e;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --cream: #FFFFFF;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --teal: #00695C;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ===== CUSTOM CURSOR GLOW ===== */
+        .cursor-glow {
+            position: fixed; width: 400px; height: 400px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(2, 136, 209, 0.08) 0%, transparent 70%);
+            pointer-events: none; z-index: 9998; transform: translate(-50%, -50%);
+            transition: transform 0.15s ease-out;
+        }
+
+        /* ===== FLOATING BACKGROUND ORBS ===== */
+        .bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; animation: floatOrb 20s infinite ease-in-out; }
+        .orb-1 { width: 400px; height: 400px; background: var(--blue-deep); top: -100px; right: -100px; }
+        .orb-2 { width: 350px; height: 350px; background: var(--gold); bottom: -50px; left: -50px; animation-delay: -5s; }
+        .orb-3 { width: 300px; height: 300px; background: var(--teal); top: 50%; left: 50%; animation-delay: -10s; opacity: 0.2; }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -40px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        /* ===== NAVBAR ===== */
+        .nav-wrapper { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; width: calc(100% - 40px); max-width: 1240px; }
+        .nav-pill {
+            background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(2, 136, 209, 0.15); border-radius: 20px; padding: 10px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 8px 40px rgba(2, 136, 209, 0.12), inset 0 1px 0 rgba(255,255,255,0.6); transition: all 0.4s;
+        }
+        .nav-pill:hover { box-shadow: 0 12px 50px rgba(2, 136, 209, 0.2), inset 0 1px 0 rgba(255,255,255,0.8); border-color: rgba(212, 175, 55, 0.3); }
+        .nav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .nav-logo { width: 42px; height: 42px; border-radius: 14px; object-fit: cover; border: 2px solid var(--gold); padding: 2px; background: white; transition: transform 0.4s; }
+        .nav-brand:hover .nav-logo { transform: rotate(-8deg) scale(1.08); }
+        .nav-brand-name { font-size: 14px; font-weight: 800; color: var(--blue-dark); letter-spacing: -0.3px; }
+        .nav-brand-name span { color: var(--gold-dark); }
+        .nav-back-btn { padding: 10px 24px; border-radius: 30px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--blue-deep); border: 1.5px solid var(--blue-deep); transition: all 0.3s; position: relative; overflow: hidden; }
+        .nav-back-btn::before { content: ''; position: absolute; inset: 0; background: var(--blue-deep); transform: scaleX(0); transform-origin: left; transition: transform 0.3s; z-index: -1; }
+        .nav-back-btn:hover { color: white; transform: translateY(-2px); box-shadow: 0 8px 20px var(--blue-glow); }
+        .nav-back-btn:hover::before { transform: scaleX(1); }
+
+        /* ===== HERO ===== */
+        .page-hero { background: linear-gradient(135deg, #0a1929 0%, #01579B 40%, #0288D1 100%); color: white; padding: 170px 8vw 100px; text-align: center; position: relative; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 95%, 0 100%); }
+        .page-hero::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 900px; height: 100%; background: radial-gradient(ellipse at top, rgba(212, 175, 55, 0.25), transparent 70%); }
+        .hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 30px; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.3); color: var(--gold-light); font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 24px; position: relative; z-index: 2; backdrop-filter: blur(10px); }
+        .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold-light); animation: pulseDot 2s infinite; }
+        @keyframes pulseDot { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.6); } 50% { box-shadow: 0 0 0 8px rgba(212, 175, 55, 0); } }
+        .page-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(40px, 6vw, 76px); font-weight: 900; margin-bottom: 20px; position: relative; z-index: 2; line-height: 1.1; letter-spacing: -2px; }
+        .page-hero h1 em { background: linear-gradient(135deg, var(--gold-light), var(--gold), #fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-style: italic; }
+        .page-hero p { font-size: 17px; color: rgba(255, 255, 255, 0.85); max-width: 620px; margin: 0 auto; position: relative; z-index: 2; line-height: 1.7; }
+
+        /* ===== TABS ===== */
+        .tabs-container { max-width: 1240px; margin: -60px auto 0; padding: 0 8vw; position: relative; z-index: 10; }
+        .tabs-nav { display: flex; justify-content: center; gap: 16px; margin-bottom: 40px; padding: 8px; border-radius: 60px; background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(2, 136, 209, 0.1); box-shadow: 0 10px 40px rgba(2, 136, 209, 0.08); width: fit-content; margin-left: auto; margin-right: auto; }
+        .tab-btn { padding: 14px 32px; border-radius: 50px; border: none; background: transparent; color: var(--gray-600); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; transition: all 0.4s; display: flex; align-items: center; gap: 10px; position: relative; }
+        .tab-btn:hover { color: var(--blue-deep); }
+        .tab-btn.active { background: linear-gradient(135deg, var(--blue-dark), var(--blue-deep)); color: white; box-shadow: 0 8px 24px var(--blue-glow); transform: translateY(-2px); }
+        .tab-btn .tab-icon { font-size: 18px; transition: transform 0.3s; }
+        .tab-btn.active .tab-icon { transform: scale(1.2) rotate(-8deg); }
+        .tab-content { display: none; animation: fadeInUp 0.6s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== SECTION TITLES ===== */
+        .sec-title { font-family: 'Playfair Display', serif; font-size: clamp(32px, 4vw, 48px); font-weight: 900; color: var(--blue-dark); text-align: center; margin-bottom: 12px; letter-spacing: -1px; }
+        .sec-title em { color: var(--gold-dark); font-style: italic; }
+        .sec-subtitle { text-align: center; color: var(--gray-500); font-size: 16px; max-width: 640px; margin: 0 auto 50px; line-height: 1.8; }
+        .sec-subtitle strong { color: var(--blue-deep); }
+
+        /* =========================================================
+           HOVER TOOLTIP (Preview Bio) - FIXED OVERFLOW
+           ========================================================= */
+        .tree-node {
+            position: relative;
+        }
+        
+        .hover-preview {
+            position: absolute;
+            bottom: 105%;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px) scale(0.95);
+            width: 270px;
+            background: rgba(10, 25, 41, 0.95);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(2, 136, 209, 0.3);
+            color: white;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 9999;
+            pointer-events: none;
+            text-align: left;
+        }
+        
+        /* Arrow pointing down */
+        .hover-preview::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px;
+            border-style: solid;
+            border-color: rgba(10, 25, 41, 0.95) transparent transparent transparent;
+        }
+        
+        /* Show tooltip on hover */
+        .tree-node:hover .hover-preview,
+        .board-member-card:hover .hover-preview {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0) scale(1);
+        }
+        
+        .hover-preview-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hover-preview-title::before {
+            content: '★';
+            font-size: 12px;
+        }
+        .hover-preview-text {
+            font-size: 13px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.9);
+            font-style: italic;
+        }
+
+        /* =========================================================
+           DYNAMIC MANAGEMENT TREE (Floating Nodes)
+           ========================================================= */
+        .tree-section { padding: 10px 0 60px; position: relative; }
+        .tree-container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; position: relative; }
+        
+        .tree-node {
+            background: var(--cream); border-radius: 24px; padding: 24px 20px; text-align: center;
+            box-shadow: 0 10px 30px rgba(2, 136, 209, 0.08), 0 2px 8px rgba(0,0,0,0.02);
+            border: 2px solid transparent; width: 100%; max-width: 280px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; 
+            z-index: 2; 
+            /* Nimeondoa overflow: hidden hapa ili Tooltip itoke nje */
+        }
+        .tree-node:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 24px 60px rgba(2, 136, 209, 0.15); 
+            border-color: var(--gold-light); 
+            z-index: 50; /* Inapanda juu ili isizidiwe na nyingine */
+        }
+        
+        .tree-node.ceo {
+            border-color: var(--gold); background: linear-gradient(135deg, #ffffff 0%, var(--blue-light) 100%);
+            max-width: 340px; padding: 32px; box-shadow: 0 20px 60px rgba(212, 175, 55, 0.2);
+            animation: floatCEO 4s ease-in-out infinite;
+        }
+        .tree-node.ceo:hover { animation-play-state: paused; }
+        @keyframes floatCEO { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        
+        .tree-avatar {
+            width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 16px; background: var(--blue-deep); color: white;
+            display: flex; align-items: center; justify-content: center; border: 3px solid var(--gold); overflow: hidden;
+            box-shadow: 0 8px 24px rgba(2, 136, 209, 0.25); position: relative; transition: transform 0.4s;
+        }
+        .tree-node:hover .tree-avatar { transform: scale(1.08); }
+        .tree-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .tree-name { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 800; color: var(--blue-dark); margin-bottom: 4px; }
+        .tree-node.ceo .tree-name { font-size: 22px; }
+        .tree-role { font-size: 10px; font-weight: 800; color: var(--gold-dark); text-transform: uppercase; letter-spacing: 1.5px; line-height: 1.4; }
+        .tree-desc { font-size: 12px; color: var(--gray-500); margin-top: 10px; line-height: 1.5; }
+
+        .tree-click-hint {
+            display: inline-block; margin-top: 14px; padding: 5px 12px; background: rgba(2, 136, 209, 0.08);
+            color: var(--blue-deep); font-size: 10px; font-weight: 800; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; transition: all 0.3s;
+        }
+        .tree-node:hover .tree-click-hint { background: var(--blue-deep); color: white; }
+
+        /* CSS Grid Layout for Management */
+        .mgmt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 30px;
+            width: 100%;
+            position: relative;
+            padding-top: 40px;
+        }
+
+        /* Modern SVG Connecting Lines */
+        .mgmt-connector {
+            position: absolute;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; height: 40px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .mgmt-connector svg { width: 100%; height: 100%; overflow: visible; }
+        .mgmt-connector path {
+            stroke: var(--blue-deep);
+            stroke-width: 2.5;
+            fill: none;
+            stroke-dasharray: 6 6;
+            animation: dashFlow 30s linear infinite;
+        }
+        @keyframes dashFlow { to { stroke-dashoffset: -1000; } }
+
+        /* Divider Line from CEO */
+        .ceo-divider {
+            width: 3px; height: 40px;
+            background: linear-gradient(to bottom, var(--blue-deep), transparent);
+            margin: 0 auto;
+        }
+
+        /* =========================================================
+           BOARD OF DIRECTORS (ORBIT LAYOUT) - FIXED TOOLTIP
+           ========================================================= */
+        .board-circular-container {
+            position: relative; width: 100%; max-width: 750px; height: 750px; margin: 20px auto;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .board-center-logo {
+            width: 200px; height: 200px; background: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 20px 60px rgba(2, 136, 209, 0.25); border: 6px solid var(--gold);
+            position: relative; z-index: 10; padding: 20px; animation: pulseLogo 4s infinite alternate;
+        }
+        .board-center-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+        @keyframes pulseLogo { 0% { transform: scale(1); } 100% { transform: scale(1.05); box-shadow: 0 25px 80px rgba(212, 175, 55, 0.4); } }
+
+        .board-circle-line { position: absolute; width: 540px; height: 540px; border: 2px dashed rgba(2, 136, 209, 0.25); border-radius: 50%; animation: rotateCircle 80s linear infinite; }
+        .board-circle-line-2 { position: absolute; width: 620px; height: 620px; border: 1px solid rgba(212, 175, 55, 0.15); border-radius: 50%; animation: rotateCircle 120s linear infinite reverse; }
+        @keyframes rotateCircle { to { transform: rotate(360deg); } }
+
+        .particle { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); opacity: 0.6; box-shadow: 0 0 10px var(--gold); }
+        .particle:nth-child(1) { top: 10%; left: 20%; animation: floatParticle 6s infinite; }
+        .particle:nth-child(2) { top: 80%; left: 15%; animation: floatParticle 8s infinite 1s; }
+        .particle:nth-child(3) { top: 30%; right: 10%; animation: floatParticle 7s infinite 2s; }
+        .particle:nth-child(4) { bottom: 20%; right: 25%; animation: floatParticle 9s infinite 0.5s; }
+        @keyframes floatParticle { 0%, 100% { transform: translate(0, 0); opacity: 0.6; } 50% { transform: translate(20px, -30px); opacity: 1; } }
+
+        .board-member-card { 
+            position: absolute; width: 170px; text-align: center; cursor: pointer; 
+            transition: all 0.4s; transform: translate(-50%, -50%); z-index: 5; 
+            /* Nimeondoa overflow: hidden hapa pia */
+        }
+        .board-member-card:hover { z-index: 50; transform: translate(-50%, -50%) scale(1.1); }
+
+        .board-member-avatar { 
+            width: 110px; height: 110px; border-radius: 50%; margin: 0 auto 12px; 
+            border: 4px solid var(--gold); overflow: hidden; background: white; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); position: relative; transition: all 0.4s; 
+        }
+        .board-member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .board-member-name { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 800; color: var(--blue-dark); margin-bottom: 3px; }
+        .board-member-role { font-size: 10px; font-weight: 800; color: var(--gold-dark); text-transform: uppercase; letter-spacing: 1.5px; }
+
+        /* ===== PROFILE MODAL (FIXED CUT-OFF IMAGE) ===== */
+        .profile-modal { position: fixed; inset: 0; background: rgba(5, 15, 35, 0.85); backdrop-filter: blur(12px); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
+        .profile-modal.show { opacity: 1; visibility: visible; }
+        .profile-modal-content { background: var(--cream); border-radius: 32px; max-width: 520px; width: 100%; box-shadow: 0 40px 120px rgba(0,0,0,0.6); transform: scale(0.85) translateY(30px); transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden; }
+        .profile-modal.show .profile-modal-content { transform: scale(1) translateY(0); }
+        
+        .profile-modal-close { position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); font-size: 18px; color: white; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .profile-modal-close:hover { background: #ef4444; transform: rotate(90deg) scale(1.1); }
+        
+        /* Header now allows avatar to overlap nicely */
+        .profile-header { 
+            height: 160px; 
+            background: linear-gradient(135deg, var(--blue-dark), var(--blue-deep), var(--teal)); 
+            position: relative; display: flex; justify-content: center; 
+            overflow: visible; /* Imerekebishwa hapa */
+        }
+        
+        /* Avatar position tweak */
+        .profile-avatar { 
+            width: 130px; height: 130px; border-radius: 50%; border: 5px solid var(--cream); 
+            background: var(--blue-deep); position: absolute; bottom: -65px; left: 50%; 
+            transform: translateX(-50%); overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.25); 
+            z-index: 2; display: flex; align-items: center; justify-content: center; 
+            font-size: 46px; font-family: 'Playfair Display', serif; font-weight: 800; color: #fff; 
+        }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .profile-body { padding: 80px 36px 30px; text-align: center; }
+        .profile-name { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 900; color: var(--blue-dark); margin-bottom: 6px; }
+        .profile-role { font-size: 12px; font-weight: 800; color: var(--gold-dark); text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 22px; display: inline-block; padding: 6px 16px; background: rgba(212, 175, 55, 0.1); border-radius: 20px; border: 1px solid rgba(212,175,55,0.2); }
+        .profile-bio { font-size: 14px; color: var(--gray-600); line-height: 1.8; text-align: left; }
+        .profile-footer { padding: 22px 36px; background: var(--gray-100); border-top: 1px solid var(--gray-200); display: flex; justify-content: center; gap: 14px; }
+        .profile-social { width: 44px; height: 44px; border-radius: 50%; background: white; display: flex; align-items: center; justify-content: center; color: var(--blue-deep); text-decoration: none; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); transition: all 0.3s; border: 1px solid var(--gray-200); }
+        .profile-social:hover { background: var(--blue-deep); color: white; transform: translateY(-4px) scale(1.1); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            .mgmt-grid { grid-template-columns: 1fr; justify-items: center; }
+            .mgmt-connector { display: none; }
+            .ceo-divider { display: none; }
+            .hover-preview { display: none !important; } 
+            
+            .board-circular-container { height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin: 20px auto; }
+            .board-circle-line, .board-circle-line-2, .board-center-logo, .particle { display: none; }
+            .board-member-card, .board-member-card:hover { position: relative !important; width: 100%; background: var(--cream); padding: 24px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transform: none !important; left: auto !important; top: auto !important; }
+            .board-member-avatar { width: 90px; height: 90px; margin-bottom: 16px; }
+        }
+
+        @media (max-width: 768px) {
+            .page-hero { padding: 140px 5vw 80px; clip-path: polygon(0 0, 100% 0, 100% 97%, 0 100%); }
+            .tabs-container { margin-top: -40px; padding: 0 5vw; }
+            .tabs-nav { flex-direction: column; width: 100%; border-radius: 24px; }
+            .tab-btn { width: 100%; justify-content: center; }
+            .cursor-glow { display: none; }
+        }
+
+        /* =========================================================
+           DYNAMIC LAYOUT HELPERS
+           ========================================================= */
+        .lead-state { width: 100%; text-align: center; padding: 70px 20px; color: var(--gray-500); font-weight: 600; grid-column: 1 / -1; }
+        .lead-state .icon { font-size: 44px; display: block; margin-bottom: 12px; }
+        .lead-state button { margin-top: 16px; padding: 10px 22px; border: none; border-radius: 30px; background: var(--blue-deep); color: #fff; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .lead-spinner { width: 38px; height: 38px; margin: 0 auto 14px; border: 4px solid var(--blue-light); border-top-color: var(--blue-deep); border-radius: 50%; animation: leadSpin 0.9s linear infinite; }
+        @keyframes leadSpin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- NAVBAR -->
+    <div class="nav-wrapper">
+        <nav class="nav-pill">
+            <a href="index.html" class="nav-brand">
+                <img src="assets/makdc-logo.jpg" alt="MAK DC Logo" class="nav-logo" onerror="this.outerHTML='<div style=\'width:42px;height:42px;border-radius:14px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#0c0f0a;font-size:11px;\'>MAK</div>'">
+                <div class="nav-brand-name">MAK DC <span>INVESTMENT</span></div>
+            </a>
+            <a href="index.html" class="nav-back-btn">← Back to Home</a>
+        </nav>
+    </div>
+
+    <!-- HERO -->
+    <section class="page-hero">
+        <div class="hero-badge"><span class="dot"></span> <span id="heroBadgeText">Leadership Excellence</span></div>
+        <h1 id="heroTitle">Our <em>Leadership</em></h1>
+        <p id="heroSubtitle">Guided by a team of experienced professionals dedicated to excellence, innovation, and the sustainable growth of MAK DC Investment.</p>
+    </section>
+
+    <!-- TABS CONTAINER -->
+    <div class="tabs-container">
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab(event, 'management-tab')">
+                <span class="tab-icon">👥</span> <span id="mgmtTabLabel">Management Team</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab(event, 'board-tab')">
+                <span class="tab-icon">🏛️</span> <span id="boardTabLabel">Board of Directors</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: MANAGEMENT TEAM -->
+        <div class="tab-content active" id="management-tab">
+            <h2 class="sec-title" id="mgmtTitle">Management <em>Structure</em></h2>
+            <p class="sec-subtitle" id="mgmtSubtitle">Our executive team executes the strategic vision of the Board, overseeing day-to-day operations across all departments. <strong>Hover or click to view profiles.</strong></p>
+
+            <div class="tree-section">
+                <div class="tree-container" id="treeMount">
+                    <div class="lead-state"><div class="lead-spinner"></div><p>Loading management team...</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: BOARD OF DIRECTORS -->
+        <div class="tab-content" id="board-tab">
+            <h2 class="sec-title" id="boardTitle">Board of <em>Directors</em></h2>
+            <p class="sec-subtitle" id="boardSubtitle">Our Board provides strategic oversight, ensuring MAK DC Investment Company Limited achieves its long-term vision with integrity and accountability.</p>
+            <div class="board-circular-container" id="boardMount">
+                <div class="lead-state"><div class="lead-spinner"></div><p>Loading board members...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE MODAL -->
+    <div class="profile-modal" id="profileModal" onclick="closeProfileModal(event)">
+        <div class="profile-modal-content">
+            <button class="profile-modal-close" onclick="closeProfileModal()">✕</button>
+            <div class="profile-header">
+                <div class="profile-avatar" id="modalAvatar"></div>
+            </div>
+            <div class="profile-body">
+                <h3 class="profile-name" id="modalName">—</h3>
+                <div class="profile-role" id="modalRole">—</div>
+                <p class="profile-bio" id="modalBio">—</p>
+            </div>
+            <div class="profile-footer" id="modalFooter">
+                <a href="#" class="profile-social" id="modalEmail" title="Email" style="display:none;">✉</a>
+                <a href="#" class="profile-social" id="modalLinkedin" title="LinkedIn" target="_blank" rel="noopener" style="display:none;">in</a>
+                <a href="#" class="profile-social" id="modalPhone" title="Phone" style="display:none;">📞</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/core/config.js"></script>
+
+    <script>
+        // ===== 1. CURSOR GLOW =====
+        const cursorGlow = document.getElementById('cursorGlow');
+        document.addEventListener('mousemove', (e) => {
+            cursorGlow.style.left = e.clientX + 'px';
+            cursorGlow.style.top = e.clientY + 'px';
+        });
+
+        // ===== 2. TAB SWITCHING =====
+        function switchTab(event, tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // ===== 3. HELPERS =====
+        const API_URL = (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : '';
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function initials(name) {
+            return String(name || '?').trim().split(/\s+/).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        }
+        function photoOrInitials(l) {
+            return l.photo ? `<img src="${escapeHtml(l.photo)}" alt="${escapeHtml(l.fullName)}">` : escapeHtml(initials(l.fullName));
+        }
+        function shortText(txt, max) {
+            txt = String(txt || '').trim();
+            return txt.length > max ? txt.slice(0, max).trim() + '…' : txt;
+        }
+        function titleWithEm(text) {
+            const words = String(text || '').trim().split(/\s+/);
+            if (words.length < 2) return escapeHtml(text);
+            const last = words.pop();
+            return `${escapeHtml(words.join(' '))} <em>${escapeHtml(last)}</em>`;
+        }
+
+        function inferCategory(l) {
+            const r = String(l.role || '').toLowerCase();
+            if (/\b(ceo|chief executive)\b|mkurugenzi mtendaji/.test(r)) return 'ceo';
+            if (/board|chairman|chairperson|director|mwenyekiti|bodi|mjumbe/.test(r)) return 'board';
+            return 'management';
+        }
+        function categoryOf(l, groups) {
+            const c = l.category || groups[l.id] || groups[String(l.id)];
+            return ['ceo', 'management', 'board'].includes(c) ? c : inferCategory(l);
+        }
+
+        // ===== 4. LOAD DATA =====
+        let leadersById = {};
+
+        async function fetchJson(path) {
+            const res = await fetch(`${API_URL}${path}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }
+
+        async function loadPage() {
+            let settings = {}, groups = {};
+            try {
+                const content = await fetchJson('/content');
+                if (Array.isArray(content)) content.forEach(i => { settings[i.key] = i.value; });
+                else settings = content || {};
+                try { groups = JSON.parse(settings.uongozi_groups || '{}') || {}; } catch (_) { groups = {}; }
+                applySettings(settings);
+            } catch (e) { console.warn('Content not loaded:', e.message); }
+
+            try {
+                let leaders = await fetchJson('/leadership');
+                leaders = (Array.isArray(leaders) ? leaders : (leaders.data || []))
+                    .filter(l => l.isActive !== false)
+                    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+                leadersById = {};
+                leaders.forEach(l => { leadersById[l.id] = l; });
+
+                const ceos = [], heads = [], board = [];
+                leaders.forEach(l => {
+                    const c = categoryOf(l, groups);
+                    if (c === 'board') board.push(l);
+                    else if (c === 'ceo') ceos.push(l);
+                    else heads.push(l);
+                });
+                const mainCeo = ceos.shift() || null;
+                renderTree(mainCeo, ceos.concat(heads));
+                renderBoard(board);
+            } catch (err) {
+                const retry = `<div class="lead-state"><span class="icon">⚠️</span>Failed to load. Please check your connection.<br><button onclick="loadPage()">Try again</button></div>`;
+                document.getElementById('treeMount').innerHTML = retry;
+                document.getElementById('boardMount').innerHTML = retry;
+            }
+        }
+
+        function applySettings(s) {
+            const set = (id, val, asTitle) => {
+                const el = document.getElementById(id);
+                if (!el || !val) return;
+                if (asTitle) el.innerHTML = titleWithEm(val); else el.textContent = val;
+            };
+            set('heroBadgeText', s.uongozi_hero_badge);
+            set('heroTitle', s.uongozi_hero_title, true);
+            set('heroSubtitle', s.uongozi_hero_subtitle);
+            set('mgmtTabLabel', s.uongozi_mgmt_tab);
+            set('boardTabLabel', s.uongozi_board_tab);
+            set('mgmtTitle', s.uongozi_mgmt_title, true);
+            set('mgmtSubtitle', s.uongozi_mgmt_subtitle);
+            set('boardTitle', s.uongozi_board_title, true);
+            set('boardSubtitle', s.uongozi_board_subtitle);
+        }
+
+        // ===== 5. MANAGEMENT TREE (Grid with Hover Bio Tooltip) =====
+        function treeNode(l, isCeo) {
+            const clickHint = '<div class="tree-click-hint">Click for Profile</div>';
+            const avatarStyle = isCeo ? '' : ' style="background: var(--teal);"';
+            const bioPreview = l.bio ? shortText(l.bio, 85) : 'Dedicated professional committed to excellence.';
+
+            return `
+                <div class="tree-node ${isCeo ? 'ceo' : ''}" onclick="openProfileModal('${l.id}')">
+                    
+                    <!-- HOVER TOOLTIP PREVIEW -->
+                    <div class="hover-preview">
+                        <div class="hover-preview-title">${escapeHtml(l.role)}</div>
+                        <div class="hover-preview-text">"${escapeHtml(bioPreview)}"</div>
+                    </div>
+
+                    <div class="tree-avatar"${avatarStyle}>${photoOrInitials(l)}</div>
+                    <div class="tree-name">${escapeHtml(l.fullName)}</div>
+                    <div class="tree-role">${escapeHtml(l.role)}</div>
+                    <div class="tree-desc">${escapeHtml(shortText(l.bio, 80))}</div>
+                    ${clickHint}
+                </div>`;
+        }
+
+        function renderTree(ceo, heads) {
+            const mount = document.getElementById('treeMount');
+            if (!ceo && heads.length === 0) {
+                mount.innerHTML = `<div class="lead-state"><span class="icon">👥</span>Management team will be announced soon.</div>`;
+                return;
+            }
+            
+            let html = '';
+            if (ceo) {
+                html += treeNode(ceo, true);
+                if (heads.length) html += `<div class="ceo-divider"></div>`;
+            }
+
+            if (heads.length > 0) {
+                html += `<div class="mgmt-grid">
+                    <!-- SVG Decorative Line -->
+                    <div class="mgmt-connector">
+                        <svg preserveAspectRatio="none">
+                            <path d="M 50% 0 L 50% 20 Q 50% 30 40% 30 L 10% 30 Q 0% 30 0% 40 L 0% 100" />
+                            <path d="M 50% 0 L 50% 40 L 100% 40" />
+                        </svg>
+                    </div>
+                    ${heads.map(l => treeNode(l, false)).join('')}
+                </div>`;
+            }
+            mount.innerHTML = html;
+        }
+
+        // ===== 6. BOARD OF DIRECTORS =====
+        function renderBoard(board) {
+            const mount = document.getElementById('boardMount');
+            mount.classList.remove('grid-mode');
+            if (board.length === 0) {
+                mount.innerHTML = `<div class="lead-state"><span class="icon">🏛️</span>Board members will be announced soon.</div>`;
+                return;
+            }
+            const useGrid = board.length > 10; 
+            if (useGrid) mount.classList.add('grid-mode');
+
+            const R = 275;
+            const cards = board.map((l, i) => {
+                let pos = '';
+                if (!useGrid) {
+                    const angle = (-90 + (360 / board.length) * i) * Math.PI / 180;
+                    const x = Math.round(Math.cos(angle) * R);
+                    const y = Math.round(Math.sin(angle) * R);
+                    pos = ` style="left: calc(50% + ${x}px); top: calc(50% + ${y}px);"`;
+                }
+                
+                const bioPreview = l.bio ? shortText(l.bio, 85) : '';
+
+                return `
+                    <div class="board-member-card"${pos} onclick="openProfileModal('${l.id}')">
+                        <!-- HOVER TOOLTIP PREVIEW -->
+                        <div class="hover-preview">
+                            <div class="hover-preview-title">${escapeHtml(l.role)}</div>
+                            <div class="hover-preview-text">"${escapeHtml(bioPreview)}"</div>
+                        </div>
+                        
+                        <div class="board-member-avatar">${photoOrInitials(l)}</div>
+                        <div class="board-member-name">${escapeHtml(l.fullName)}</div>
+                        <div class="board-member-role">${escapeHtml(l.role)}</div>
+                    </div>`;
+            }).join('');
+
+            mount.innerHTML = `
+                <div class="board-circle-line"></div>
+                <div class="board-circle-line-2"></div>
+                <div class="particle"></div><div class="particle"></div><div class="particle"></div><div class="particle"></div>
+                <div class="board-center-logo">
+                    <img src="assets/makdc-logo.jpg" alt="MAK DC Logo" onerror="this.src='https://via.placeholder.com/150/0288D1/ffffff?text=MAK+DC'">
+                </div>
+                ${cards}`;
+        }
+
+        // ===== 7. PROFILE MODAL =====
+        function openProfileModal(id) {
+            const l = leadersById[id];
+            if (!l) return;
+
+            document.getElementById('modalAvatar').innerHTML = photoOrInitials(l);
+            document.getElementById('modalName').textContent = l.fullName;
+            document.getElementById('modalRole').textContent = l.role;
+            document.getElementById('modalBio').textContent = l.bio || 'No biography available.';
+
+            const email = document.getElementById('modalEmail');
+            const phone = document.getElementById('modalPhone');
+            const linkedin = document.getElementById('modalLinkedin');
+
+            email.style.display = l.email ? 'flex' : 'none';
+            if (l.email) email.href = 'mailto:' + l.email;
+
+            phone.style.display = l.phone ? 'flex' : 'none';
+            if (l.phone) phone.href = 'tel:' + String(l.phone).replace(/\s+/g, '');
+
+            linkedin.style.display = l.linkedin ? 'flex' : 'none';
+            if (l.linkedin) linkedin.href = /^https?:\/\//i.test(l.linkedin) ? l.linkedin : 'https://' + l.linkedin;
+
+            document.getElementById('modalFooter').style.display = (l.email || l.phone || l.linkedin) ? 'flex' : 'none';
+            document.getElementById('profileModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProfileModal(event) {
+            if (event && event.target !== event.currentTarget && !event.target.classList.contains('profile-modal-close')) return;
+            document.getElementById('profileModal').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProfileModal(); });
+
+        // ===== 8. START =====
+        loadPage();
+    </script>
+
+</body>
+</html>

@@ -225,6 +225,8 @@ model AuditLog {
   createdAt  DateTime @default(now()) @map("created_at")
   user       User?    @relation(fields: [userId], references: [id])
 
+  @@index([createdAt])
+  @@index([userId, createdAt])
   @@map("audit_logs")
 }
 
@@ -295,6 +297,11 @@ model Product {
 
   // 🆕 Relation mpya
   productionBatches ProductionBatch[]
+
+  // 🆕 PRODUCT FLOW (Sales → Procurement → Production → Procurement → Sales → Website)
+  // LISTED = inaonekana sokoni. Bidhaa zilizopo zinabaki LISTED (default).
+  flowStage String        @default("LISTED") @map("flow_stage")
+  flows     ProductFlow[]
 
   @@map("products")
 }
@@ -734,6 +741,7 @@ model RawMaterial {
 
   receipts RawMaterialReceipt[]
   usages   ProductionUsage[]
+  flowMaterials ProductFlowMaterial[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -798,6 +806,10 @@ model ProductionBatch {
 
   status String @default("completed") // draft, completed, cancelled
 
+  // 🆕 Ikiwa batch hii inatoka kwenye Product Flow
+  flowId Int?         @map("flow_id")
+  flow   ProductFlow? @relation(fields: [flowId], references: [id], onDelete: SetNull)
+
   releasedToSales Boolean   @default(false) @map("released_to_sales")
   releasedAt      DateTime? @map("released_at")
   releasedBy      Int?      @map("released_by")
@@ -813,6 +825,7 @@ model ProductionBatch {
   @@index([productId])
   @@index([productionDate])
   @@index([releasedToSales])
+  @@index([flowId])
   @@index([status])
   @@map("production_batches")
 }
@@ -1714,4 +1727,80 @@ model TransportNegotiation {
   @@index([orderId])
   @@index([proposedBy])
   @@map("transport_negotiations")
+}
+
+// ================================================================
+// 🆕 PRODUCT FLOW
+// Sales anaanzisha bidhaa → Procurement anaweka materials na kupeleka Production
+// → Production anazalisha → Procurement anapokea & kurekodi → Procurement ana-release
+// → Sales anakubali → bidhaa inaonekana kwenye index.html
+// Stages: AWAITING_PROCUREMENT, AT_PRODUCTION, IN_PRODUCTION, READY_FOR_PROCUREMENT,
+//         RECEIVED, RELEASED_TO_SALES, RETURNED_TO_PROCUREMENT, LISTED, CANCELLED
+// ================================================================
+model ProductFlow {
+  id        Int     @id @default(autoincrement())
+  flowNo    String  @unique @map("flow_no")
+  productId Int     @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  targetQty Float  @map("target_qty")
+  stage     String @default("AWAITING_PROCUREMENT")
+
+  salesNotes       String? @map("sales_notes")
+  procurementNotes String? @map("procurement_notes")
+  productionNotes  String? @map("production_notes")
+  rejectReason     String? @map("reject_reason")
+
+  quantityProduced Float @default(0) @map("quantity_produced")
+  quantityGood     Float @default(0) @map("quantity_good")
+  quantityDamaged  Float @default(0) @map("quantity_damaged")
+  quantityReceived Float @default(0) @map("quantity_received")
+
+  createdById   Int    @map("created_by_id")
+  createdByName String @map("created_by_name")
+
+  materials ProductFlowMaterial[]
+  history   ProductFlowHistory[]
+  batches   ProductionBatch[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([stage])
+  @@index([productId])
+  @@map("product_flows")
+}
+
+model ProductFlowMaterial {
+  id         Int         @id @default(autoincrement())
+  flowId     Int         @map("flow_id")
+  flow       ProductFlow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  materialId Int         @map("material_id")
+  material   RawMaterial @relation(fields: [materialId], references: [id])
+
+  quantityIssued   Float @map("quantity_issued")
+  quantityUsed     Float @default(0) @map("quantity_used")
+  quantityReturned Float @default(0) @map("quantity_returned")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([flowId, materialId])
+  @@index([materialId])
+  @@map("product_flow_materials")
+}
+
+model ProductFlowHistory {
+  id        Int         @id @default(autoincrement())
+  flowId    Int         @map("flow_id")
+  flow      ProductFlow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  fromStage String?     @map("from_stage")
+  toStage   String      @map("to_stage")
+  actorId   Int         @map("actor_id")
+  actorName String      @map("actor_name")
+  actorRole String?     @map("actor_role")
+  note      String?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@index([flowId])
+  @@map("product_flow_history")
 }
