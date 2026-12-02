@@ -11,12 +11,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     renderProcurementProfile();
     initSidebar();
-    await loadProcurementDashboard();
-    await loadDashboardOverview();
+    await Promise.all([loadProcurementDashboard(), loadDashboardOverview()]);
     setTimeout(() => {
         checkNewMessages();
         setInterval(checkNewMessages, 30000);
-    }, 5000);
+    }, 1500);
 });
 function renderProcurementProfile() {
     const user = Auth.getUser();
@@ -2417,7 +2416,7 @@ function renderStockSummary(summary) {
 // 3. DEBOUNCE SEARCH
 function debounceLoadStock() {
   clearTimeout(stockSearchTimeout);
-  stockSearchTimeout = setTimeout(loadStockItems, 400);
+  stockSearchTimeout = setTimeout(loadStockItems, 250);
 }
 
 // ================================================================
@@ -3382,7 +3381,7 @@ async function loadAssets() {
 }
 function debounceLoadAssets() {
     clearTimeout(assetSearchTimeout);
-    assetSearchTimeout = setTimeout(loadAssets, 400);
+    assetSearchTimeout = setTimeout(loadAssets, 250);
 }
 async function viewAssetDetail(id) {
     try {
@@ -4359,7 +4358,7 @@ async function deleteTenderPrompt(id) {
 
 function debounceLoadTenders() {
     clearTimeout(tenderSearchTimeout);
-    tenderSearchTimeout = setTimeout(loadTenders, 400);
+    tenderSearchTimeout = setTimeout(loadTenders, 250);
 }
 // ================================================================
 // USER DROPDOWN TOGGLE

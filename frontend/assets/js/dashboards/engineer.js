@@ -17,9 +17,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     currentUser = Auth.getUser();
     renderEngineerProfile();
     initSidebar();
-    await loadDashboard();
-    await loadProductsForDropdown();
-    await loadRawMaterials(); 
+    await Promise.all([loadDashboard(), loadProductsForDropdown(), loadRawMaterials()]);
 });
 
 // ================================================================
@@ -763,8 +761,7 @@ async function viewMaterialHistory(materialId, materialName, unit) {
     document.getElementById('materialHistoryModal').classList.add('show');
 
     try {
-        const receipts = await API.getRawMaterialReceipts({ materialId: materialId });
-        const usages = await API.getRawMaterialUsage(materialId);
+        const [receipts, usages] = await Promise.all([API.getRawMaterialReceipts({ materialId: materialId }), API.getRawMaterialUsage(materialId)]);
         
         let html = '<h4 style="font-size:13px; color:var(--gray-700); margin-bottom:10px;">📜 Received (Inflow)</h4>';
         
@@ -999,9 +996,7 @@ async function submitProductionBatch() {
         showToast(res.message, 'success');
         clearProductionForm();
         
-        await loadBatches();
-        await loadRawMaterials();
-        await loadDashboard();
+        await Promise.all([loadBatches(), loadRawMaterials(), loadDashboard()]);
         if (typeof loadEngineerKpis === 'function') loadEngineerKpis();
         
     } catch (err) {
@@ -1112,8 +1107,7 @@ async function viewProductDetails(productId, productName) {
     document.getElementById('productDetailsModal').classList.add('show');
 
     try {
-        const batches = await API.getProductionBatches({ productId: productId, limit: 50 });
-        const stockData = await API.getStockOverview();
+        const [batches, stockData] = await Promise.all([API.getProductionBatches({ productId: productId, limit: 50 }), API.getStockOverview()]);
         const product = stockData.products.find(p => p.id === productId);
 
         if (product) {
@@ -1245,10 +1239,7 @@ async function releaseBatch(id, batchNo, quantity, unit) {
         try {
             const res = await API.releaseBatchToSales(id);
             showToast(res.message, 'success');
-            await loadPendingRelease();
-            await loadStock();
-            await loadBatches();
-            await loadDashboard();
+            await Promise.all([loadPendingRelease(), loadStock(), loadBatches(), loadDashboard()]);
             
         } catch (err) {
             showToast(err.message, 'error');
@@ -1990,11 +1981,7 @@ function initSidebar() {
 // ================================================================
 async function refreshAll() {
     showToast('🔄 Refreshing...', 'info');
-    await loadDashboard();
-    await loadProductsForDropdown();
-    await loadRawMaterials();
-    await loadReceipts();
-    await loadBatches();
+    await Promise.all([loadDashboard(), loadProductsForDropdown(), loadRawMaterials(), loadReceipts(), loadBatches()]);
     showToast('✓ Refreshed!', 'success');
 }
 

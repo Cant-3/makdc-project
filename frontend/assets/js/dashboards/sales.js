@@ -53,11 +53,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     renderSalesProfile();
     initSidebar();
     populateOrderRegions();
-    await loadProductsForSales();
-    await loadMarketingPlansForOrder();
-    await loadSalesDashboard();
-    await loadSalesProducts();
-    if (typeof loadDashboard === 'function') await loadDashboard();
+    await Promise.all([
+        loadProductsForSales(), loadMarketingPlansForOrder(), loadSalesDashboard(), loadSalesProducts(),
+        (typeof loadDashboard === 'function') ? loadDashboard() : Promise.resolve()
+    ]);
     
     // 🆕 Pre-load budget count for badge (BADILISHWA - Usiite loadAllMyBudgets hapa)
     updateBudgetBadgeCount(); 
@@ -1534,7 +1533,7 @@ function showNewMessageToast(msg, count) {
 }
 
 function startMessagePolling() {
-    setTimeout(checkNewMessages, 5000);
+    setTimeout(checkNewMessages, 1500);
     setInterval(checkNewMessages, 30000);
 }
 

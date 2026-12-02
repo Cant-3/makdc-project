@@ -23,25 +23,26 @@
            ============================================================ */
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
-            --primary: #01579B; --primary-dark: #0b2a4a; --primary-mid: #0277BD; --primary-light: #0288D1; --primary-hover: #039BE5;
-            --gold: #f59e0b; --gold-light: #fbbf24; --white: #ffffff;
+            --primary: #0288D1; --primary-dark: #01579B; --primary-mid: #0277BD; --primary-light: #29A8E8; --primary-hover: #039BE5;
+            --gold: #d4af37; --gold-light: #f3d15e; --white: #ffffff;
             --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0; --gray-300: #cbd5e1; --gray-400: #94a3b8;
             --gray-500: #64748b; --gray-600: #475569; --gray-700: #334155; --gray-800: #1e293b; --gray-900: #0f172a;
             --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.08);
-            --green: #22c55e; --red: #ef4444; --blue: #3b82f6; --purple: #8b5cf6; --orange: #f59e0b; --teal: #14b8a6; --pink: #ec4899; --indigo: #6366f1;
+            --green: #22c55e; --red: #dc2626; --blue: #2563eb; --purple: #8b5cf6; --orange: #ea580c; --teal: #0d9488; --pink: #ec4899; --indigo: #6366f1;
             /* Mail Variables */
-            --mail-primary: #01579B; --mail-primary-dark: #0277BD; --mail-accent: #f59e0b;
-        }
-        html { scroll-behavior: smooth; }
-        body { font-family: 'Inter', sans-serif; min-height: 100vh; background: var(--gray-50); display: flex; flex-direction: row; }
+            --mail-primary: #01579B; --mail-primary-dark: #0277BD; --mail-accent: #d4af37;
+        
+            --violet: #8b5cf6;}
+        html { scroll-behavior: auto; }
+        body { font-family: 'Inter', sans-serif; min-height: 100vh; background: linear-gradient(135deg, #f4f9fd 0%, #f1f5f9 100%); display: flex; flex-direction: row; }
 
         /* ===== SIDEBAR ===== */
-        .sidebar { width: 280px; min-height: 100vh; background: linear-gradient(180deg, #01579B 0%, #0b2a4a 100%); color: white; padding: 24px 18px; display: flex; flex-direction: column; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 200; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease, padding 0.35s ease; }
+        .sidebar { width: 280px; min-height: 100vh; background: linear-gradient(180deg, #01579B 0%, #0b2a4a 100%); color: white; padding: 24px 18px; display: flex; flex-direction: column; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 200; transition: transform  .2s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity .2s ease, padding 0.35s ease; }
         .sidebar.collapsed { transform: translateX(-100%); width: 0; padding: 0; margin: 0; opacity: 0; overflow: hidden; }
-        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 190; opacity: 0; transition: opacity 0.3s ease; }
+        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 190; opacity: 0; transition: opacity .2s ease; }
         .sidebar-backdrop.show { display: block; opacity: 1; }
-        .sidebar-toggle { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--gold); width: 40px; height: 40px; border-radius: 8px; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; flex-shrink: 0; font-family: inherit; line-height: 1; }
-        .sidebar-toggle:hover { background: rgba(245, 158, 11, 0.25); border-color: var(--gold); transform: scale(1.05); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3); }
+        .sidebar-toggle { background: rgba(212,175,55, 0.15); border: 1px solid rgba(212,175,55, 0.35); color: var(--gold); width: 40px; height: 40px; border-radius: 8px; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s ease; flex-shrink: 0; font-family: inherit; line-height: 1; }
+        .sidebar-toggle:hover { background: rgba(212,175,55, 0.25); border-color: var(--gold); transform: scale(1.05); box-shadow: 0 4px 15px rgba(212,175,55, 0.3); }
         .sidebar-toggle:active { transform: scale(0.95); }
         .sidebar-brand { text-align: center; padding: 6px 0 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
         .sidebar-brand .logo-img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); padding: 3px; background: white; margin: 0 auto 6px auto; display: block; }
@@ -69,15 +70,15 @@
         .sidebar-nav-parent:hover, .sidebar-nav-parent.open { color: white; background: rgba(255, 255, 255, 0.06); border-left-color: var(--gold); }
         .sidebar-nav-parent > span:first-child { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
         .sidebar-nav-parent .nav-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sidebar-nav-parent .nav-arrow { font-size: 10px; color: rgba(255, 255, 255, 0.5); transition: transform 0.3s ease; }
+        .sidebar-nav-parent .nav-arrow { font-size: 10px; color: rgba(255, 255, 255, 0.5); transition: transform .2s ease; }
         .sidebar-nav-parent.open .nav-arrow { transform: rotate(180deg); color: var(--gold); }
-        .sidebar-submenu { max-height: 0; overflow: hidden; transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; gap: 2px; background: rgba(0, 0, 0, 0.15); border-radius: 0 0 8px 0; }
+        .sidebar-submenu { max-height: 0; overflow: hidden; transition: max-height  .2s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; gap: 2px; background: rgba(0, 0, 0, 0.15); border-radius: 0 0 8px 0; }
         .sidebar-submenu.open { max-height: 500px; padding: 6px 0; }
         .sidebar-submenu a { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 48px; color: rgba(255, 255, 255, 0.65); text-decoration: none; font-size: 12.5px; font-weight: 500; transition: all 0.2s ease; border-left: 3px solid transparent; cursor: pointer; position: relative; }
         .sidebar-submenu a::before { content: ''; position: absolute; left: 26px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: all 0.2s; }
         .sidebar-submenu a:hover { color: white; background: rgba(255, 255, 255, 0.05); border-left-color: var(--gold); padding-left: 52px; }
         .sidebar-submenu a:hover::before { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-        .sidebar-submenu a.active { color: white; background: linear-gradient(90deg, rgba(245, 158, 11, 0.20) 0%, rgba(245, 158, 11, 0.03) 100%); border-left-color: var(--gold); font-weight: 700; }
+        .sidebar-submenu a.active { color: white; background: linear-gradient(90deg, rgba(212,175,55, 0.20) 0%, rgba(212,175,55, 0.03) 100%); border-left-color: var(--gold); font-weight: 700; }
         .sidebar-submenu a.active::before { background: var(--gold); box-shadow: 0 0 10px var(--gold); width: 8px; height: 8px; }
 
         /* ===== PAGE CONTENT & HEADER ===== */
@@ -99,7 +100,7 @@
         .ud-role { font-size: 10px; color: var(--gold); font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
         .ud-arrow { font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.25s; margin-left: 4px; }
         .user-dropdown-wrap.open .ud-arrow { transform: rotate(180deg); }
-        .user-dropdown-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 340px; background: white; border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.25); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); z-index: 200; border: 1px solid var(--gray-200); }
+        .user-dropdown-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 340px; background: white; border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.25); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all .2s cubic-bezier(0.16, 1, 0.3, 1); z-index: 200; border: 1px solid var(--gray-200); }
         .user-dropdown-wrap.open .user-dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
         .udp-header { background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 22px 20px; color: white; display: flex; align-items: center; gap: 14px; }
         .udp-pic { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-light)); border: 3px solid rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: var(--primary-dark); overflow: hidden; flex-shrink: 0; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
@@ -125,7 +126,7 @@
         /* ===== DASHBOARD CONTENT ===== */
         .dashboard-content { padding: 28px 36px 40px; flex: 1; width: 100%; }
         .dashboard-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
-        .stat-card { background: white; border-radius: 12px; padding: 18px 22px; border: 1px solid var(--gray-200); transition: all 0.3s ease; }
+        .stat-card { background: white; border-radius: 12px; padding: 18px 22px; border: 1px solid var(--gray-200); transition: all .2s ease; }
         .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--gold); }
         .stat-card .stat-icon { font-size: 26px; margin-bottom: 4px; }
         .stat-card .stat-number { font-size: 26px; font-weight: 800; color: var(--primary); }
@@ -134,7 +135,7 @@
         /* ===== TABS ===== */
         .tabs-container { margin-bottom: 28px; }
         .tabs-header { display: flex; gap: 4px; background: white; border-radius: 12px; padding: 6px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-lg); flex-wrap: wrap; }
-        .tabs-header .tab-btn { flex: 1; padding: 10px 16px; border: none; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 600; color: var(--gray-500); cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 100px; font-family: inherit; }
+        .tabs-header .tab-btn { flex: 1; padding: 10px 16px; border: none; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 600; color: var(--gray-500); cursor: pointer; transition: all .2s ease; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 100px; font-family: inherit; }
         .tabs-header .tab-btn:hover { background: var(--gray-50); color: var(--gray-700); }
         .tabs-header .tab-btn.active { background: linear-gradient(135deg, #01579B, #0277BD); color: white; box-shadow: 0 4px 12px rgba(1,87,155,0.35); }
         .tabs-header .tab-btn .badge { background: var(--gold); color: var(--primary-dark); font-size: 10px; font-weight: 700; padding: 1px 10px; border-radius: 12px; }
@@ -156,7 +157,7 @@
 
         /* ===== BADGES & BUTTONS ===== */
         .status-badge { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-        .status-badge.pending { background: rgba(245,158,11,0.1); color: var(--orange); }
+        .status-badge.pending { background: rgba(212,175,55,0.1); color: var(--orange); }
         .status-badge.approved { background: rgba(34,197,94,0.1); color: var(--green); }
         .status-badge.rejected { background: rgba(239,68,68,0.1); color: var(--red); }
         .status-badge.in-progress { background: rgba(59,130,246,0.1); color: var(--blue); }
@@ -179,12 +180,12 @@
 
         /* ===== TASK GRID ===== */
         .task-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .task-card { background: var(--gray-50); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--gray-200); transition: all 0.3s ease; }
+        .task-card { background: var(--gray-50); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--gray-200); transition: all .2s ease; }
         .task-card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
         .task-card .task-icon { font-size: 22px; margin-bottom: 4px; }
         .task-card .task-title { font-size: 14px; font-weight: 600; color: var(--gray-800); }
         .task-card .task-desc { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
-        .task-card .task-status { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: rgba(245,158,11,0.1); color: var(--orange); letter-spacing: 0.5px; text-transform: uppercase; }
+        .task-card .task-status { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: rgba(212,175,55,0.1); color: var(--orange); letter-spacing: 0.5px; text-transform: uppercase; }
         .task-card .task-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--gray-200); display: flex; gap: 6px; flex-wrap: wrap; }
 
         /* ===== MODAL SYSTEM ===== */
@@ -194,7 +195,7 @@
         @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
         .modal-box .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .modal-box .modal-header h3 { font-size: 18px; color: var(--primary); }
-        .modal-box .modal-header .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--gray-400); transition: color 0.3s; }
+        .modal-box .modal-header .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--gray-400); transition: color .2s; }
         .modal-box .modal-header .modal-close:hover { color: var(--red); }
         .modal-box .modal-body { font-size: 14px; color: var(--gray-600); line-height: 1.7; }
         .modal-box .modal-body .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px; gap: 10px; }
@@ -207,7 +208,7 @@
         .modal-box .modal-body select { width: 100%; padding: 8px 12px; border: 1px solid var(--gray-200); border-radius: 6px; font-size: 14px; font-family: inherit; margin-top: 4px; background: white; }
         .modal-box .modal-body select:focus { outline: none; border-color: var(--gold); }
         .modal-box .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
-        .modal-box .modal-footer .btn-submit { padding: 8px 24px; background: var(--gold); color: var(--primary-dark); border: none; border-radius: 6px; font-weight: 700; cursor: pointer; transition: all 0.3s; font-family: inherit; }
+        .modal-box .modal-footer .btn-submit { padding: 8px 24px; background: var(--gold); color: var(--primary-dark); border: none; border-radius: 6px; font-weight: 700; cursor: pointer; transition: all .2s; font-family: inherit; }
         .modal-box .modal-footer .btn-submit:hover { background: #d97706; transform: translateY(-2px); }
         .modal-box .modal-footer .btn-submit.green { background: var(--green); color: white; }
         .modal-box .modal-footer .btn-submit.green:hover { background: #16a34a; }
@@ -215,7 +216,7 @@
         .modal-box .modal-footer .btn-submit.purple:hover { background: #7c3aed; }
         .modal-box .modal-footer .btn-submit.blue { background: var(--blue); color: white; }
         .modal-box .modal-footer .btn-submit.blue:hover { background: #2563eb; }
-        .modal-box .modal-footer .btn-cancel { padding: 8px 24px; background: var(--gray-100); color: var(--gray-600); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: inherit; }
+        .modal-box .modal-footer .btn-cancel { padding: 8px 24px; background: var(--gray-100); color: var(--gray-600); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: inherit; }
         .modal-box .modal-footer .btn-cancel:hover { background: var(--gray-200); }
         .modal-box .modal-body .status-msg { padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-top: 8px; display: none; }
         .modal-box .modal-body .status-msg.success { display: block; background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.15); }
@@ -253,19 +254,19 @@
         .company-form-section .readonly-badge { display: inline-block; font-size: 9px; font-weight: 800; color: var(--gray-500); background: var(--gray-200); padding: 2px 6px; border-radius: 4px; margin-left: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
         .company-form-section input.readonly-field, .company-form-section select.readonly-field { background: var(--gray-100); color: var(--gray-500); cursor: not-allowed; border-color: var(--gray-200); opacity: 0.85; }
         .company-form-section input.readonly-field:focus, .company-form-section select.readonly-field:focus { border-color: var(--gray-200); background: var(--gray-100); }
-        .readonly-notice { background: rgba(245, 158, 11, 0.08); border: 1.5px solid rgba(245, 158, 11, 0.25); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px; display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--gray-700); font-weight: 500; margin-bottom: 18px; line-height: 1.5; }
+        .readonly-notice { background: rgba(212,175,55, 0.08); border: 1.5px solid rgba(212,175,55, 0.25); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px; display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--gray-700); font-weight: 500; margin-bottom: 18px; line-height: 1.5; }
         .readonly-notice .notice-icon { font-size: 18px; flex-shrink: 0; }
         .readonly-notice strong { color: var(--primary); }
 
         /* ===== CONFIRM MODAL ===== */
-        .confirm-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+        .confirm-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all .2s ease; }
         .confirm-overlay.show { opacity: 1; visibility: visible; }
-        .confirm-box { background: white; border-radius: 20px; max-width: 440px; width: 100%; padding: 32px 28px 24px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); transform: scale(0.85) translateY(20px); transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .confirm-box { background: white; border-radius: 20px; max-width: 440px; width: 100%; padding: 32px 28px 24px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); transform: scale(0.85) translateY(20px); transition: all  .2s cubic-bezier(0.16, 1, 0.3, 1); }
         .confirm-overlay.show .confirm-box { transform: scale(1) translateY(0); }
         .confirm-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 18px; }
         .confirm-icon.green { background: rgba(34, 197, 94, 0.12); border: 2px solid rgba(34, 197, 94, 0.3); color: var(--green); }
         .confirm-icon.red { background: rgba(239, 68, 68, 0.12); border: 2px solid rgba(239, 68, 68, 0.3); color: var(--red); }
-        .confirm-icon.gold { background: rgba(245, 158, 11, 0.12); border: 2px solid rgba(245, 158, 11, 0.3); color: var(--gold); }
+        .confirm-icon.gold { background: rgba(212,175,55, 0.12); border: 2px solid rgba(212,175,55, 0.3); color: var(--gold); }
         .confirm-icon.teal { background: rgba(1,87,155, 0.12); border: 2px solid rgba(1,87,155, 0.3); color: var(--primary); }
         .confirm-title { font-size: 20px; font-weight: 800; color: var(--primary-dark); margin-bottom: 10px; }
         .confirm-message { font-size: 14px; color: var(--gray-500); line-height: 1.6; margin-bottom: 24px; }
@@ -280,22 +281,22 @@
 
         /* ===== TOAST ===== */
         #toastContainer { position: fixed; top: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; }
-        .toast { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 12px 40px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 10px; min-width: 260px; transform: translateX(400px); opacity: 0; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); font-family: 'Inter', sans-serif; }
+        .toast { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 12px 40px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 10px; min-width: 260px; transform: translateX(400px); opacity: 0; transition: all  .2s cubic-bezier(0.16,1,0.3,1); font-family: 'Inter', sans-serif; }
         .toast.show { transform: translateX(0); opacity: 1; }
         .toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
-        .toast.warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .toast.warning { background: linear-gradient(135deg, #d4af37, #d97706); }
         .toast.info { background: linear-gradient(135deg, #01579B, #0277BD); }
         .modern-toast-container { position:fixed; top:24px; right:24px; z-index:40000; display:flex; flex-direction:column; gap:12px; pointer-events:none; }
-        .modern-toast { min-width:300px; max-width:420px; padding:16px 20px; background:white; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05); display:flex; align-items:center; gap:14px; transform:translateX(450px); opacity:0; transition:all 0.4s cubic-bezier(0.16,1,0.3,1); pointer-events:auto; position:relative; overflow:hidden; border-left:5px solid #384b67; }
+        .modern-toast { min-width:300px; max-width:420px; padding:16px 20px; background:white; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05); display:flex; align-items:center; gap:14px; transform:translateX(450px); opacity:0; transition:all  .2s cubic-bezier(0.16,1,0.3,1); pointer-events:auto; position:relative; overflow:hidden; border-left:5px solid #384b67; }
         .modern-toast.show { transform:translateX(0); opacity:1; }
         .modern-toast.success { border-left-color:#22c55e; }
         .modern-toast.error { border-left-color:#ef4444; }
-        .modern-toast.warning { border-left-color:#f59e0b; }
+        .modern-toast.warning { border-left-color:#d4af37; }
         .modern-toast.info { border-left-color:#5a7290; }
         .modern-toast-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
         .modern-toast.success .modern-toast-icon { background:rgba(34,197,94,0.15); }
         .modern-toast.error .modern-toast-icon { background:rgba(239,68,68,0.15); }
-        .modern-toast.warning .modern-toast-icon { background:rgba(245,158,11,0.15); }
+        .modern-toast.warning .modern-toast-icon { background:rgba(212,175,55,0.15); }
         .modern-toast.info .modern-toast-icon { background:rgba(56,75,103,0.15); }
         .modern-toast-content { flex:1; }
         .modern-toast-title { font-size:14px; font-weight:800; color:#1e293b; margin-bottom:2px; }
@@ -305,20 +306,20 @@
         .modern-toast-progress { position:absolute; bottom:0; left:0; height:3px; animation:modernToastProgress 4s linear forwards; width:100%; }
         .modern-toast.success .modern-toast-progress { background:#22c55e; }
         .modern-toast.error .modern-toast-progress { background:#ef4444; }
-        .modern-toast.warning .modern-toast-progress { background:#f59e0b; }
+        .modern-toast.warning .modern-toast-progress { background:#d4af37; }
         .modern-toast.info .modern-toast-progress { background:#5a7290; }
         @keyframes modernToastProgress { from{width:100%;} to{width:0%;} }
 
         /* ===== STOCK GRID ===== */
         .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-        .stock-card { background: var(--gray-50); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--gray-200); text-align: center; transition: all 0.3s ease; }
+        .stock-card { background: var(--gray-50); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--gray-200); text-align: center; transition: all .2s ease; }
         .stock-card:hover { border-color: var(--gold); transform: translateY(-2px); }
         .stock-card .stock-name { font-weight: 600; font-size: 14px; color: var(--gray-800); }
         .stock-card .stock-qty { font-size: 24px; font-weight: 800; color: var(--primary); margin: 4px 0; }
         .stock-card .stock-unit { font-size: 12px; color: var(--gray-500); }
         .stock-card .stock-status { display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; }
         .stock-card .stock-status.in-stock { background: rgba(34,197,94,0.1); color: var(--green); }
-        .stock-card .stock-status.low-stock { background: rgba(245,158,11,0.1); color: var(--orange); }
+        .stock-card .stock-status.low-stock { background: rgba(212,175,55,0.1); color: var(--orange); }
         .stock-card .stock-status.out-of-stock { background: rgba(239,68,68,0.1); color: var(--red); }
 
         /* ===== FOOTER ===== */
@@ -329,7 +330,7 @@
         /* ===== MESSAGE BADGES & TOASTS ===== */
         .msg-badge { position: absolute; top: -6px; right: -6px; background: linear-gradient(135deg,#dc2626,#991b1b); color: white; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 2px 6px rgba(220,38,38,0.4); border: 2px solid white; animation: badgePulse 1.5s infinite; }
         @keyframes badgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-        .new-msg-toast { position: fixed; top: 80px; right: 24px; background: linear-gradient(135deg,#01579B,#0288D1); color: white; padding: 14px 20px; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 12px; z-index: 99999; cursor: pointer; min-width: 320px; max-width: 400px; border-left: 4px solid #d4af37; animation: slideInRight 0.4s cubic-bezier(0.16,1,0.3,1); transition: all 0.3s; }
+        .new-msg-toast { position: fixed; top: 80px; right: 24px; background: linear-gradient(135deg,#01579B,#0288D1); color: white; padding: 14px 20px; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 12px; z-index: 99999; cursor: pointer; min-width: 320px; max-width: 400px; border-left: 4px solid #d4af37; animation: slideInRight 0.4s cubic-bezier(0.16,1,0.3,1); transition: all .2s; }
         .new-msg-toast:hover { transform: translateX(-4px); box-shadow: 0 16px 48px rgba(0,0,0,0.35); }
         .new-msg-toast .nmt-icon { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg,#d4af37,#f3d15e); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #01579B; flex-shrink: 0; }
         .new-msg-toast .nmt-content { flex: 1; min-width: 0; }
@@ -375,21 +376,21 @@
         .action-dropdown-content button.text-red:hover { background: #fef2f2;}
 
         /* ===== MODERN CONFIRM ===== */
-        .modern-confirm-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.6); backdrop-filter:blur(8px); z-index:35000; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; visibility:hidden; transition:all 0.3s cubic-bezier(0.16,1,0.3,1); }
+        .modern-confirm-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.6); backdrop-filter:blur(8px); z-index:35000; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; visibility:hidden; transition: all .2s cubic-bezier(0.16,1,0.3,1); }
         .modern-confirm-overlay.show { opacity:1; visibility:visible; }
-        .modern-confirm-box { background:white; border-radius:24px; max-width:460px; width:100%; padding:0; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.35); transform:scale(0.9) translateY(20px); transition:all 0.35s cubic-bezier(0.16,1,0.3,1); }
+        .modern-confirm-box { background:white; border-radius:24px; max-width:460px; width:100%; padding:0; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.35); transform:scale(0.9) translateY(20px); transition:all  .2s cubic-bezier(0.16,1,0.3,1); }
         .modern-confirm-overlay.show .modern-confirm-box { transform:scale(1) translateY(0); }
-        .modern-confirm-banner { height:6px; background:linear-gradient(90deg,#384b67,#5a7290,#f59e0b); }
+        .modern-confirm-banner { height:6px; background:linear-gradient(90deg,#384b67,#5a7290,#d4af37); }
         .modern-confirm-banner.danger { background:linear-gradient(90deg,#7f1d1d,#dc2626,#f87171); }
         .modern-confirm-banner.success { background:linear-gradient(90deg,#14532d,#22c55e,#86efac); }
-        .modern-confirm-banner.warning { background:linear-gradient(90deg,#78350f,#f59e0b,#fcd34d); }
+        .modern-confirm-banner.warning { background:linear-gradient(90deg,#78350f,#d4af37,#fcd34d); }
         .modern-confirm-icon-wrap { display:flex; justify-content:center; padding:32px 24px 12px; }
         .modern-confirm-icon { width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:42px; position:relative; box-shadow:0 12px 32px rgba(0,0,0,0.12); animation:modalIconPop 0.5s cubic-bezier(0.16,1,0.3,1); }
         @keyframes modalIconPop { 0%{transform:scale(0.3);opacity:0;} 60%{transform:scale(1.1);} 100%{transform:scale(1);opacity:1;} }
         .modern-confirm-icon.primary { background:linear-gradient(135deg,#384b67,#4a6080); color:white; }
         .modern-confirm-icon.danger { background:linear-gradient(135deg,#dc2626,#f87171); color:white; }
         .modern-confirm-icon.success { background:linear-gradient(135deg,#16a34a,#4ade80); color:white; }
-        .modern-confirm-icon.warning { background:linear-gradient(135deg,#d97706,#fbbf24); color:white; }
+        .modern-confirm-icon.warning { background:linear-gradient(135deg,#d97706,#f3d15e); color:white; }
         .modern-confirm-icon .modal-icon-pulse { position:absolute; inset:-8px; border-radius:50%; border:2px solid currentColor; opacity:0.3; animation:modalIconPulse 2s ease-out infinite; }
         @keyframes modalIconPulse { 0%{transform:scale(1);opacity:0.4;} 100%{transform:scale(1.4);opacity:0;} }
         .modern-confirm-content { padding:8px 32px 24px; text-align:center; }
@@ -412,13 +413,13 @@
 
         /* ===== DASHBOARD HERO & KPIs ===== */
         .dashboard-hero { background: linear-gradient(135deg, #01579B 0%, #0277BD 50%, #01579B 100%); border-radius: 20px; padding: 28px 32px; color: white; margin-bottom: 20px; position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(1,87,155,0.3); }
-        .dashboard-hero::before { content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(245,158,11,0.3) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
+        .dashboard-hero::before { content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(212,175,55,0.3) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
         .hero-content { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .hero-title { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; margin: 0; }
         .hero-sub { font-size: 13px; opacity: 0.8; margin-top: 6px; }
         .hero-widget { text-align: right; }
         .hero-widget-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.7; text-transform: uppercase; }
-        .hero-widget-value { font-size: 32px; font-weight: 900; color: #fbbf24; font-family: 'Courier New', monospace; }
+        .hero-widget-value { font-size: 32px; font-weight: 900; color: #f3d15e; font-family: 'Courier New', monospace; }
         .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
         .kpi-card { background: white; border-radius: 14px; padding: 18px 20px; border: 1px solid var(--gray-200); border-left: 4px solid var(--primary); box-shadow: 0 2px 10px rgba(1,87,155,0.05); transition: all 0.25s; }
         .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(1,87,155,0.12); }
@@ -448,7 +449,7 @@
 
         /* ===== REPORT HERO ===== */
         .report-header-hero { background: linear-gradient(135deg, #01579B 0%, #0277BD 50%, #01579B 100%); border-radius: 20px; padding: 28px 32px; color: white; margin-bottom: 20px; position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(1,87,155,0.3); }
-        .report-header-hero::before { content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(245,158,11,0.3) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
+        .report-header-hero::before { content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(212,175,55,0.3) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
         .report-hero-content { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .report-hero-title { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; margin: 0; }
         .report-hero-sub { font-size: 13px; opacity: 0.8; margin-top: 6px; }
@@ -458,7 +459,7 @@
         .narrative-text { font-size: 14.5px; line-height: 1.8; color: #1e293b; margin: 0; }
         .narrative-text strong { color: #15803d; }
         .report-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-        .report-kpi-card { background: white; border-radius: 16px; padding: 20px; border: 1px solid var(--gray-200); border-left: 4px solid var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.03); transition: all 0.3s; }
+        .report-kpi-card { background: white; border-radius: 16px; padding: 20px; border: 1px solid var(--gray-200); border-left: 4px solid var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.03); transition: all .2s; }
         .report-kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
         .report-kpi-icon { font-size: 24px; margin-bottom: 12px; display: block; }
         .report-kpi-value { font-size: 24px; font-weight: 900; color: var(--primary); font-family: 'Courier New', monospace; line-height: 1.1; }
@@ -567,8 +568,8 @@
 
         /* Workflow Panel */
         .md-workflow-panel { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1.5px solid #e2e8f0; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(1,87,155, 0.05); }
-        .md-wf-header { background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 20px 22px; border-bottom: 3px solid #f59e0b; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-        .md-wf-header-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); border: 1.5px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .md-wf-header { background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 20px 22px; border-bottom: 3px solid #d4af37; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+        .md-wf-header-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(212,175,55, 0.15); border: 1.5px solid rgba(212,175,55, 0.4); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
         .md-wf-header-title h3 { font-size: 16px; font-weight: 900; color: white; margin: 0 0 2px; letter-spacing: -0.3px; }
         .md-wf-header-title p { font-size: 11px; color: rgba(255, 255, 255, 0.6); margin: 0; font-weight: 600; }
         .md-wf-body { flex: 1; overflow-y: auto; padding: 24px 20px; }
@@ -580,7 +581,7 @@
         .md-msg-header { padding: 28px 32px 24px; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border-bottom: 1.5px solid #e2e8f0; flex-shrink: 0; }
         .md-msg-subject { font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.3; margin: 0 0 20px; letter-spacing: -0.5px; word-wrap: break-word; }
         .md-msg-meta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .md-msg-avatar { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #01579B, #0277BD); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; flex-shrink: 0; border: 2.5px solid #f59e0b; box-shadow: 0 4px 15px rgba(1,87,155, 0.15); }
+        .md-msg-avatar { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #01579B, #0277BD); color: #d4af37; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; flex-shrink: 0; border: 2.5px solid #d4af37; box-shadow: 0 4px 15px rgba(1,87,155, 0.15); }
         .md-msg-sender-info { flex: 1; min-width: 0; }
         .md-msg-sender-name { font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 3px; }
         .md-msg-receiver { font-size: 12.5px; color: #64748b; font-weight: 600; }
@@ -605,12 +606,12 @@
         @keyframes mdTlFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .md-tl-item:hover { box-shadow: 0 8px 24px rgba(1,87,155, 0.08); transform: translateY(-2px); border-color: #cbd5e1; }
         .md-tl-item.created { border-left: 4px solid #3b82f6; }
-        .md-tl-item.assigned { border-left: 4px solid #f59e0b; }
+        .md-tl-item.assigned { border-left: 4px solid #d4af37; }
         .md-tl-item.attended { border-left: 4px solid #16a34a; }
         .md-tl-item.closed { border-left: 4px solid #6d28d9; }
         .md-tl-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
         .md-tl-user-block { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-        .md-tl-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #01579B, #0277BD); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
+        .md-tl-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #01579B, #0277BD); color: #d4af37; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
         .md-tl-user-info { min-width: 0; flex: 1; }
         .md-tl-name { font-size: 13px; font-weight: 800; color: #1e293b; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .md-tl-role { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
@@ -620,19 +621,19 @@
         .md-tl-action-badge.attended { background: #dcfce7; color: #15803d; }
         .md-tl-action-badge.closed { background: #ede9fe; color: #6d28d9; }
         .md-tl-time { font-size: 10px; font-weight: 700; color: #94a3b8; margin-top: 4px; }
-        .md-tl-comment { background: #f8fafc; border-left: 3px solid #f59e0b; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #334155; line-height: 1.6; margin-top: 10px; word-wrap: break-word; white-space: pre-wrap; }
-        .md-tl-assign-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; background: #fffbeb; border: 1px dashed #fbbf24; border-radius: 8px; font-size: 11.5px; color: #92400e; font-weight: 700; flex-wrap: wrap; }
+        .md-tl-comment { background: #f8fafc; border-left: 3px solid #d4af37; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #334155; line-height: 1.6; margin-top: 10px; word-wrap: break-word; white-space: pre-wrap; }
+        .md-tl-assign-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; background: #fffbeb; border: 1px dashed #f3d15e; border-radius: 8px; font-size: 11.5px; color: #92400e; font-weight: 700; flex-wrap: wrap; }
         .md-tl-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
         .md-tl-attach-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.2s; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
         .md-tl-attach-btn:hover { background: #dbeafe; border-color: #3b82f6; transform: translateY(-1px); }
 
         /* Kitufe cha Attachments kinachong'aa */
-        .btn-attachments-glow { padding: 8px 16px; background: #fffbeb; color: #b45309; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); animation: pulseGlow 2s infinite; }
+        .btn-attachments-glow { padding: 8px 16px; background: #fffbeb; color: #b45309; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(212,175,55, 0.3); animation: pulseGlow 2s infinite; }
         .btn-attachments-glow:hover { background: #fef3c7; transform: translateY(-2px); }
         @keyframes pulseGlow {
-            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
-            70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+            0% { box-shadow: 0 0 0 0 rgba(212,175,55, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(212,175,55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212,175,55, 0); }
         }
 
         /* ============================================================
@@ -644,7 +645,7 @@
         @keyframes mcSlideUp { from { transform: translateY(40px) scale(0.97); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
         .mc-header { background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); flex-shrink: 0; gap: 12px; }
         .mc-header-left { display: flex; align-items: center; gap: 14px; }
-        .mc-header-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.2); border: 1.5px solid rgba(245, 158, 11, 0.5); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .mc-header-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(212,175,55, 0.2); border: 1.5px solid rgba(212,175,55, 0.5); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
         .mc-header-text h3 { color: white; font-size: 18px; font-weight: 900; margin: 0 0 2px; }
         .mc-header-text p { color: rgba(255, 255, 255, 0.6); font-size: 11.5px; margin: 0; font-weight: 600; }
         .mc-close { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: none; color: white; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
@@ -928,8 +929,8 @@
                     </div>
                 </div>
                 <div class="kpi-grid">
-                    <div class="kpi-card" style="border-left-color: #f59e0b;">
-                        <div class="kpi-header"><div class="kpi-label">Outstanding Requests</div><div class="kpi-icon" style="background:rgba(245,158,11,0.1); color:#d97706;">⏳</div></div>
+                    <div class="kpi-card" style="border-left-color: #d4af37;">
+                        <div class="kpi-header"><div class="kpi-label">Outstanding Requests</div><div class="kpi-icon" style="background:rgba(212,175,55,0.1); color:#d97706;">⏳</div></div>
                         <div class="kpi-value" id="kpiPending">0</div>
                         <div class="kpi-sub">Awaiting Manager/CEO</div>
                     </div>
@@ -971,7 +972,7 @@
                             <div style="font-size:10px;font-weight:800;padding:4px 10px;background:rgba(255,255,255,0.15);border-radius:20px;" id="modAssetCount">0 ASSETS</div>
                         </div>
                         <div class="module-body">
-                            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #e2e8f0;"><span style="font-size:11px;color:#64748b;">In Maintenance</span><span style="font-size:14px;font-weight:900;color:#f59e0b;" id="modAssetMaint">0</span></div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #e2e8f0;"><span style="font-size:11px;color:#64748b;">In Maintenance</span><span style="font-size:14px;font-weight:900;color:#d4af37;" id="modAssetMaint">0</span></div>
                             <button onclick="switchSidebarTab('sub-all-assets', event)" style="margin-top:10px;width:100%;padding:8px;background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;font-size:11px;font-weight:700;color:#166534;cursor:pointer;font-family:inherit;">View Assets →</button>
                         </div>
                     </div>
@@ -1098,7 +1099,7 @@
             <div class="tab-content" id="tab-my-submitted-reports">
                 <div class="section-card" style="background: white; border-radius: 16px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-lg); overflow: hidden;">
                     <!-- Rangi ya Procurement: Kijani iliyokolea na Dhahabu -->
-                    <div class="section-header" style="background: linear-gradient(135deg, #01579B 0%, #065f46 100%); border-bottom: 3px solid #f59e0b; padding: 20px 24px;">
+                    <div class="section-header" style="background: linear-gradient(135deg, #01579B 0%, #065f46 100%); border-bottom: 3px solid #d4af37; padding: 20px 24px;">
                         <div class="header-left" style="display: flex; align-items: center; gap: 12px;">
                             <span style="font-size: 24px;">📤</span>
                             <div>
@@ -1106,7 +1107,7 @@
                                 <p style="color: rgba(255,255,255,0.7); margin: 2px 0 0; font-size: 12px;">History of reports sent to CEO</p>
                             </div>
                         </div>
-                        <button onclick="loadMySubmittedReports()" class="btn-action" style="background: #f59e0b; border: none; color: #01579B; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer;">🔄 Refresh</button>
+                        <button onclick="loadMySubmittedReports()" class="btn-action" style="background: #d4af37; border: none; color: #01579B; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer;">🔄 Refresh</button>
                     </div>
                     <div class="section-body" id="mySubmittedReportsContainer" style="padding: 24px;">
                         <div style="text-align: center; padding: 40px; color: var(--gray-400);">
@@ -1122,7 +1123,7 @@
                         <div style="width: 80px; height: 80px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">📦</div>
                         <h3 style="font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 10px;">Record New Stock</h3>
                         <p style="font-size: 14px; color: var(--gray-500); margin-bottom: 30px; max-width: 420px; margin-left: auto; margin-right: auto;">Add items to the store ledger, track quantity levels, and keep the stock movement history accurate.</p>
-                        <button class="action-btn gold" style="padding: 14px 32px; font-size: 15px; font-weight: 800; border-radius: 10px; box-shadow: 0 6px 20px rgba(245,158,11,0.4);" onclick="openStockEntryModal()">📝 Open Stock Form</button>
+                        <button class="action-btn gold" style="padding: 14px 32px; font-size: 15px; font-weight: 800; border-radius: 10px; box-shadow: 0 6px 20px rgba(212,175,55,0.4);" onclick="openStockEntryModal()">📝 Open Stock Form</button>
                     </div>
                 </div>
             </div>
@@ -1241,7 +1242,7 @@
                         <div style="width: 80px; height: 80px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">🏷️</div>
                         <h3 style="font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 10px;">Register a New Asset</h3>
                         <p style="font-size: 14px; color: var(--gray-500); margin-bottom: 30px; max-width: 400px; margin-left: auto; margin-right: auto;">Keep track of company vehicles, equipment, furniture, and electronics. Click the button below to open the asset registration form.</p>
-                        <button class="action-btn gold" style="padding: 14px 32px; font-size: 15px; font-weight: 800; border-radius: 10px; box-shadow: 0 6px 20px rgba(245,158,11,0.4);" onclick="openAssetModal()">📝 Open Asset Form</button>
+                        <button class="action-btn gold" style="padding: 14px 32px; font-size: 15px; font-weight: 800; border-radius: 10px; box-shadow: 0 6px 20px rgba(212,175,55,0.4);" onclick="openAssetModal()">📝 Open Asset Form</button>
                     </div>
                 </div>
             </div>
@@ -1281,7 +1282,7 @@
                     </div>
                     <div class="section-body">
                         <div class="dashboard-stats" style="margin-bottom: 20px; grid-template-columns: repeat(3, 1fr);">
-                            <div class="stat-card" style="border-left: 4px solid #f59e0b;"><div class="stat-icon">⛽</div><div class="stat-number" id="fuelStockPetrol">0 L</div><div class="stat-label">Petrol (Lita)</div></div>
+                            <div class="stat-card" style="border-left: 4px solid #d4af37;"><div class="stat-icon">⛽</div><div class="stat-number" id="fuelStockPetrol">0 L</div><div class="stat-label">Petrol (Lita)</div></div>
                             <div class="stat-card" style="border-left: 4px solid #3b82f6;"><div class="stat-icon">🛢️</div><div class="stat-number" id="fuelStockDiesel">0 L</div><div class="stat-label">Diesel (Lita)</div></div>
                             <div class="stat-card" style="border-left: 4px solid var(--primary);"><div class="stat-icon">🚗</div><div class="stat-number" id="fuelTotalIssued">0 L</div><div class="stat-label">Jumla Ya Yaliyotolewa</div></div>
                         </div>
@@ -1349,7 +1350,7 @@
                         <h3 style="font-size: 18px; font-weight: 800; color: var(--gray-800); margin: 0;">📊 Executive Summary Report</h3>
                         <p style="font-size: 12px; color: var(--gray-500); margin: 2px 0 0;">Procurement, Store, Assets & Tenders</p>
                     </div>
-                    <button onclick="openSubmitReportModal()" style="padding: 12px 24px; background: linear-gradient(135deg, #01579B, #065f46); color: white; border: 2px solid #f59e0b; border-radius: 10px; font-weight: 800; cursor: pointer; font-family: inherit; font-size: 14px; box-shadow: 0 4px 12px rgba(1,87,155,0.3); display: flex; align-items: center; gap: 8px;">
+                    <button onclick="openSubmitReportModal()" style="padding: 12px 24px; background: linear-gradient(135deg, #01579B, #065f46); color: white; border: 2px solid #d4af37; border-radius: 10px; font-weight: 800; cursor: pointer; font-family: inherit; font-size: 14px; box-shadow: 0 4px 12px rgba(1,87,155,0.3); display: flex; align-items: center; gap: 8px;">
                         📤 Send Report to CEO
                     </button>
                 </div>
@@ -1363,7 +1364,7 @@
                             <div><label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px;">From</label><input type="date" id="masterDateFrom" style="padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit;"></div>
                             <div><label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px;">To</label><input type="date" id="masterDateTo" style="padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit;"></div>
                         </div>
-                        <button onclick="loadMasterReport()" style="padding:10px 24px; background:var(--gold); color:var(--primary-dark); border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🔍 Generate Report</button>
+                        <button onclick="loadMasterReport()" style="padding:10px 24px; background:var(--gold); color:var(--primary-dark); border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(212,175,55,0.3);">🔍 Generate Report</button>
                     </div>
                     <button onclick="printMasterReport()" style="padding:10px 24px; background:linear-gradient(135deg, #dc2626, #991b1b); color:white; border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:6px;">🖨️ Print PDF</button>
                 </div>
@@ -1406,12 +1407,12 @@
             <!-- ===== TAB: MY CURRENT BUDGET (Procurement) ===== -->
             <div class="tab-content" id="tab-my-budget">
                 <div class="section-card">
-                    <div class="section-header" style="background: linear-gradient(135deg, #01579B, #0277BD); border-bottom: 3px solid #f59e0b;">
+                    <div class="section-header" style="background: linear-gradient(135deg, #01579B, #0277BD); border-bottom: 3px solid #d4af37;">
                         <div class="header-left">
-                            <span class="color-bar" style="background:#f59e0b;"></span>
+                            <span class="color-bar" style="background:#d4af37;"></span>
                             <h3 style="color: white; margin: 0;">💰 My Department Budget</h3>
                         </div>
-                        <span class="badge" id="myBudgetStatusBadge" style="background:#f59e0b;color:#01579B;">—</span>
+                        <span class="badge" id="myBudgetStatusBadge" style="background:#d4af37;color:#01579B;">—</span>
                     </div>
                     <div class="section-body">
                         <div id="myBudgetContent">
@@ -1420,7 +1421,7 @@
                     </div>
                 </div>
                 <div id="budgetBreakdownPage" style="display:none;">
-                    <div style="background:linear-gradient(135deg, #01579B, #0277BD); padding:20px 28px; border-radius:14px; color:white; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; border-left: 5px solid #f59e0b;">
+                    <div style="background:linear-gradient(135deg, #01579B, #0277BD); padding:20px 28px; border-radius:14px; color:white; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; border-left: 5px solid #d4af37;">
                         <div>
                             <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:4px;">Budget Breakdown</div>
                             <h3 style="font-size:22px; font-weight:900; margin:0;" id="bdTitle">—</h3>
@@ -1428,7 +1429,7 @@
                         </div>
                         <div style="text-align:right;">
                             <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase;">Your Ceiling</div>
-                            <div style="font-size:26px; font-weight:900; color:#f59e0b; font-family:'Courier New',monospace;" id="bdCeiling">TSh 0</div>
+                            <div style="font-size:26px; font-weight:900; color:#d4af37; font-family:'Courier New',monospace;" id="bdCeiling">TSh 0</div>
                         </div>
                     </div>
                     <div id="bdActivitiesList"></div>
@@ -1438,8 +1439,8 @@
                             <div style="font-size:24px; font-weight:900; color:#01579B; font-family:'Courier New',monospace;" id="bdGrandTotal">TSh 0</div>
                         </div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <button onclick="addNewActivity()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">➕ Add Activity</button>
-                            <button onclick="submitBudgetBreakdown(true)" style="padding:12px 24px; background:rgba(245,158,11,0.15); color:#01579B; border:1.5px solid rgba(245,158,11,0.3); border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save as Draft</button>
+                            <button onclick="addNewActivity()" style="padding:12px 24px; background:linear-gradient(135deg,#d4af37,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">➕ Add Activity</button>
+                            <button onclick="submitBudgetBreakdown(true)" style="padding:12px 24px; background:rgba(212,175,55,0.15); color:#01579B; border:1.5px solid rgba(212,175,55,0.3); border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save as Draft</button>
                             <button onclick="closeBudgetBreakdownPage()" style="padding:12px 24px; background:#e2e8f0; color:#475569; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
                             <button onclick="openBudgetReviewModal()" style="padding:12px 28px; background:linear-gradient(135deg,#01579B,#0277BD); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(1,87,155,0.3);">📤 Submit to Manager</button>
                         </div>
@@ -1449,9 +1450,9 @@
             <!-- 🆕 TAB: ALL MY BUDGETS (Procurement) -->
             <div class="tab-content" id="tab-all-my-budgets">
                 <div class="section-card">
-                    <div class="section-header" style="background:linear-gradient(135deg,#01579B 0%,#0277BD 100%); border-bottom:3px solid #f59e0b;">
+                    <div class="section-header" style="background:linear-gradient(135deg,#01579B 0%,#0277BD 100%); border-bottom:3px solid #d4af37;">
                         <h2 style="color:white;">💰 All My Budgets</h2>
-                        <span class="badge" style="background:#f59e0b;color:#01579B;">Full History</span>
+                        <span class="badge" style="background:#d4af37;color:#01579B;">Full History</span>
                     </div>
                     <div class="section-body" style="padding:24px; overflow-x:auto;">
                         <div id="allBudgetsContainer" style="width: 100%; min-width: 800px;">
@@ -1465,12 +1466,12 @@
                 <div class="section-card" style="border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.03);">
                     
                     <!-- Header -->
-                    <div class="section-header" style="background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); border-bottom: 3px solid #f59e0b; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div class="section-header" style="background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); border-bottom: 3px solid #d4af37; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <h2 style="color: white; margin: 0; font-size: 18px;">🎯 My Performance Targets</h2>
                             <p style="color: rgba(255,255,255,0.7); font-size: 12px; margin: 4px 0 0 0;">Track your KPIs and update progress</p>
                         </div>
-                        <span class="badge" style="background: #f59e0b; color: #01579B; font-weight: 800;" id="procurementKpiPeriodLabel">Loading...</span>
+                        <span class="badge" style="background: #d4af37; color: #01579B; font-weight: 800;" id="procurementKpiPeriodLabel">Loading...</span>
                     </div>
 
                     <!-- Body -->
@@ -1603,10 +1604,10 @@
     <div class="modal-overlay" id="viewProcurementModal">
         <div class="modal-box" style="max-width: 780px; padding: 0; overflow: hidden; border-radius: 24px; box-shadow: 0 30px 90px rgba(0,0,0,0.4); max-height: 92vh; display: flex; flex-direction: column;">
             <div id="viewProcHeader" style="background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 24px 32px; color: white; flex-shrink: 0; position: relative; overflow: hidden;">
-                <div style="position: absolute; top: -80px; right: -80px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(245,158,11,0.25) 0%, transparent 70%); border-radius: 50%; pointer-events: none;"></div>
+                <div style="position: absolute; top: -80px; right: -80px; width: 250px; height: 250px; background: radial-gradient(circle, rgba(212,175,55,0.25) 0%, transparent 70%); border-radius: 50%; pointer-events: none;"></div>
                 <div style="position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
                     <div>
-                        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35); padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;">📋 Procurement Request</div>
+                        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(212,175,55,0.15); border: 1px solid rgba(212,175,55,0.35); padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 800; color: #f3d15e; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;">📋 Procurement Request</div>
                         <h3 id="viewProcTitle" style="font-size: 26px; font-weight: 900; color: white; margin: 0 0 6px 0; font-family: 'Courier New', monospace; letter-spacing: -0.5px;">PR-000000</h3>
                         <p id="viewProcSubtitle" style="font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; margin: 0;">Loading...</p>
                     </div>
@@ -1632,7 +1633,7 @@
                 <button onclick="closeModal('createRequestModal')" style="background:rgba(255,255,255,0.2);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;">✕</button>
             </div>
             <div style="padding: 22px 26px; overflow-y: auto; flex: 1;">
-                <div style="background:rgba(245,158,11,0.08);border:1.5px solid rgba(245,158,11,0.25);border-left:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:12px;color:#78350f;">⚠️ <strong>Note:</strong> Ombi lako litapelekwa moja kwa moja kwa <strong>Manager</strong> kwa ajili ya idhini. Kisha litaenda kwa CEO na Finance.</div>
+                <div style="background:rgba(212,175,55,0.08);border:1.5px solid rgba(212,175,55,0.25);border-left:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:12px;color:#78350f;">⚠️ <strong>Note:</strong> Ombi lako litapelekwa moja kwa moja kwa <strong>Manager</strong> kwa ajili ya idhini. Kisha litaenda kwa CEO na Finance.</div>
                 <div style="background:var(--gray-50);border-radius:12px;padding:16px 18px;margin-bottom:18px;border:1px solid var(--gray-200);">
                     <h4 style="font-size:13px;font-weight:800;color:var(--primary);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:8px;">🏢 Department Information</h4>
                     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
@@ -1669,7 +1670,7 @@
             </div>
             <div style="padding: 16px 26px; background: var(--gray-50); border-top: 1px solid var(--gray-200); display: flex; justify-content: space-between; gap: 12px; flex-shrink: 0;">
                 <button onclick="closeModal('createRequestModal')" style="padding: 12px 24px; background: var(--gray-200); color: var(--gray-700); border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
-                <button onclick="submitCreateRequest()" style="padding: 12px 28px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: var(--primary-dark); border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 6px 20px rgba(245,158,11,0.4);">📤 Submit Request to Manager</button>
+                <button onclick="submitCreateRequest()" style="padding: 12px 28px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: var(--primary-dark); border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 6px 20px rgba(212,175,55,0.4);">📤 Submit Request to Manager</button>
             </div>
         </div>
     </div>
@@ -1775,7 +1776,7 @@
             </div>
             <div style="padding:14px 26px;background:var(--gray-50);border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:10px;">
                 <button onclick="closeModal('stockEntryModal')" style="padding:10px 20px;background:var(--gray-200);color:var(--gray-700);border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Cancel</button>
-                <button onclick="submitStockEntry()" style="padding:10px 24px;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--primary-dark);border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(245,158,11,0.4);">💾 Save Stock</button>
+                <button onclick="submitStockEntry()" style="padding:10px 24px;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--primary-dark);border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(212,175,55,0.4);">💾 Save Stock</button>
             </div>
         </div>
     </div>
@@ -1889,8 +1890,8 @@
 
     <div class="modal-overlay" id="editProfileModal">
         <div class="modal-box" style="max-width: 650px; padding: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
-            <div style="background: linear-gradient(135deg, #0a1929 0%, #0f2942 100%); padding: 24px 32px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
-                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(41,182,246, 0.2) 0%, transparent 70%); border-radius: 50%;"></div>
+            <div style="background: linear-gradient(135deg, #0b2a4a 0%, #01579B 100%); padding: 24px 32px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
+                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(41,168,232, 0.2) 0%, transparent 70%); border-radius: 50%;"></div>
                 <div style="display:flex; align-items:center; gap:16px; z-index: 1;">
                     <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:26px;">👤</div>
                     <div><h3 style="font-size: 20px; font-weight: 800; color: white; margin: 0 0 4px 0;">Profile Settings</h3><p style="font-size: 13px; color: rgba(255,255,255,0.7); margin: 0;">Manage your account information and security</p></div>
@@ -1900,7 +1901,7 @@
             <div style="padding: 32px; max-height: 70vh; overflow-y: auto;">
                 <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 28px;">
                     <div style="position: relative;">
-                        <div class="edit-pic-preview" id="editPicPreview" style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid #0288D1; background: linear-gradient(135deg, #29B6F6 0%, #0288D1 100%); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: white; overflow: hidden; box-shadow: 0 8px 24px rgba(2,136,209, 0.3);"><span id="editPicInitials">EN</span></div>
+                        <div class="edit-pic-preview" id="editPicPreview" style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid #0288D1; background: linear-gradient(135deg, #29A8E8 0%, #0288D1 100%); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: white; overflow: hidden; box-shadow: 0 8px 24px rgba(2,136,209, 0.3);"><span id="editPicInitials">EN</span></div>
                         <button class="edit-pic-upload-btn" onclick="document.getElementById('profilePicInput').click()" style="position: absolute; bottom: 0; right: 0; width: 34px; height: 34px; border-radius: 50%; background: #0288D1; border: 3px solid white; color: white; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2);" title="Upload Photo">📷</button>
                         <input type="file" id="profilePicInput" accept="image/*" onchange="handleProfilePicUpload(event)" style="display: none;">
                     </div>
@@ -1918,7 +1919,7 @@
             </div>
             <div style="padding: 20px 32px; background: var(--gray-50); border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 12px;">
                 <button class="btn-action" style="background: white; border: 1px solid var(--gray-300); color: var(--gray-700); padding: 10px 24px; font-weight: 700;" onclick="closeModal('editProfileModal')">Cancel</button>
-                <button class="btn-action primary" id="saveProfileBtn" style="padding: 10px 28px; font-weight: 700; background: linear-gradient(135deg, #0288D1, #0f2942);" onclick="saveUserProfile()">💾 Save Changes</button>
+                <button class="btn-action primary" id="saveProfileBtn" style="padding: 10px 28px; font-weight: 700; background: linear-gradient(135deg, #0288D1, #01579B);" onclick="saveUserProfile()">💾 Save Changes</button>
             </div>
         </div>
     </div>
@@ -1926,16 +1927,16 @@
     <div id="messagesModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(6px);z-index:50000;align-items:center;justify-content:center;padding:16px;">
         <div style="background:#fff;border-radius:20px;width:720px;max-width:100%;height:85vh;max-height:720px;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,0.35);overflow:hidden;">
             <div style="background:linear-gradient(135deg,#01579B 0%,#0277BD 100%);padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;position:relative;overflow:hidden;">
-                <div style="position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(245,158,11,0.25),transparent 70%);border-radius:50%;pointer-events:none;"></div>
-                <div style="display:flex;align-items:center;gap:14px;position:relative;z-index:1;"><div style="width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;">💬</div><div><h3 style="margin:0;color:#fff;font-size:17px;font-weight:800;">Request Conversation</h3><p id="msgReqLabel" style="margin:3px 0 0;color:#fbbf24;font-size:12px;font-weight:600;font-family:'Courier New',monospace;"></p></div></div>
+                <div style="position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(212,175,55,0.25),transparent 70%);border-radius:50%;pointer-events:none;"></div>
+                <div style="display:flex;align-items:center;gap:14px;position:relative;z-index:1;"><div style="width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;">💬</div><div><h3 style="margin:0;color:#fff;font-size:17px;font-weight:800;">Request Conversation</h3><p id="msgReqLabel" style="margin:3px 0 0;color:#f3d15e;font-size:12px;font-weight:600;font-family:'Courier New',monospace;"></p></div></div>
                 <button onclick="closeMessages()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;position:relative;z-index:1;" onmouseover="this.style.background='rgba(239,68,68,0.6)';this.style.transform='rotate(90deg)'" onmouseout="this.style.background='rgba(255,255,255,0.15)';this.style.transform='rotate(0deg)'">&times;</button>
             </div>
             <div id="msgThread" style="flex:1;overflow-y:auto;padding:20px 24px;background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);display:flex;flex-direction:column;gap:4px;"><div style="text-align:center;color:#94a3b8;padding:40px 20px;"><div style="font-size:36px;margin-bottom:8px;opacity:0.4;">💬</div><div style="font-size:13px;">Loading messages...</div></div></div>
             <div style="padding:16px 24px;border-top:1px solid #e2e8f0;background:#fff;flex-shrink:0;">
-                <input id="msgSubject" type="text" placeholder="Subject (optional) — e.g., Clarification needed" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;margin-bottom:10px;font-family:inherit;background:#f8fafc;transition:all 0.2s;" onfocus="this.style.borderColor='#f59e0b';this.style.background='#fff'" onblur="this.style.borderColor='#e2e8f0';this.style.background='#f8fafc'">
+                <input id="msgSubject" type="text" placeholder="Subject (optional) — e.g., Clarification needed" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;margin-bottom:10px;font-family:inherit;background:#f8fafc;transition:all 0.2s;" onfocus="this.style.borderColor='#d4af37';this.style.background='#fff'" onblur="this.style.borderColor='#e2e8f0';this.style.background='#f8fafc'">
                 <div style="display:flex;gap:10px;align-items:flex-end;">
-                    <textarea id="msgBody" rows="2" placeholder="Write your message here..." style="flex:1;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;resize:none;font-family:inherit;background:#f8fafc;min-height:48px;max-height:120px;transition:all 0.2s;" onfocus="this.style.borderColor='#f59e0b';this.style.background='#fff'" onblur="this.style.borderColor='#e2e8f0';this.style.background='#f8fafc'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
-                    <button onclick="sendMessage()" style="padding:12px 22px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#01579B;border:none;border-radius:10px;cursor:pointer;font-weight:800;font-size:13px;font-family:inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(245,158,11,0.35);transition:all 0.2s;white-space:nowrap;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">Send ➤</button>
+                    <textarea id="msgBody" rows="2" placeholder="Write your message here..." style="flex:1;box-sizing:border-box;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;resize:none;font-family:inherit;background:#f8fafc;min-height:48px;max-height:120px;transition:all 0.2s;" onfocus="this.style.borderColor='#d4af37';this.style.background='#fff'" onblur="this.style.borderColor='#e2e8f0';this.style.background='#f8fafc'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+                    <button onclick="sendMessage()" style="padding:12px 22px;background:linear-gradient(135deg,#d4af37,#f3d15e);color:#01579B;border:none;border-radius:10px;cursor:pointer;font-weight:800;font-size:13px;font-family:inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(212,175,55,0.35);transition:all 0.2s;white-space:nowrap;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">Send ➤</button>
                 </div>
                 <div style="font-size:10px;color:#94a3b8;margin-top:6px;text-align:right;">Press <strong>Enter</strong> to send • <strong>Shift+Enter</strong> for new line</div>
             </div>
@@ -1946,9 +1947,9 @@
         <div class="modal-box" style="max-width: 700px; padding: 0; overflow: hidden;">
             <div style="background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 20px 26px; color: white; display: flex; justify-content: space-between; align-items: center;"><h3 style="margin:0; font-size:18px;">📝 Jaza Taarifa za Manunuzi</h3><button onclick="closeModal('purchaserDetailsModal')" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button></div>
             <div style="padding: 22px 26px; max-height: 70vh; overflow-y:auto;">
-                <div style="background:rgba(245,158,11,0.1); border-left:4px solid #f59e0b; padding:12px; margin-bottom:15px; font-size:13px;">
+                <div style="background:rgba(212,175,55,0.1); border-left:4px solid #d4af37; padding:12px; margin-bottom:15px; font-size:13px;">
                     ⚠️ <strong>Muhimu:</strong> Bonyeza kitufe hapa chini kupakua na ku-attach kibali (Imprest PDF) cha CEO moja kwa moja.<br><br>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;"><button type="button" id="btnAutoAttachPdf" onclick="downloadAndAttachImprest()" style="background:#f59e0b; color:#01579B; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:bold; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">📥 Download & Auto-Attach PDF</button><button type="button" onclick="downloadImprestManually()" style="background:white; color:#01579B; border:1px solid #cbd5e1; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">👁️ View / Download Only</button></div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;"><button type="button" id="btnAutoAttachPdf" onclick="downloadAndAttachImprest()" style="background:#d4af37; color:#01579B; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:bold; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">📥 Download & Auto-Attach PDF</button><button type="button" onclick="downloadImprestManually()" style="background:white; color:#01579B; border:1px solid #cbd5e1; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;">👁️ View / Download Only</button></div>
                 </div>
                 <input type="hidden" id="pd_request_id">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
@@ -2093,7 +2094,7 @@
                 <div style="margin-bottom:14px;"><label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:6px;">Sababu / Safari</label><textarea id="fuelPurpose" placeholder="Mf. Safari ya kwenda makete..." style="width:100%;padding:10px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px;font-family:inherit;min-height:60px;resize:vertical;"></textarea></div>
                 <div id="fuelIssueStatus" class="status-msg"></div>
             </div>
-            <div style="padding:14px 26px;background:var(--gray-50);border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:10px;"><button onclick="closeModal('fuelIssueModal')" style="padding:10px 20px;background:var(--gray-200);color:var(--gray-700);border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Cancel</button><button onclick="submitFuelIssue()" style="padding:10px 24px;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--primary-dark);border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(245,158,11,0.4);">⛽ Toa Mafuta & Toa Kibali</button></div>
+            <div style="padding:14px 26px;background:var(--gray-50);border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:10px;"><button onclick="closeModal('fuelIssueModal')" style="padding:10px 20px;background:var(--gray-200);color:var(--gray-700);border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Cancel</button><button onclick="submitFuelIssue()" style="padding:10px 24px;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--primary-dark);border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(212,175,55,0.4);">⛽ Toa Mafuta & Toa Kibali</button></div>
         </div>
     </div>
  
@@ -2215,9 +2216,9 @@
      ============================================================ -->
     <div class="modal-overlay" id="minuteComposeModal">
         <div class="modal-box" style="max-width: 680px; padding: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
-            <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f59e0b;">
+            <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #d4af37;">
                 <div style="display: flex; align-items: center; gap: 14px;">
-                    <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(245,158,11,0.15); border: 1.5px solid #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(245,158,11,0.2);">📝</div>
+                    <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(212,175,55,0.15); border: 1.5px solid #d4af37; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(212,175,55,0.2);">📝</div>
                     <div>
                         <h3 style="margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.3px;">Create New Minute</h3>
                         <div style="font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px;">Workflow circulation for approvals & tasks</div>
@@ -2253,7 +2254,7 @@
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 600;"><span style="color: #dc2626;">*</span> Required fields</div>
                 <div style="display: flex; gap: 10px;">
                     <button onclick="closeModal('minuteComposeModal')" style="padding: 11px 24px; background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;">Cancel</button>
-                    <button onclick="sendMinute()" style="padding: 11px 24px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(245,158,11,0.3); font-family: inherit;">🚀 Create & Assign</button>
+                    <button onclick="sendMinute()" style="padding: 11px 24px; background: linear-gradient(135deg, #d4af37, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(212,175,55,0.3); font-family: inherit;">🚀 Create & Assign</button>
                 </div>
             </div>
         </div>
@@ -2266,7 +2267,7 @@
             
             <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; border-bottom: 3px solid #22c55e;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 44px; height: 44px; background: rgba(41,182,246,0.2); border: 1.5px solid #29B6F6; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px;">✅</div>
+                    <div style="width: 44px; height: 44px; background: rgba(41,168,232,0.2); border: 1.5px solid #29A8E8; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px;">✅</div>
                     <div>
                         <h3 style="margin: 0; font-size: 17px; font-weight: 800;">Attend & Assign</h3>
                         <div id="attendMailSubject" style="font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 2px;">Loading...</div>
@@ -2309,7 +2310,7 @@
             
             <div style="padding: 16px 24px; background: white; border-top: 1.5px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0;">
                 <button onclick="closeModal('attendMailModal')" style="padding: 10px 22px; background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit;">Cancel</button>
-                <button id="attendSubmitBtn" onclick="submitAttend(currentMailId)" style="padding: 10px 24px; background: linear-gradient(135deg, #29B6F6, #01579B); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(41,182,246,0.3); display: inline-flex; align-items: center; gap: 6px;">✅ Submit Action</button>
+                <button id="attendSubmitBtn" onclick="submitAttend(currentMailId)" style="padding: 10px 24px; background: linear-gradient(135deg, #29A8E8, #01579B); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(41,168,232,0.3); display: inline-flex; align-items: center; gap: 6px;">✅ Submit Action</button>
             </div>
         </div>
     </div>
@@ -2374,10 +2375,10 @@
             
             <!-- Header -->
             <div style="background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 24px; color: white; position: relative; overflow: hidden;">
-                <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(245,158,11,0.3) 0%, transparent 70%); border-radius: 50%;"></div>
+                <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(212,175,55,0.3) 0%, transparent 70%); border-radius: 50%;"></div>
                 <div style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1;">
                     <div>
-                        <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #fbbf24; margin-bottom: 4px;">Update Progress</div>
+                        <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #f3d15e; margin-bottom: 4px;">Update Progress</div>
                         <h3 id="procurementUaKpiName" style="margin: 0; font-size: 20px; font-weight: 900;">—</h3>
                     </div>
                     <button onclick="closeModal('updateProcurementActualModal')" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer;">✕</button>
@@ -2430,7 +2431,7 @@
                 <button onclick="closeModal('updateProcurementActualModal')" 
                         style="padding: 12px 24px; background: white; color: #475569; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit;">Cancel</button>
                 <button id="procurementUaSaveBtn" onclick="saveProcurementActualValue()" 
-                        style="padding: 12px 28px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(245,158,11,0.3);">🚀 Save Progress</button>
+                        style="padding: 12px 28px; background: linear-gradient(135deg, #d4af37, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(212,175,55,0.3);">🚀 Save Progress</button>
             </div>
         </div>
     </div>

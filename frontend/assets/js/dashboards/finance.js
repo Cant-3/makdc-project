@@ -16,9 +16,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     ensureCPDialogsExist();
     populatePayrollYears();
     setReportPreparedBy();
-    await populatePayrollAccounts();
-    await loadFinanceDashboard();
-    await loadDashboardOverview();
+    await Promise.all([populatePayrollAccounts(), loadFinanceDashboard(), loadDashboardOverview()]);
 });
 function renderFinanceProfile() {
     if (!currentUser) return;
@@ -7039,7 +7037,7 @@ async function exportFinanceReportPDF() {
     document.body.appendChild(pdfContainer);
     
     // 🆕 Subiri DOM itengeneze
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
     cpToast('⏳ Generating PDF', 'Please wait...', 'info', 2000);
 

@@ -19,21 +19,22 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
-            --primary: #0f1f3d;
-            --primary-dark: #0a1628;
-            --primary-light: #1a3a6b;
-            --gold: #f59e0b;
-            --gold-light: #fbbf24;
+            --primary: #0288D1;
+            --primary-dark: #01579B;
+            --primary-light: #29A8E8;
+            --gold: #d4af37;
+            --gold-light: #f3d15e;
             --white: #ffffff;
             --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
             --gray-300: #cbd5e1; --gray-400: #94a3b8; --gray-500: #64748b;
             --gray-600: #475569; --gray-700: #334155; --gray-800: #1e293b;
             --gray-900: #0f172a;
             --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.08);
-            --green: #22c55e; --red: #ef4444; --blue: #3b82f6;
-            --purple: #8b5cf6; --orange: #f59e0b; --teal: #14b8a6;
+            --green: #22c55e; --red: #dc2626; --blue: #2563eb;
+            --purple: #8b5cf6; --orange: #ea580c; --teal: #0d9488;
             --pink: #ec4899; --indigo: #6366f1;
-        }
+        
+            --violet: #8b5cf6;}
                 .nav-link-btn{
             display:inline-flex;
             align-items:center;
@@ -53,7 +54,7 @@
                 var(--gold) 100%
             );
             box-shadow:0 6px 18px rgba(212,160,23,0.25);
-            transition:all .3s ease;
+            transition: all .2s ease;
         }
 
         .nav-link-btn:hover{
@@ -64,20 +65,20 @@
         .nav-link-btn:active{
             transform:translateY(0);
         }
-        html { scroll-behavior: smooth; }
-        body { font-family: 'Inter', sans-serif; min-height: 100vh; background: var(--gray-50); display: flex; flex-direction: row; }
+        html { scroll-behavior: auto; }
+        body { font-family: 'Inter', sans-serif; min-height: 100vh; background: linear-gradient(135deg, #f4f9fd 0%, #f1f5f9 100%); display: flex; flex-direction: row; }
 
         /* ===== SIDEBAR ===== */
         .sidebar {
             width: 290px; min-width: 290px; height: 100vh;
-            background: linear-gradient(180deg, #0f1f3d 0%, #0a1628 100%);
+            background: linear-gradient(180deg, #01579B 0%, #0b2a4a 100%);
             color: white; padding: 20px 16px;
             display: flex; flex-direction: column; flex-shrink: 0;
             position: sticky; top: 0;
             overflow-y: auto; overflow-x: visible;
             z-index: 9000;
-            transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
-            border-right: 3px solid var(--gold);
+            transition: width .2s ease, min-width .2s ease, padding .2s ease;
+            border-right: 3px solid #d4af37;
         }
         .sidebar.collapsed {
             width: 78px; min-width: 78px; padding: 20px 8px;
@@ -106,7 +107,7 @@
             position: relative; overflow: visible;
         }
         .sidebar.collapsed .sidebar-nav a:hover,
-        .sidebar.collapsed .sidebar-nav a.active { background: rgba(245, 158, 11, 0.25); border-left: none; }
+        .sidebar.collapsed .sidebar-nav a.active { background: rgba(212,175,55, 0.25); border-left: none; }
         .sidebar.collapsed .sidebar-user { display: flex; justify-content: center; padding: 8px 0; background: transparent; border: none; margin-top: 10px; }
         .sidebar.collapsed .sidebar-user .user-avatar { width: 46px; height: 46px; font-size: 15px; }
 
@@ -129,20 +130,20 @@
         .sidebar.collapsed .sidebar-nav a:hover::after,
         .sidebar.collapsed .sidebar-nav a:hover::before { opacity: 1; visibility: visible; }
 
-        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 8000; opacity: 0; transition: opacity 0.3s ease; }
+        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 8000; opacity: 0; transition: opacity .2s ease; }
         .sidebar-backdrop.show { display: block; opacity: 1; }
 
         .sidebar-toggle {
-            background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35);
+            background: rgba(212,175,55, 0.15); border: 1px solid rgba(212,175,55, 0.35);
             color: var(--gold); width: 40px; height: 40px; border-radius: 8px;
             font-size: 20px; font-weight: 700; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
-            transition: all 0.3s ease; flex-shrink: 0; font-family: inherit;
+            transition: all .2s ease; flex-shrink: 0; font-family: inherit;
         }
-        .sidebar-toggle:hover { background: rgba(245, 158, 11, 0.25); border-color: var(--gold); transform: scale(1.05); }
+        .sidebar-toggle:hover { background: rgba(212,175,55, 0.25); border-color: var(--gold); transform: scale(1.05); }
 
         .sidebar-brand { text-align: center; padding: 4px 0 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
-        .sidebar-brand .logo-img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); padding: 3px; background: white; margin: 0 auto 6px auto; display: block; transition: all 0.3s ease; }
+        .sidebar-brand .logo-img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); padding: 3px; background: white; margin: 0 auto 6px auto; display: block; transition: all .2s ease; }
         .sidebar-brand .brand-name { font-size: 15px; font-weight: 700; color: white; letter-spacing: 1px; }
         .sidebar-brand .brand-name span { color: var(--gold); }
         .sidebar-brand .brand-motto { font-size: 10px; color: rgba(255,255,255,0.35); font-style: italic; }
@@ -175,7 +176,7 @@
 
         /* PAGE */
         .page-content { flex: 1; display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
-        .dashboard-header { background: linear-gradient(135deg, #0f1f3d 0%, #0a1628 100%); padding: 12px 36px; border-bottom: 3px solid var(--gold); box-shadow: 0 4px 16px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
+        .dashboard-header { background: linear-gradient(135deg, #01579B 0%, #0b2a4a 100%); padding: 12px 36px; border-bottom: 3px solid var(--gold); box-shadow: 0 4px 16px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
         .dashboard-header .header-left { display: flex; align-items: center; gap: 12px; }
         .dashboard-header .logo-small { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); padding: 2px; background: white; }
         .dashboard-header .header-title { font-size: 16px; font-weight: 700; color: white; }
@@ -192,21 +193,21 @@
         .ud-role { font-size: 10px; color: var(--gold); font-weight: 600; margin-top: 1px; }
         .ud-arrow { font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.25s; }
         .user-dropdown-wrap.open .ud-arrow { transform: rotate(180deg); }
-        .user-dropdown-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 340px; background: white; border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.25); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); z-index: 200; border: 1px solid var(--gray-200); }
+        .user-dropdown-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 340px; background: white; border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.25); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all .2s cubic-bezier(0.16, 1, 0.3, 1); z-index: 200; border: 1px solid var(--gray-200); }
         .user-dropdown-wrap.open .user-dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
-        .udp-header { background: linear-gradient(135deg, #0f1f3d 0%, #0a1628 100%); padding: 22px 20px; color: white; display: flex; align-items: center; gap: 14px; }
+        .udp-header { background: linear-gradient(135deg, #01579B 0%, #0b2a4a 100%); padding: 22px 20px; color: white; display: flex; align-items: center; gap: 14px; }
         .udp-pic { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-light)); border: 3px solid rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: var(--primary-dark); overflow: hidden; flex-shrink: 0; }
         .udp-pic img { width: 100%; height: 100%; object-fit: cover; }
         .udp-name { font-size: 16px; font-weight: 800; color: white; margin-bottom: 3px; }
         .udp-role { font-size: 12px; color: var(--gold-light); font-weight: 600; }
         .udp-info { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--gray-100); }
-        .udp-info-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--gray-50); border-radius: 8px; border-left: 3px solid #0f1f3d; }
+        .udp-info-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--gray-50); border-radius: 8px; border-left: 3px solid #01579B; }
         .udp-ic { font-size: 16px; flex-shrink: 0; }
         .udp-info-label { font-size: 9px; font-weight: 800; color: var(--gray-400); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
         .udp-info-value { font-size: 12px; font-weight: 600; color: var(--gray-800); }
         .udp-actions { padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--gray-50); }
         .udp-btn { padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
-        .udp-btn.edit { background: linear-gradient(135deg, #0f1f3d, #0a1628); color: white; }
+        .udp-btn.edit { background: linear-gradient(135deg, #01579B, #0b2a4a); color: white; }
         .udp-btn.edit:hover { transform: translateY(-2px); }
         .udp-btn.logout { background: rgba(239,68,68,0.1); color: #dc2626; border: 1.5px solid rgba(239,68,68,0.2); }
         .udp-btn.logout:hover { background: rgba(239,68,68,0.2); }
@@ -217,7 +218,7 @@
 
         /* STATS */
         .dashboard-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
-        .stat-card { background: white; border-radius: 12px; padding: 18px 22px; border: 1px solid var(--gray-200); transition: all 0.3s ease; }
+        .stat-card { background: white; border-radius: 12px; padding: 18px 22px; border: 1px solid var(--gray-200); transition: all .2s ease; }
         .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--gold); }
         .stat-card .stat-icon { font-size: 26px; margin-bottom: 4px; }
         .stat-card .stat-number { font-size: 26px; font-weight: 800; color: var(--primary); }
@@ -261,7 +262,7 @@
         .list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
         .status-tag { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; }
         .status-tag.approved { background: rgba(34, 197, 94, 0.1); color: var(--green); }
-        .status-tag.pending { background: rgba(245, 158, 11, 0.1); color: var(--orange); }
+        .status-tag.pending { background: rgba(212,175,55, 0.1); color: var(--orange); }
         .status-tag.rejected { background: rgba(239, 68, 68, 0.1); color: var(--red); }
         .status-tag.completed { background: rgba(20, 184, 166, 0.1); color: var(--teal); }
 
@@ -272,7 +273,7 @@
         @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
         .modal-box .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .modal-box .modal-header h3 { font-size: 17px; color: var(--primary); }
-        .modal-box .modal-header .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--gray-400); transition: color 0.3s; }
+        .modal-box .modal-header .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--gray-400); transition: color .2s; }
         .modal-box .modal-header .modal-close:hover { color: var(--red); }
         .modal-box .modal-body { font-size: 14px; color: var(--gray-600); line-height: 1.7; }
         .modal-box .modal-body .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px; gap: 10px; }
@@ -282,11 +283,11 @@
         .modal-box .modal-body input:focus, .modal-box .modal-body select:focus, .modal-box .modal-body textarea:focus { outline: none; border-color: var(--gold); background: white; }
         .modal-box .modal-body textarea { resize: vertical; min-height: 70px; }
         .modal-box .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
-        .modal-box .modal-footer .btn-submit { padding: 8px 22px; border-radius: 6px; font-weight: 700; border: none; cursor: pointer; transition: all 0.3s; font-size: 13px; background: var(--gold); color: var(--primary-dark); font-family: inherit; }
+        .modal-box .modal-footer .btn-submit { padding: 8px 22px; border-radius: 6px; font-weight: 700; border: none; cursor: pointer; transition: all .2s; font-size: 13px; background: var(--gold); color: var(--primary-dark); font-family: inherit; }
         .modal-box .modal-footer .btn-submit:hover { background: #d97706; transform: translateY(-2px); }
         .modal-box .modal-footer .btn-submit.green { background: var(--green); color: white; }
         .modal-box .modal-footer .btn-submit.red { background: var(--red); color: white; }
-        .modal-box .modal-footer .btn-cancel { padding: 8px 22px; background: var(--gray-100); color: var(--gray-600); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px; font-family: inherit; }
+        .modal-box .modal-footer .btn-cancel { padding: 8px 22px; background: var(--gray-100); color: var(--gray-600); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all .2s; font-size: 13px; font-family: inherit; }
         .status-msg { padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-top: 8px; display: none; }
         .status-msg.success { display: block; background: rgba(34, 197, 94, 0.1); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.15); }
         .status-msg.error { display: block; background: rgba(239, 68, 68, 0.1); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.15); }
@@ -296,7 +297,7 @@
         .staff-filters input, .staff-filters select { padding: 8px 14px; border: 1.5px solid var(--gray-200); border-radius: 8px; font-size: 13px; font-family: inherit; }
         .staff-filters input { flex: 1; min-width: 200px; }
         .staff-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-        .staff-stat { background: linear-gradient(135deg, rgba(15,31,61,0.06), rgba(15,31,61,0.02)); border: 1.5px solid rgba(15,31,61,0.15); border-radius: 12px; padding: 16px 14px; text-align: center; }
+        .staff-stat { background: linear-gradient(135deg, rgba(11,42,74,0.06), rgba(11,42,74,0.02)); border: 1.5px solid rgba(11,42,74,0.15); border-radius: 12px; padding: 16px 14px; text-align: center; }
         .staff-stat .ss-icon { font-size: 22px; display: block; margin-bottom: 4px; }
         .staff-stat .ss-value { font-size: 22px; font-weight: 800; color: var(--primary); }
         .staff-stat .ss-label { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
@@ -304,13 +305,13 @@
         .staff-stat.green .ss-value { color: var(--green); }
         .staff-stat.red { background: linear-gradient(135deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02)); border-color: rgba(239,68,68,0.2); }
         .staff-stat.red .ss-value { color: var(--red); }
-        .staff-stat.gold { background: linear-gradient(135deg, rgba(245,158,11,0.06), rgba(245,158,11,0.02)); border-color: rgba(245,158,11,0.2); }
+        .staff-stat.gold { background: linear-gradient(135deg, rgba(212,175,55,0.06), rgba(212,175,55,0.02)); border-color: rgba(212,175,55,0.2); }
         .staff-stat.gold .ss-value { color: var(--orange); font-size: 18px; }
 
         /* CONFIRM */
-        .confirm-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+        .confirm-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; transition: all .2s ease; }
         .confirm-overlay.show { opacity: 1; visibility: visible; }
-        .confirm-box { background: white; border-radius: 20px; max-width: 440px; width: 100%; padding: 32px 28px 24px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); transform: scale(0.85) translateY(20px); transition: all 0.35s; }
+        .confirm-box { background: white; border-radius: 20px; max-width: 440px; width: 100%; padding: 32px 28px 24px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); transform: scale(0.85) translateY(20px); transition: all  .2s; }
         .confirm-overlay.show .confirm-box { transform: scale(1) translateY(0); }
         .confirm-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 18px; }
         .confirm-icon.red { background: rgba(239, 68, 68, 0.12); border: 2px solid rgba(239, 68, 68, 0.3); color: var(--red); }
@@ -318,12 +319,12 @@
         .confirm-message { font-size: 14px; color: var(--gray-500); line-height: 1.6; margin-bottom: 24px; }
         .confirm-actions { display: flex; gap: 10px; justify-content: center; }
         .confirm-actions button { flex: 1; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; border: none; }
-        .confirm-actions .btn-confirm { background: linear-gradient(135deg, #0f1f3d 0%, #0a1628 100%); color: white; }
+        .confirm-actions .btn-confirm { background: linear-gradient(135deg, #01579B 0%, #0b2a4a 100%); color: white; }
         .confirm-actions .btn-confirm.danger { background: linear-gradient(135deg, var(--red) 0%, #dc2626 100%); }
         .confirm-actions .btn-cancel { background: var(--gray-100); color: var(--gray-700); border: 1.5px solid var(--gray-200); }
 
         /* EDIT PROFILE MODAL */
-        .edit-pic-upload-btn { position: absolute; bottom: 4px; right: 4px; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0f1f3d, #0a1628); border: 3px solid white; color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .edit-pic-upload-btn { position: absolute; bottom: 4px; right: 4px; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #01579B, #0b2a4a); border: 3px solid white; color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 
         /* MODERN CONFIRM MODAL */
         .modern-confirm-overlay {
@@ -334,7 +335,7 @@
             display: flex; align-items: center; justify-content: center;
             padding: 20px;
             opacity: 0; visibility: hidden;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: all .2s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .modern-confirm-overlay.show { opacity: 1; visibility: visible; }
         .modern-confirm-box {
@@ -343,16 +344,16 @@
             padding: 0; overflow: hidden;
             box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
             transform: scale(0.9) translateY(20px);
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: all  .2s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .modern-confirm-overlay.show .modern-confirm-box { transform: scale(1) translateY(0); }
         .modern-confirm-banner {
             height: 6px;
-            background: linear-gradient(90deg, #0f1f3d, #1a3a6b, #f59e0b);
+            background: linear-gradient(90deg, #01579B, #0288D1, #d4af37);
         }
         .modern-confirm-banner.danger { background: linear-gradient(90deg, #7f1d1d, #dc2626, #f87171); }
         .modern-confirm-banner.success { background: linear-gradient(90deg, #14532d, #22c55e, #86efac); }
-        .modern-confirm-banner.warning { background: linear-gradient(90deg, #78350f, #f59e0b, #fcd34d); }
+        .modern-confirm-banner.warning { background: linear-gradient(90deg, #78350f, #d4af37, #fcd34d); }
 
         .modern-confirm-icon-wrap { display: flex; justify-content: center; padding: 32px 24px 12px; }
         .modern-confirm-icon {
@@ -367,10 +368,10 @@
             60% { transform: scale(1.1); }
             100% { transform: scale(1); opacity: 1; }
         }
-        .modern-confirm-icon.primary { background: linear-gradient(135deg, #0f1f3d, #1a3a6b); color: white; box-shadow: 0 12px 32px rgba(15,31,61,0.35); }
+        .modern-confirm-icon.primary { background: linear-gradient(135deg, #01579B, #0288D1); color: white; box-shadow: 0 12px 32px rgba(11,42,74,0.35); }
         .modern-confirm-icon.danger { background: linear-gradient(135deg, #dc2626, #f87171); color: white; }
         .modern-confirm-icon.success { background: linear-gradient(135deg, #16a34a, #4ade80); color: white; }
-        .modern-confirm-icon.warning { background: linear-gradient(135deg, #d97706, #fbbf24); color: white; }
+        .modern-confirm-icon.warning { background: linear-gradient(135deg, #d97706, #f3d15e); color: white; }
         .modern-confirm-icon .modal-icon-pulse {
             position: absolute; inset: -8px; border-radius: 50%;
             border: 2px solid currentColor; opacity: 0.3;
@@ -381,12 +382,12 @@
             100% { transform: scale(1.4); opacity: 0; }
         }
         .modern-confirm-content { padding: 8px 32px 24px; text-align: center; }
-        .modern-confirm-title { font-size: 21px; font-weight: 800; color: #0f1f3d; margin-bottom: 10px; line-height: 1.3; }
+        .modern-confirm-title { font-size: 21px; font-weight: 800; color: #01579B; margin-bottom: 10px; line-height: 1.3; }
         .modern-confirm-msg { font-size: 14px; color: #64748b; line-height: 1.65; margin-bottom: 6px; }
         .modern-confirm-detail {
             display: inline-block; margin-top: 14px; padding: 12px 18px;
             background: #f8fafc; border-radius: 12px;
-            border-left: 4px solid #0f1f3d;
+            border-left: 4px solid #01579B;
             font-size: 13px; color: #334155; text-align: left; max-width: 100%;
         }
         .modern-confirm-detail .cd-label {
@@ -394,7 +395,7 @@
             text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; display: block;
         }
         .modern-confirm-detail .cd-value {
-            font-weight: 800; color: #0f1f3d;
+            font-weight: 800; color: #01579B;
             font-family: 'Courier New', monospace; font-size: 15px;
         }
         .modern-confirm-actions { display: flex; gap: 10px; padding: 0 24px 24px; }
@@ -411,8 +412,8 @@
             border: 1.5px solid #e2e8f0 !important;
         }
         .modern-confirm-actions .btn-confirm-primary {
-            background: linear-gradient(135deg, #0f1f3d, #0a1628);
-            color: white; box-shadow: 0 6px 20px rgba(15,31,61,0.3);
+            background: linear-gradient(135deg, #01579B, #0b2a4a);
+            color: white; box-shadow: 0 6px 20px rgba(11,42,74,0.3);
         }
         .modern-confirm-actions .btn-confirm-danger {
             background: linear-gradient(135deg, #dc2626, #b91c1c);
@@ -436,15 +437,15 @@
             box-shadow: 0 12px 40px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
             display: flex; align-items: center; gap: 14px;
             transform: translateX(450px); opacity: 0;
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: all  .2s cubic-bezier(0.16, 1, 0.3, 1);
             pointer-events: auto; position: relative; overflow: hidden;
-            border-left: 5px solid #0f1f3d;
+            border-left: 5px solid #01579B;
         }
         .modern-toast.show { transform: translateX(0); opacity: 1; }
         .modern-toast.success { border-left-color: #22c55e; }
         .modern-toast.error { border-left-color: #ef4444; }
-        .modern-toast.warning { border-left-color: #f59e0b; }
-        .modern-toast.info { border-left-color: #1a3a6b; }
+        .modern-toast.warning { border-left-color: #d4af37; }
+        .modern-toast.info { border-left-color: #0288D1; }
         .modern-toast-icon {
             width: 42px; height: 42px; border-radius: 12px;
             display: flex; align-items: center; justify-content: center;
@@ -452,8 +453,8 @@
         }
         .modern-toast.success .modern-toast-icon { background: rgba(34,197,94,0.15); }
         .modern-toast.error .modern-toast-icon { background: rgba(239,68,68,0.15); }
-        .modern-toast.warning .modern-toast-icon { background: rgba(245,158,11,0.15); }
-        .modern-toast.info .modern-toast-icon { background: rgba(15,31,61,0.15); }
+        .modern-toast.warning .modern-toast-icon { background: rgba(212,175,55,0.15); }
+        .modern-toast.info .modern-toast-icon { background: rgba(11,42,74,0.15); }
         .modern-toast-content { flex: 1; }
         .modern-toast-title { font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 2px; }
         .modern-toast-msg { font-size: 12.5px; color: #64748b; line-height: 1.4; }
@@ -471,8 +472,8 @@
         }
         .modern-toast.success .modern-toast-progress { background: #22c55e; }
         .modern-toast.error .modern-toast-progress { background: #ef4444; }
-        .modern-toast.warning .modern-toast-progress { background: #f59e0b; }
-        .modern-toast.info .modern-toast-progress { background: #1a3a6b; }
+        .modern-toast.warning .modern-toast-progress { background: #d4af37; }
+        .modern-toast.info .modern-toast-progress { background: #0288D1; }
         @keyframes modernToastProgress { from { width: 100%; } to { width: 0%; } }
 
         /* MODERN CONFIRM FORM */
@@ -514,15 +515,15 @@
         .info-banner .info-banner-text { flex: 1; color: var(--gray-600); }
 
         .info-banner.primary {
-            background: linear-gradient(135deg, rgba(15,31,61,0.06), rgba(15,31,61,0.02));
-            border: 1.5px solid rgba(15,31,61,0.2);
-            border-left: 4px solid #0f1f3d;
+            background: linear-gradient(135deg, rgba(11,42,74,0.06), rgba(11,42,74,0.02));
+            border: 1.5px solid rgba(11,42,74,0.2);
+            border-left: 4px solid #01579B;
         }
-        .info-banner.primary .info-banner-title { color: #0f1f3d; }
+        .info-banner.primary .info-banner-title { color: #01579B; }
 
         .info-banner.warning {
-            background: rgba(245,158,11,0.08);
-            border-left: 4px solid #f59e0b;
+            background: rgba(212,175,55,0.08);
+            border-left: 4px solid #d4af37;
         }
         .info-banner.warning .info-banner-title { color: #d97706; }
 
@@ -530,7 +531,7 @@
             background: rgba(20,184,166,0.08);
             border-left: 4px solid #14b8a6;
         }
-        .info-banner.teal .info-banner-title { color: #0f766e; }
+        .info-banner.teal .info-banner-title { color: #0288D1; }
 
         .stats-strip {
             display: grid;
@@ -554,7 +555,7 @@
             margin-top: 6px;
             font-family: 'Courier New', monospace;
         }
-        .strip-card.gold { background: linear-gradient(135deg, rgba(245,158,11,0.06), rgba(245,158,11,0.02)); border: 1.5px solid rgba(245,158,11,0.2); }
+        .strip-card.gold { background: linear-gradient(135deg, rgba(212,175,55,0.06), rgba(212,175,55,0.02)); border: 1.5px solid rgba(212,175,55,0.2); }
         .strip-card.gold .strip-label { color: #d97706; }
         .strip-card.gold .strip-value { color: #92400e; }
         .strip-card.indigo { background: linear-gradient(135deg, rgba(79,70,229,0.06), rgba(79,70,229,0.02)); border: 1.5px solid rgba(79,70,229,0.2); }
@@ -563,9 +564,9 @@
         .strip-card.red { background: linear-gradient(135deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02)); border: 1.5px solid rgba(239,68,68,0.2); }
         .strip-card.red .strip-label { color: #dc2626; }
         .strip-card.red .strip-value { color: #7f1d1d; }
-        .strip-card.navy { background: linear-gradient(135deg, rgba(15,31,61,0.06), rgba(15,31,61,0.02)); border: 1.5px solid rgba(15,31,61,0.2); }
-        .strip-card.navy .strip-label { color: #0f1f3d; }
-        .strip-card.navy .strip-value { color: #0a1628; }
+        .strip-card.navy { background: linear-gradient(135deg, rgba(11,42,74,0.06), rgba(11,42,74,0.02)); border: 1.5px solid rgba(11,42,74,0.2); }
+        .strip-card.navy .strip-label { color: #01579B; }
+        .strip-card.navy .strip-value { color: #0b2a4a; }
 
         .filter-pills { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
         .filter-pill {
@@ -582,7 +583,7 @@
         }
         .filter-pill:hover { border-color: var(--gold); color: var(--primary); }
         .filter-pill.active {
-            background: linear-gradient(135deg, #0f1f3d, #1a3a6b);
+            background: linear-gradient(135deg, #01579B, #0288D1);
             color: white;
             border-color: transparent;
         }
@@ -642,7 +643,7 @@
             .sidebar-dropdown-menu {
                 max-height: 0;
                 overflow: hidden;
-                transition: max-height 0.3s ease, opacity 0.25s ease;
+                transition: max-height .2s ease, opacity 0.25s ease;
                 opacity: 0;
                 background: rgba(0, 0, 0, 0.25);
                 border-radius: 0 6px 6px 0;
@@ -662,7 +663,7 @@
                 background: transparent !important;
             }
             .sidebar-dropdown-menu a:hover {
-                background: rgba(245, 158, 11, 0.15) !important;
+                background: rgba(212,175,55, 0.15) !important;
                 border-left-color: var(--gold) !important;
             }
 
@@ -676,7 +677,7 @@
             .sidebar.collapsed .sidebar-dropdown-menu {
                 position: fixed;
                 left: 78px;
-                background: #0a1628;
+                background: #0b2a4a;
                 border-radius: 10px;
                 box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
                 min-width: 220px;
@@ -701,7 +702,7 @@
                 border-left: none !important;
             }
             .sidebar.collapsed .sidebar-dropdown-menu a:hover {
-                background: rgba(245, 158, 11, 0.25) !important;
+                background: rgba(212,175,55, 0.25) !important;
             }
             /* ============================================================
             MODERN APPROVAL TABS — Navy + Gold Theme
@@ -709,7 +710,7 @@
 
             /* Header ya tab */
             .modern-tab-header {
-                background: linear-gradient(135deg, #0f1f3d 0%, #1a3a6b 100%);
+                background: linear-gradient(135deg, #01579B 0%, #0288D1 100%);
                 padding: 22px 28px;
                 border-radius: 16px 16px 0 0;
                 display: flex;
@@ -725,7 +726,7 @@
                 position: absolute;
                 top: -60px; right: -60px;
                 width: 200px; height: 200px;
-                background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%);
+                background: radial-gradient(circle, rgba(212,175,55,0.15) 0%, transparent 70%);
                 border-radius: 50%;
             }
             .modern-tab-header .mth-left {
@@ -735,8 +736,8 @@
             .modern-tab-header .mth-icon {
                 width: 48px; height: 48px;
                 border-radius: 14px;
-                background: rgba(245, 158, 11, 0.15);
-                border: 1.5px solid rgba(245, 158, 11, 0.3);
+                background: rgba(212,175,55, 0.15);
+                border: 1.5px solid rgba(212,175,55, 0.3);
                 display: flex; align-items: center; justify-content: center;
                 font-size: 24px;
             }
@@ -749,9 +750,9 @@
                 font-weight: 500;
             }
             .modern-tab-header .mth-badge {
-                background: rgba(245, 158, 11, 0.2);
-                border: 1px solid rgba(245, 158, 11, 0.4);
-                color: #fbbf24;
+                background: rgba(212,175,55, 0.2);
+                border: 1px solid rgba(212,175,55, 0.4);
+                color: #f3d15e;
                 padding: 8px 16px;
                 border-radius: 20px;
                 font-size: 12px; font-weight: 800;
@@ -761,9 +762,9 @@
 
             /* Info banner ya kisasa */
             .modern-info-banner {
-                background: linear-gradient(135deg, rgba(15,31,61,0.04), rgba(15,31,61,0.01));
-                border: 1.5px solid rgba(15,31,61,0.12);
-                border-left: 4px solid #0f1f3d;
+                background: linear-gradient(135deg, rgba(11,42,74,0.04), rgba(11,42,74,0.01));
+                border: 1.5px solid rgba(11,42,74,0.12);
+                border-left: 4px solid #01579B;
                 border-radius: 12px;
                 padding: 16px 20px;
                 margin-bottom: 20px;
@@ -772,14 +773,14 @@
             .modern-info-banner .mib-icon {
                 width: 38px; height: 38px;
                 border-radius: 10px;
-                background: rgba(245,158,11,0.15);
+                background: rgba(212,175,55,0.15);
                 color: #d97706;
                 display: flex; align-items: center; justify-content: center;
                 font-size: 18px; flex-shrink: 0;
             }
             .modern-info-banner .mib-title {
                 font-size: 13px; font-weight: 800;
-                color: #0f1f3d; margin-bottom: 3px;
+                color: #01579B; margin-bottom: 3px;
             }
             .modern-info-banner .mib-text {
                 font-size: 12.5px; color: #64748b;
@@ -804,28 +805,28 @@
             }
             .modern-stat-card:hover {
                 transform: translateY(-3px);
-                box-shadow: 0 12px 32px rgba(15,31,61,0.1);
-                border-color: #0f1f3d;
+                box-shadow: 0 12px 32px rgba(11,42,74,0.1);
+                border-color: #01579B;
             }
             .modern-stat-card::after {
                 content: '';
                 position: absolute;
                 top: 0; left: 0;
                 width: 4px; height: 100%;
-                background: #0f1f3d;
+                background: #01579B;
             }
-            .modern-stat-card.gold::after { background: #f59e0b; }
+            .modern-stat-card.gold::after { background: #d4af37; }
             .modern-stat-card.green::after { background: #16a34a; }
             .modern-stat-card.red::after { background: #dc2626; }
             .modern-stat-card .msc-icon {
                 width: 40px; height: 40px;
                 border-radius: 10px;
-                background: rgba(15,31,61,0.08);
+                background: rgba(11,42,74,0.08);
                 display: flex; align-items: center; justify-content: center;
                 font-size: 20px;
                 margin-bottom: 10px;
             }
-            .modern-stat-card.gold .msc-icon { background: rgba(245,158,11,0.12); }
+            .modern-stat-card.gold .msc-icon { background: rgba(212,175,55,0.12); }
             .modern-stat-card.green .msc-icon { background: rgba(22,163,74,0.12); }
             .modern-stat-card.red .msc-icon { background: rgba(220,38,38,0.12); }
             .modern-stat-card .msc-label {
@@ -837,7 +838,7 @@
             }
             .modern-stat-card .msc-value {
                 font-size: 22px; font-weight: 900;
-                color: #0f1f3d;
+                color: #01579B;
                 font-family: 'Courier New', monospace;
                 letter-spacing: -0.5px;
             }
@@ -867,14 +868,14 @@
                 gap: 6px;
             }
             .modern-filter-pill:hover {
-                border-color: #0f1f3d;
-                color: #0f1f3d;
+                border-color: #01579B;
+                color: #01579B;
             }
             .modern-filter-pill.active {
-                background: linear-gradient(135deg, #0f1f3d, #1a3a6b);
+                background: linear-gradient(135deg, #01579B, #0288D1);
                 color: white;
                 border-color: transparent;
-                box-shadow: 0 4px 12px rgba(15,31,61,0.25);
+                box-shadow: 0 4px 12px rgba(11,42,74,0.25);
             }
 
             /* Request card za kisasa */
@@ -889,7 +890,7 @@
                 overflow: hidden;
             }
             .modern-request-card:hover {
-                box-shadow: 0 8px 24px rgba(15,31,61,0.08);
+                box-shadow: 0 8px 24px rgba(11,42,74,0.08);
                 border-color: #cbd5e1;
             }
             .modern-request-card::before {
@@ -897,9 +898,9 @@
                 position: absolute;
                 left: 0; top: 0;
                 width: 4px; height: 100%;
-                background: #0f1f3d;
+                background: #01579B;
             }
-            .modern-request-card.pending::before { background: #f59e0b; }
+            .modern-request-card.pending::before { background: #d4af37; }
             .modern-request-card.approved::before { background: #16a34a; }
             .modern-request-card.rejected::before { background: #dc2626; }
 
@@ -925,7 +926,7 @@
             .mrc-id {
                 font-family: 'Courier New', monospace;
                 font-weight: 900;
-                color: #0f1f3d;
+                color: #01579B;
                 font-size: 14px;
                 letter-spacing: -0.3px;
             }
@@ -940,8 +941,8 @@
                 text-transform: uppercase;
                 letter-spacing: 0.6px;
             }
-            .mrc-badge.navy { background: rgba(15,31,61,0.1); color: #0f1f3d; }
-            .mrc-badge.gold { background: rgba(245,158,11,0.15); color: #b45309; }
+            .mrc-badge.navy { background: rgba(11,42,74,0.1); color: #01579B; }
+            .mrc-badge.gold { background: rgba(212,175,55,0.15); color: #b45309; }
             .mrc-badge.green { background: rgba(22,163,74,0.12); color: #15803d; }
             .mrc-badge.red { background: rgba(220,38,38,0.12); color: #b91c1c; }
             .mrc-title {
@@ -967,7 +968,7 @@
             .mrc-amount {
                 font-size: 24px;
                 font-weight: 900;
-                color: #0f1f3d;
+                color: #01579B;
                 font-family: 'Courier New', monospace;
                 letter-spacing: -0.5px;
                 line-height: 1.1;
@@ -1004,14 +1005,14 @@
             }
             .mrc-btn:hover { transform: translateY(-1px); }
             .mrc-btn.primary {
-                background: linear-gradient(135deg, #0f1f3d, #1a3a6b);
+                background: linear-gradient(135deg, #01579B, #0288D1);
                 color: white;
-                box-shadow: 0 4px 12px rgba(15,31,61,0.25);
+                box-shadow: 0 4px 12px rgba(11,42,74,0.25);
             }
             .mrc-btn.gold {
-                background: linear-gradient(135deg, #f59e0b, #d97706);
+                background: linear-gradient(135deg, #d4af37, #d97706);
                 color: white;
-                box-shadow: 0 4px 12px rgba(245,158,11,0.3);
+                box-shadow: 0 4px 12px rgba(212,175,55,0.3);
             }
             .mrc-btn.success {
                 background: linear-gradient(135deg, #16a34a, #15803d);
@@ -1055,8 +1056,8 @@
             .modern-empty-state .mes-icon {
                 width: 90px; height: 90px;
                 border-radius: 50%;
-                background: linear-gradient(135deg, rgba(15,31,61,0.06), rgba(15,31,61,0.02));
-                border: 2px dashed rgba(15,31,61,0.15);
+                background: linear-gradient(135deg, rgba(11,42,74,0.06), rgba(11,42,74,0.02));
+                border: 2px dashed rgba(11,42,74,0.15);
                 display: flex; align-items: center; justify-content: center;
                 font-size: 40px;
                 margin: 0 auto 20px;
@@ -1084,7 +1085,7 @@
                 grid-template-columns: 50px 1.5fr 1.2fr 1fr 1fr 1fr 100px 130px;
                 gap: 12px;
                 padding: 14px 20px;
-                background: linear-gradient(135deg, #0f1f3d, #1a3a6b);
+                background: linear-gradient(135deg, #01579B, #0288D1);
                 font-size: 10px;
                 font-weight: 800;
                 color: rgba(255,255,255,0.85);
@@ -1104,7 +1105,7 @@
             .modern-staff-table .mst-row:last-child { border-bottom: none; }
             .modern-staff-table .mst-num {
                 font-weight: 900;
-                color: #f59e0b;
+                color: #d4af37;
                 font-size: 13px;
             }
             .modern-staff-table .mst-name {
@@ -1115,7 +1116,7 @@
             .modern-staff-table .mst-id {
                 font-family: 'Courier New', monospace;
                 font-size: 11px;
-                color: #0f1f3d;
+                color: #01579B;
                 font-weight: 700;
             }
 
@@ -1185,19 +1186,19 @@
             }
 
             .action-dropdown-menu button.view:hover { background: rgba(59, 130, 246, 0.1); color: #2563eb; }
-            .action-dropdown-menu button.book:hover { background: rgba(15, 31, 61, 0.1); color: #0f1f3d; }
+            .action-dropdown-menu button.book:hover { background: rgba(11,42,74, 0.1); color: #01579B; }
             .action-dropdown-menu button.review:hover { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
             .action-dropdown-menu button.submit:hover { background: rgba(22, 163, 74, 0.1); color: #16a34a; }
            /* ============================================================
             STRATEGIC PLAN v6.0 — Document-First CSS
             ============================================================ */
 
-            .sp-header { position: relative; background: linear-gradient(135deg, #0a1628 0%, #0f1f3d 45%, #1a3a6b 100%); border-radius: 20px; padding: 32px 36px; margin-bottom: 22px; overflow: hidden; box-shadow: 0 16px 40px rgba(15, 31, 61, 0.25); }
-            .sp-header-bg { position: absolute; inset: 0; background: radial-gradient(circle at 15% 20%, rgba(245,158,11,0.18) 0%, transparent 45%), radial-gradient(circle at 85% 80%, rgba(245,158,11,0.10) 0%, transparent 55%); pointer-events: none; }
+            .sp-header { position: relative; background: linear-gradient(135deg, #0b2a4a 0%, #01579B 45%, #0288D1 100%); border-radius: 20px; padding: 32px 36px; margin-bottom: 22px; overflow: hidden; box-shadow: 0 16px 40px rgba(11,42,74, 0.25); }
+            .sp-header-bg { position: absolute; inset: 0; background: radial-gradient(circle at 15% 20%, rgba(212,175,55,0.18) 0%, transparent 45%), radial-gradient(circle at 85% 80%, rgba(212,175,55,0.10) 0%, transparent 55%); pointer-events: none; }
             .sp-header-inner { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; z-index: 1; }
             .sp-header-left { display: flex; align-items: center; gap: 20px; }
-            .sp-brand-mark { width: 70px; height: 70px; border-radius: 18px; background: linear-gradient(135deg, rgba(245,158,11,0.25), rgba(245,158,11,0.08)); border: 1.5px solid rgba(245,158,11,0.45); display: flex; align-items: center; justify-content: center; font-size: 36px; flex-shrink: 0; }
-            .sp-eyebrow { font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 6px; }
+            .sp-brand-mark { width: 70px; height: 70px; border-radius: 18px; background: linear-gradient(135deg, rgba(212,175,55,0.25), rgba(212,175,55,0.08)); border: 1.5px solid rgba(212,175,55,0.45); display: flex; align-items: center; justify-content: center; font-size: 36px; flex-shrink: 0; }
+            .sp-eyebrow { font-size: 11px; font-weight: 800; color: #f3d15e; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 6px; }
             .sp-title { font-size: 28px; font-weight: 900; color: white; margin: 0 0 6px 0; letter-spacing: -0.5px; line-height: 1.15; }
             .sp-subtitle { font-size: 13px; color: rgba(255,255,255,0.65); font-weight: 500; font-style: italic; }
             .sp-header-actions { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
@@ -1205,52 +1206,52 @@
             .sp-btn:hover { transform: translateY(-2px); }
             .sp-btn-ghost { background: rgba(255,255,255,0.10); color: white; border: 1px solid rgba(255,255,255,0.25); }
             .sp-btn-ghost:hover { background: rgba(255,255,255,0.18); }
-            .sp-btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0a1628; box-shadow: 0 6px 20px rgba(245,158,11,0.35); }
+            .sp-btn-gold { background: linear-gradient(135deg, #f3d15e, #d97706); color: #0b2a4a; box-shadow: 0 6px 20px rgba(212,175,55,0.35); }
 
             .sp-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
-            .sp-kpi-card { background: white; border-radius: 16px; padding: 22px 24px; display: flex; align-items: center; gap: 18px; border: 1.5px solid #e5e7eb; position: relative; overflow: hidden; transition: all 0.25s; box-shadow: 0 4px 14px rgba(15,31,61,0.04); }
-            .sp-kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #0f1f3d; }
-            .sp-kpi-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(15,31,61,0.10); }
-            .sp-kpi-icon { width: 56px; height: 56px; border-radius: 14px; background: rgba(15,31,61,0.06); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; }
+            .sp-kpi-card { background: white; border-radius: 16px; padding: 22px 24px; display: flex; align-items: center; gap: 18px; border: 1.5px solid #e5e7eb; position: relative; overflow: hidden; transition: all 0.25s; box-shadow: 0 4px 14px rgba(11,42,74,0.04); }
+            .sp-kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #01579B; }
+            .sp-kpi-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(11,42,74,0.10); }
+            .sp-kpi-icon { width: 56px; height: 56px; border-radius: 14px; background: rgba(11,42,74,0.06); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; }
             .sp-kpi-label { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-            .sp-kpi-value { font-size: 28px; font-weight: 900; color: #0f1f3d; font-family: 'Courier New', monospace; letter-spacing: -1px; line-height: 1; }
+            .sp-kpi-value { font-size: 28px; font-weight: 900; color: #01579B; font-family: 'Courier New', monospace; letter-spacing: -1px; line-height: 1; }
             .sp-kpi-foot { font-size: 11px; color: #94a3b8; margin-top: 6px; font-weight: 600; }
             .sp-kpi-progress::before { background: #d97706; }
-            .sp-kpi-progress .sp-kpi-icon { background: rgba(245,158,11,0.10); }
+            .sp-kpi-progress .sp-kpi-icon { background: rgba(212,175,55,0.10); }
             .sp-kpi-progress .sp-kpi-value { color: #d97706; }
             .sp-kpi-completed::before { background: #16a34a; }
             .sp-kpi-completed .sp-kpi-icon { background: rgba(22,163,74,0.10); }
             .sp-kpi-completed .sp-kpi-value { color: #16a34a; }
-            .sp-kpi-health::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
-            .sp-kpi-health .sp-kpi-icon { background: rgba(245,158,11,0.14); }
+            .sp-kpi-health::before { background: linear-gradient(180deg, #d4af37, #d97706); }
+            .sp-kpi-health .sp-kpi-icon { background: rgba(212,175,55,0.14); }
             .sp-kpi-health .sp-kpi-value { color: #d97706; }
 
-            .sp-workspace { background: white; border-radius: 18px; border: 1.5px solid #e5e7eb; box-shadow: 0 8px 28px rgba(15,31,61,0.05); overflow: hidden; }
+            .sp-workspace { background: white; border-radius: 18px; border: 1.5px solid #e5e7eb; box-shadow: 0 8px 28px rgba(11,42,74,0.05); overflow: hidden; }
             .sp-tabs { display: flex; gap: 0; background: #f8fafc; border-bottom: 1.5px solid #e5e7eb; padding: 0 24px; overflow-x: auto; }
             .sp-tab-btn { padding: 16px 24px; background: transparent; border: none; border-bottom: 3px solid transparent; color: #64748b; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.2s; white-space: nowrap; }
-            .sp-tab-btn.active { color: #0f1f3d; border-bottom-color: #f59e0b; background: white; }
+            .sp-tab-btn.active { color: #01579B; border-bottom-color: #d4af37; background: white; }
             .sp-view { display: none; padding: 26px 28px 32px; }
             .sp-view.active { display: block; }
 
             .sp-toolbar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #f1f5f9; }
             .sp-filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
             .sp-filter-btn { padding: 8px 16px; background: #f8fafc; color: #475569; border: 1.5px solid #e5e7eb; border-radius: 8px; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; transition: all 0.2s; }
-            .sp-filter-btn.active { background: linear-gradient(135deg, #0f1f3d, #1a3a6b); color: white; border-color: transparent; }
+            .sp-filter-btn.active { background: linear-gradient(135deg, #01579B, #0288D1); color: white; border-color: transparent; }
             .sp-search { flex: 1; min-width: 240px; }
             .sp-search input { width: 100%; padding: 11px 16px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 13px; font-family: inherit; background: #f8fafc; }
-            .sp-search input:focus { outline: none; border-color: #f59e0b; background: white; }
+            .sp-search input:focus { outline: none; border-color: #d4af37; background: white; }
 
-            .sp-info-banner { display: flex; gap: 14px; padding: 16px 20px; background: linear-gradient(135deg, rgba(15,31,61,0.04), rgba(15,31,61,0.01)); border-left: 4px solid #f59e0b; border-radius: 10px; margin-bottom: 20px; align-items: flex-start; }
-            .sp-info-icon { width: 42px; height: 42px; border-radius: 10px; background: rgba(245,158,11,0.14); color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
-            .sp-info-title { font-size: 13px; font-weight: 800; color: #0f1f3d; margin-bottom: 3px; }
+            .sp-info-banner { display: flex; gap: 14px; padding: 16px 20px; background: linear-gradient(135deg, rgba(11,42,74,0.04), rgba(11,42,74,0.01)); border-left: 4px solid #d4af37; border-radius: 10px; margin-bottom: 20px; align-items: flex-start; }
+            .sp-info-icon { width: 42px; height: 42px; border-radius: 10px; background: rgba(212,175,55,0.14); color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+            .sp-info-title { font-size: 13px; font-weight: 800; color: #01579B; margin-bottom: 3px; }
             .sp-info-text { font-size: 12px; color: #64748b; line-height: 1.6; }
 
             .sp-plan-card { background: white; border-radius: 14px; border: 1.5px solid #e5e7eb; padding: 22px 26px; margin-bottom: 14px; position: relative; overflow: hidden; transition: all 0.25s; }
-            .sp-plan-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #0f1f3d; }
-            .sp-plan-card.status-progress::before { background: linear-gradient(180deg, #d97706, #f59e0b); }
+            .sp-plan-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #01579B; }
+            .sp-plan-card.status-progress::before { background: linear-gradient(180deg, #d97706, #d4af37); }
             .sp-plan-card.status-completed::before { background: linear-gradient(180deg, #16a34a, #15803d); }
             .sp-plan-card.status-hold::before { background: linear-gradient(180deg, #dc2626, #b91c1c); }
-            .sp-plan-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(15,31,61,0.10); }
+            .sp-plan-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(11,42,74,0.10); }
 
             /* File type badges */
             .sp-file-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; }
@@ -1262,16 +1263,16 @@
 
             /* Roadmap */
             .sp-roadmap-wrap { background: white; border-radius: 14px; border: 1.5px solid #e5e7eb; overflow: hidden; }
-            .sp-roadmap-header { display: grid; grid-template-columns: 280px repeat(5, 1fr); background: linear-gradient(135deg, #0f1f3d, #1a3a6b); color: white; padding: 16px 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; border-bottom: 3px solid #f59e0b; }
-            .sp-roadmap-header .sp-rh-year { text-align: center; color: #fbbf24; }
+            .sp-roadmap-header { display: grid; grid-template-columns: 280px repeat(5, 1fr); background: linear-gradient(135deg, #01579B, #0288D1); color: white; padding: 16px 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; border-bottom: 3px solid #d4af37; }
+            .sp-roadmap-header .sp-rh-year { text-align: center; color: #f3d15e; }
             .sp-roadmap-body { padding: 12px 20px; }
             .sp-roadmap-row { display: grid; grid-template-columns: 280px repeat(5, 1fr); align-items: center; padding: 14px 0; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
             .sp-roadmap-row:hover { background: #f8fafc; }
-            .sp-roadmap-label-title { font-size: 13px; font-weight: 800; color: #0f1f3d; line-height: 1.3; margin-bottom: 4px; }
+            .sp-roadmap-label-title { font-size: 13px; font-weight: 800; color: #01579B; line-height: 1.3; margin-bottom: 4px; }
             .sp-roadmap-label-meta { font-size: 10.5px; color: #64748b; font-weight: 600; }
             .sp-roadmap-cell { padding: 0 6px; height: 40px; display: flex; align-items: center; justify-content: center; }
-            .sp-roadmap-bar { height: 28px; border-radius: 8px; background: linear-gradient(135deg, #0f1f3d, #1a3a6b); width: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
-            .sp-roadmap-bar.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+            .sp-roadmap-bar { height: 28px; border-radius: 8px; background: linear-gradient(135deg, #01579B, #0288D1); width: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+            .sp-roadmap-bar.gold { background: linear-gradient(135deg, #d4af37, #d97706); }
             .sp-roadmap-bar.green { background: linear-gradient(135deg, #16a34a, #15803d); }
             .sp-roadmap-bar.red { background: linear-gradient(135deg, #dc2626, #b91c1c); }
             .sp-roadmap-bar.blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
@@ -1279,26 +1280,26 @@
             /* Analytics */
             .sp-analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
             .sp-analytics-card { background: white; border-radius: 14px; border: 1.5px solid #e5e7eb; padding: 22px 24px; }
-            .sp-analytics-card h4 { font-size: 13px; font-weight: 800; color: #0f1f3d; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px 0; padding-bottom: 10px; border-bottom: 2px solid #f59e0b; display: inline-block; }
+            .sp-analytics-card h4 { font-size: 13px; font-weight: 800; color: #01579B; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px 0; padding-bottom: 10px; border-bottom: 2px solid #d4af37; display: inline-block; }
             .sp-stat-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px dashed #f1f5f9; font-size: 13px; }
             .sp-stat-row:last-child { border-bottom: none; }
             .sp-stat-row-label { color: #64748b; font-weight: 600; }
-            .sp-stat-row-value { color: #0f1f3d; font-weight: 800; font-family: 'Courier New', monospace; }
+            .sp-stat-row-value { color: #01579B; font-weight: 800; font-family: 'Courier New', monospace; }
             .sp-progress-bar { width: 100%; height: 10px; background: #f1f5f9; border-radius: 6px; overflow: hidden; margin-top: 8px; }
-            .sp-progress-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #0f1f3d, #1a3a6b, #f59e0b); transition: width 0.6s ease; }
+            .sp-progress-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #01579B, #0288D1, #d4af37); transition: width  .2s ease; }
 
             /* Upload modal */
             .sp-upload-zone { border: 2.5px dashed #cbd5e1; border-radius: 14px; padding: 40px 20px; text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.25s; }
-            .sp-upload-zone:hover, .sp-upload-zone.dragover { border-color: #f59e0b; background: rgba(245,158,11,0.04); }
+            .sp-upload-zone:hover, .sp-upload-zone.dragover { border-color: #d4af37; background: rgba(212,175,55,0.04); }
             .sp-upload-zone .uz-icon { font-size: 48px; margin-bottom: 12px; display: block; }
-            .sp-upload-zone .uz-title { font-size: 15px; font-weight: 800; color: #0f1f3d; margin-bottom: 4px; }
+            .sp-upload-zone .uz-title { font-size: 15px; font-weight: 800; color: #01579B; margin-bottom: 4px; }
             .sp-upload-zone .uz-sub { font-size: 12px; color: #64748b; }
             .sp-upload-zone .uz-types { font-size: 10px; color: #94a3b8; margin-top: 12px; font-weight: 700; letter-spacing: 0.5px; }
 
             .sp-file-preview { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #f8fafc; border: 1.5px solid #e5e7eb; border-radius: 10px; margin-top: 14px; }
             .sp-file-preview .fp-icon { font-size: 32px; flex-shrink: 0; }
             .sp-file-preview .fp-info { flex: 1; min-width: 0; }
-            .sp-file-preview .fp-name { font-size: 13px; font-weight: 800; color: #0f1f3d; word-break: break-all; }
+            .sp-file-preview .fp-name { font-size: 13px; font-weight: 800; color: #01579B; word-break: break-all; }
             .sp-file-preview .fp-size { font-size: 11px; color: #64748b; margin-top: 3px; }
             .sp-file-preview .fp-remove { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(220,38,38,0.2); background: rgba(220,38,38,0.1); color: #dc2626; cursor: pointer; font-size: 16px; font-weight: 900; }
 
@@ -1311,13 +1312,13 @@
             ============================================================ */
 
             .report-header-hero { 
-                background: linear-gradient(135deg, #0f1f3d 0%, #1a3a6b 50%, #0f1f3d 100%); 
+                background: linear-gradient(135deg, #01579B 0%, #0288D1 50%, #01579B 100%); 
                 border-radius: 20px; padding: 28px 32px; color: white; margin-bottom: 20px; 
-                position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(15,31,61,0.3); 
+                position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(11,42,74,0.3); 
             }
             .report-header-hero::before { 
                 content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; 
-                background: radial-gradient(circle, rgba(245,158,11,0.3) 0%, transparent 70%); 
+                background: radial-gradient(circle, rgba(212,175,55,0.3) 0%, transparent 70%); 
                 border-radius: 50%; pointer-events: none; 
             }
             .report-hero-content { 
@@ -1348,7 +1349,7 @@
             .report-kpi-card { 
                 background: white; border-radius: 16px; padding: 20px; border: 1px solid var(--gray-200); 
                 border-left: 4px solid var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
-                transition: all 0.3s; 
+                transition: all .2s; 
             }
             .report-kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
             .report-kpi-icon { font-size: 24px; margin-bottom: 12px; display: block; }
@@ -1361,7 +1362,7 @@
                 box-shadow: 0 4px 20px rgba(15,23,42,0.04); margin-bottom: 20px; overflow: hidden; 
             }
             .report-section-header { 
-                background: linear-gradient(135deg, #0f1f3d, #1a3a6b); padding: 14px 24px; 
+                background: linear-gradient(135deg, #01579B, #0288D1); padding: 14px 24px; 
                 display: flex; justify-content: space-between; align-items: center; color: white; 
             }
             .report-section-header h3 { font-size: 15px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px; }
@@ -1405,14 +1406,14 @@
             #tab8 .data-table tbody td:nth-child(2) {
                 text-align: center !important;
                 font-weight: 700 !important;
-                color: #0f1f3d !important;
+                color: #01579B !important;
             }
 
             #tab8 .data-table tbody td:nth-child(3) {
                 text-align: right !important;
                 font-family: 'Courier New', monospace !important;
                 font-weight: 700 !important;
-                color: #0f1f3d !important;
+                color: #01579B !important;
             }
 
             /* 5. Weka mstari mwembamba kati ya rows */
@@ -1427,19 +1428,19 @@
             /* 6. Weka column ya kwanza (Category) iwe bold */
             #tab8 .data-table tbody td:first-child {
                 font-weight: 700 !important;
-                color: #0f1f3d !important;
+                color: #01579B !important;
             }
             /* ============================================================
             DASHBOARD HERO & KPI (Manager Overview)
             ============================================================ */
             .dashboard-hero { 
-                background: linear-gradient(135deg, #0f1f3d 0%, #1a3a6b 50%, #0f1f3d 100%); 
+                background: linear-gradient(135deg, #01579B 0%, #0288D1 50%, #01579B 100%); 
                 border-radius: 20px; padding: 28px 32px; color: white; margin-bottom: 20px; 
-                position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(15,31,61,0.3); 
+                position: relative; overflow: hidden; box-shadow: 0 15px 40px rgba(11,42,74,0.3); 
             }
             .dashboard-hero::before { 
                 content: ''; position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; 
-                background: radial-gradient(circle, rgba(245,158,11,0.3) 0%, transparent 70%); 
+                background: radial-gradient(circle, rgba(212,175,55,0.3) 0%, transparent 70%); 
                 border-radius: 50%; pointer-events: none; 
             }
             .hero-content { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
@@ -1447,11 +1448,11 @@
             .hero-sub { font-size: 13px; opacity: 0.8; margin-top: 6px; }
             .hero-widget { text-align: right; }
             .hero-widget-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.7; text-transform: uppercase; }
-            .hero-widget-value { font-size: 32px; font-weight: 900; color: #fbbf24; font-family: 'Courier New', monospace; }
+            .hero-widget-value { font-size: 32px; font-weight: 900; color: #f3d15e; font-family: 'Courier New', monospace; }
 
             .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-            .kpi-card { background: white; border-radius: 14px; padding: 18px 20px; border: 1px solid var(--gray-200); border-left: 4px solid var(--primary); box-shadow: 0 2px 10px rgba(15,31,61,0.05); transition: all 0.25s; }
-            .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(15,31,61,0.12); }
+            .kpi-card { background: white; border-radius: 14px; padding: 18px 20px; border: 1px solid var(--gray-200); border-left: 4px solid var(--primary); box-shadow: 0 2px 10px rgba(11,42,74,0.05); transition: all 0.25s; }
+            .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(11,42,74,0.12); }
             .kpi-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
             .kpi-label { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
             .kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #f8fafc; color: var(--primary); }
@@ -1461,12 +1462,12 @@
             .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
 
             .module-card { background: white; border-radius: 16px; border: 1px solid var(--gray-200); overflow: hidden; box-shadow: 0 4px 20px rgba(15,23,42,0.04); transition: all 0.25s; }
-            .module-card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(15,31,61,0.15); }
+            .module-card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(11,42,74,0.15); }
             .module-header { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; color: white; }
             .module-body { padding: 14px 20px; }
 
             .activity-card { background: white; border-radius: 16px; border: 1px solid var(--gray-200); overflow: hidden; box-shadow: 0 4px 20px rgba(15,23,42,0.04); }
-            .activity-header { background: linear-gradient(135deg, #0f1f3d, #1a3a6b); padding: 14px 20px; color: white; font-size: 14px; font-weight: 800; }
+            .activity-header { background: linear-gradient(135deg, #01579B, #0288D1); padding: 14px 20px; color: white; font-size: 14px; font-weight: 800; }
             .activity-body { padding: 8px 0; max-height: 350px; overflow-y: auto; }
             .activity-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
             .activity-item:hover { background: #f8fafc; }
@@ -1476,7 +1477,7 @@
             .activity-title { font-size: 13px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .activity-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
             .activity-amount { text-align: right; flex-shrink: 0; }
-            .activity-amount-value { font-size: 14px; font-weight: 900; font-family: 'Courier New', monospace; color: #0f1f3d; }
+            .activity-amount-value { font-size: 14px; font-weight: 900; font-family: 'Courier New', monospace; color: #01579B; }
             .activity-amount-status { font-size: 9px; font-weight: 800; text-transform: uppercase; margin-top: 3px; }
 
             @media (max-width: 1024px) { .chart-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -1487,10 +1488,10 @@
 
             /* 1. SIDEBAR BACKGROUND */
             .sidebar {
-                background: linear-gradient(180deg, rgba(10, 22, 40, 0.98) 0%, rgba(15, 31, 61, 0.98) 100%) !important;
+                background: linear-gradient(180deg, rgba(10, 22, 40, 0.98) 0%, rgba(11,42,74, 0.98) 100%) !important;
                 backdrop-filter: blur(20px) !important;
                 -webkit-backdrop-filter: blur(20px) !important;
-                border-right: 1px solid rgba(245, 158, 11, 0.15) !important;
+                border-right: 1px solid rgba(212,175,55, 0.15) !important;
                 box-shadow: 4px 0 30px rgba(0, 0, 0, 0.3) !important;
                 padding: 24px 16px !important;
             }
@@ -1504,15 +1505,15 @@
             .sidebar-brand .logo-img {
                 width: 80px !important;
                 height: 80px !important;
-                border: 3px solid #f59e0b !important;
+                border: 3px solid #d4af37 !important;
                 padding: 3px !important;
                 background: white !important;
-                box-shadow: 0 8px 25px rgba(245, 158, 11, 0.25) !important;
-                transition: all 0.3s ease !important;
+                box-shadow: 0 8px 25px rgba(212,175,55, 0.25) !important;
+                transition: all .2s ease !important;
             }
             .sidebar-brand .logo-img:hover {
                 transform: scale(1.05) rotate(3deg) !important;
-                box-shadow: 0 12px 35px rgba(245, 158, 11, 0.4) !important;
+                box-shadow: 0 12px 35px rgba(212,175,55, 0.4) !important;
             }
             .sidebar-brand .brand-name {
                 font-size: 16px !important;
@@ -1522,7 +1523,7 @@
                 margin-top: 8px !important;
             }
             .sidebar-brand .brand-name span {
-                color: #f59e0b !important;
+                color: #d4af37 !important;
                 display: block !important;
                 font-size: 14px !important;
                 margin-top: 2px !important;
@@ -1538,7 +1539,7 @@
             .sidebar-label {
                 font-size: 10px !important;
                 font-weight: 800 !important;
-                color: rgba(245, 158, 11, 0.7) !important;
+                color: rgba(212,175,55, 0.7) !important;
                 text-transform: uppercase !important;
                 letter-spacing: 2.5px !important;
                 margin: 20px 0 12px 8px !important;
@@ -1568,8 +1569,8 @@
             /* 5. HOVER EFFECT (Iliyoboreshwa) */
             .sidebar-nav a:hover {
                 color: white !important;
-                background: rgba(245, 158, 11, 0.08) !important;
-                border-left-color: rgba(245, 158, 11, 0.5) !important;
+                background: rgba(212,175,55, 0.08) !important;
+                border-left-color: rgba(212,175,55, 0.5) !important;
                 transform: translateX(4px) !important;
                 padding-left: 18px !important;
             }
@@ -1580,10 +1581,10 @@
             /* 6. ACTIVE STATE (Ya Dhahabu) */
             .sidebar-nav a.active {
                 color: white !important;
-                background: linear-gradient(90deg, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.05) 100%) !important;
-                border-left-color: #f59e0b !important;
+                background: linear-gradient(90deg, rgba(212,175,55, 0.2) 0%, rgba(212,175,55, 0.05) 100%) !important;
+                border-left-color: #d4af37 !important;
                 font-weight: 700 !important;
-                box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15) !important;
+                box-shadow: 0 4px 15px rgba(212,175,55, 0.15) !important;
             }
             .sidebar-nav a.active .nav-text {
                 color: white !important;
@@ -1596,9 +1597,9 @@
                 transform: translateY(-50%) !important;
                 width: 4px !important;
                 height: 60% !important;
-                background: #f59e0b !important;
+                background: #d4af37 !important;
                 border-radius: 0 4px 4px 0 !important;
-                box-shadow: 0 0 12px rgba(245, 158, 11, 0.6) !important;
+                box-shadow: 0 0 12px rgba(212,175,55, 0.6) !important;
             }
 
             /* 7. ICON SIZE */
@@ -1617,15 +1618,15 @@
 
             /* 9. BADGE */
             .sidebar-nav a .nav-badge {
-                background: linear-gradient(135deg, #f59e0b, #d97706) !important;
-                color: #0a1628 !important;
+                background: linear-gradient(135deg, #d4af37, #d97706) !important;
+                color: #0b2a4a !important;
                 font-size: 10px !important;
                 font-weight: 900 !important;
                 padding: 2px 8px !important;
                 border-radius: 10px !important;
                 min-width: 22px !important;
                 text-align: center !important;
-                box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4) !important;
+                box-shadow: 0 2px 6px rgba(212,175,55, 0.4) !important;
             }
 
             /* 10. DROPDOWN MENU */
@@ -1646,30 +1647,30 @@
             }
             .sidebar-dropdown-toggle:hover {
                 color: white !important;
-                background: rgba(245, 158, 11, 0.08) !important;
+                background: rgba(212,175,55, 0.08) !important;
             }
             .sidebar-dropdown-toggle .nav-arrow {
                 color: rgba(255, 255, 255, 0.4) !important;
-                transition: transform 0.3s ease !important;
+                transition: transform .2s ease !important;
             }
             .sidebar-dropdown.open .sidebar-dropdown-toggle .nav-arrow {
                 transform: rotate(180deg) !important;
-                color: #f59e0b !important;
+                color: #d4af37 !important;
             }
             .sidebar-dropdown.open .sidebar-dropdown-toggle {
                 color: white !important;
-                background: rgba(245, 158, 11, 0.1) !important;
+                background: rgba(212,175,55, 0.1) !important;
             }
 
             /* 11. DROPDOWN MENU ITEMS */
             .sidebar-dropdown-menu {
                 max-height: 0 !important;
                 overflow: hidden !important;
-                transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s !important;
+                transition: max-height  .2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s !important;
                 opacity: 0 !important;
                 margin-left: 8px !important;
                 margin-top: 4px !important;
-                border-left: 1px dashed rgba(245, 158, 11, 0.25) !important;
+                border-left: 1px dashed rgba(212,175,55, 0.25) !important;
                 padding-left: 8px !important;
             }
             .sidebar-dropdown.open .sidebar-dropdown-menu {
@@ -1691,8 +1692,8 @@
             }
             .sidebar-dropdown-menu a:hover {
                 color: white !important;
-                background: rgba(245, 158, 11, 0.08) !important;
-                border-left-color: #f59e0b !important;
+                background: rgba(212,175,55, 0.08) !important;
+                border-left-color: #d4af37 !important;
                 padding-left: 18px !important;
             }
             .sidebar-dropdown-menu a span[style*="font-size:16px"] {
@@ -1705,32 +1706,32 @@
                 align-items: center !important;
                 gap: 12px !important;
                 padding: 14px 16px !important;
-                background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.02)) !important;
+                background: linear-gradient(135deg, rgba(212,175,55, 0.1), rgba(212,175,55, 0.02)) !important;
                 border-radius: 14px !important;
-                border: 1px solid rgba(245, 158, 11, 0.2) !important;
+                border: 1px solid rgba(212,175,55, 0.2) !important;
                 margin-top: 20px !important;
                 box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
-                transition: all 0.3s !important;
+                transition: all .2s !important;
             }
             .sidebar-user:hover {
-                border-color: rgba(245, 158, 11, 0.4) !important;
-                box-shadow: 0 6px 20px rgba(245, 158, 11, 0.2) !important;
+                border-color: rgba(212,175,55, 0.4) !important;
+                box-shadow: 0 6px 20px rgba(212,175,55, 0.2) !important;
                 transform: translateY(-2px) !important;
             }
             .sidebar-user .user-avatar {
                 width: 44px !important;
                 height: 44px !important;
                 border-radius: 50% !important;
-                background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+                background: linear-gradient(135deg, #d4af37, #d97706) !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: center !important;
                 font-weight: 900 !important;
                 font-size: 16px !important;
-                color: #0a1628 !important;
+                color: #0b2a4a !important;
                 flex-shrink: 0 !important;
                 overflow: hidden !important;
-                box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4) !important;
+                box-shadow: 0 4px 12px rgba(212,175,55, 0.4) !important;
                 border: 2px solid rgba(255, 255, 255, 0.2) !important;
             }
             .sidebar-user .user-avatar img {
@@ -1746,7 +1747,7 @@
             }
             .sidebar-user .user-info .user-role {
                 font-size: 10.5px !important;
-                color: #fbbf24 !important;
+                color: #f3d15e !important;
                 font-weight: 700 !important;
                 text-transform: uppercase !important;
                 letter-spacing: 0.5px !important;
@@ -1930,8 +1931,8 @@
 
             /* Workflow Panel */
             .md-workflow-panel { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1.5px solid #e2e8f0; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(1,87,155, 0.05); }
-            .md-wf-header { background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 20px 22px; border-bottom: 3px solid #f59e0b; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-            .md-wf-header-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); border: 1.5px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+            .md-wf-header { background: linear-gradient(135deg, #01579B 0%, #0277BD 100%); padding: 20px 22px; border-bottom: 3px solid #d4af37; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+            .md-wf-header-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(212,175,55, 0.15); border: 1.5px solid rgba(212,175,55, 0.4); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
             .md-wf-header-title h3 { font-size: 16px; font-weight: 900; color: white; margin: 0 0 2px; letter-spacing: -0.3px; }
             .md-wf-header-title p { font-size: 11px; color: rgba(255, 255, 255, 0.6); margin: 0; font-weight: 600; }
             .md-wf-body { flex: 1; overflow-y: auto; padding: 24px 20px; }
@@ -1943,7 +1944,7 @@
             .md-msg-header { padding: 28px 32px 24px; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border-bottom: 1.5px solid #e2e8f0; flex-shrink: 0; }
             .md-msg-subject { font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.3; margin: 0 0 20px; letter-spacing: -0.5px; word-wrap: break-word; }
             .md-msg-meta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-            .md-msg-avatar { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #01579B, #0277BD); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; flex-shrink: 0; border: 2.5px solid #f59e0b; box-shadow: 0 4px 15px rgba(1,87,155, 0.15); }
+            .md-msg-avatar { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #01579B, #0277BD); color: #d4af37; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; flex-shrink: 0; border: 2.5px solid #d4af37; box-shadow: 0 4px 15px rgba(1,87,155, 0.15); }
             .md-msg-sender-info { flex: 1; min-width: 0; }
             .md-msg-sender-name { font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 3px; }
             .md-msg-receiver { font-size: 12.5px; color: #64748b; font-weight: 600; }
@@ -1968,12 +1969,12 @@
             @keyframes mdTlFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
             .md-tl-item:hover { box-shadow: 0 8px 24px rgba(1,87,155, 0.08); transform: translateY(-2px); border-color: #cbd5e1; }
             .md-tl-item.created { border-left: 4px solid #3b82f6; }
-            .md-tl-item.assigned { border-left: 4px solid #f59e0b; }
+            .md-tl-item.assigned { border-left: 4px solid #d4af37; }
             .md-tl-item.attended { border-left: 4px solid #16a34a; }
             .md-tl-item.closed { border-left: 4px solid #6d28d9; }
             .md-tl-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
             .md-tl-user-block { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-            .md-tl-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #01579B, #0277BD); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
+            .md-tl-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #01579B, #0277BD); color: #d4af37; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
             .md-tl-user-info { min-width: 0; flex: 1; }
             .md-tl-name { font-size: 13px; font-weight: 800; color: #1e293b; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .md-tl-role { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
@@ -1983,19 +1984,19 @@
             .md-tl-action-badge.attended { background: #dcfce7; color: #15803d; }
             .md-tl-action-badge.closed { background: #ede9fe; color: #6d28d9; }
             .md-tl-time { font-size: 10px; font-weight: 700; color: #94a3b8; margin-top: 4px; }
-            .md-tl-comment { background: #f8fafc; border-left: 3px solid #f59e0b; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #334155; line-height: 1.6; margin-top: 10px; word-wrap: break-word; white-space: pre-wrap; }
-            .md-tl-assign-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; background: #fffbeb; border: 1px dashed #fbbf24; border-radius: 8px; font-size: 11.5px; color: #92400e; font-weight: 700; flex-wrap: wrap; }
+            .md-tl-comment { background: #f8fafc; border-left: 3px solid #d4af37; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #334155; line-height: 1.6; margin-top: 10px; word-wrap: break-word; white-space: pre-wrap; }
+            .md-tl-assign-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; background: #fffbeb; border: 1px dashed #f3d15e; border-radius: 8px; font-size: 11.5px; color: #92400e; font-weight: 700; flex-wrap: wrap; }
             .md-tl-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
             .md-tl-attach-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.2s; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
             .md-tl-attach-btn:hover { background: #dbeafe; border-color: #3b82f6; transform: translateY(-1px); }
 
             /* Kitufe cha Attachments kinachong'aa */
-            .btn-attachments-glow { padding: 8px 16px; background: #fffbeb; color: #b45309; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); animation: pulseGlow 2s infinite; }
+            .btn-attachments-glow { padding: 8px 16px; background: #fffbeb; color: #b45309; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(212,175,55, 0.3); animation: pulseGlow 2s infinite; }
             .btn-attachments-glow:hover { background: #fef3c7; transform: translateY(-2px); }
             @keyframes pulseGlow {
-                0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
-                70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
-                100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+                0% { box-shadow: 0 0 0 0 rgba(212,175,55, 0.4); }
+                70% { box-shadow: 0 0 0 6px rgba(212,175,55, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(212,175,55, 0); }
             }
 
             /* ============================================================
@@ -2007,7 +2008,7 @@
             @keyframes mcSlideUp { from { transform: translateY(40px) scale(0.97); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
             .mc-header { background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); flex-shrink: 0; gap: 12px; }
             .mc-header-left { display: flex; align-items: center; gap: 14px; }
-            .mc-header-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.2); border: 1.5px solid rgba(245, 158, 11, 0.5); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+            .mc-header-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(212,175,55, 0.2); border: 1.5px solid rgba(212,175,55, 0.5); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
             .mc-header-text h3 { color: white; font-size: 18px; font-weight: 900; margin: 0 0 2px; }
             .mc-header-text p { color: rgba(255, 255, 255, 0.6); font-size: 11.5px; margin: 0; font-weight: 600; }
             .mc-close { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: none; color: white; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
@@ -2316,8 +2317,8 @@
                             <div class="kpi-value" id="kpiTotalOrders">0</div>
                             <div class="kpi-sub">All sales orders</div>
                         </div>
-                        <div class="kpi-card" style="border-left-color: #f59e0b;">
-                            <div class="kpi-header"><div class="kpi-label">Outstanding</div><div class="kpi-icon" style="background:rgba(245,158,11,0.1); color:#d97706;">⏳</div></div>
+                        <div class="kpi-card" style="border-left-color: #d4af37;">
+                            <div class="kpi-header"><div class="kpi-label">Outstanding</div><div class="kpi-icon" style="background:rgba(212,175,55,0.1); color:#d97706;">⏳</div></div>
                             <div class="kpi-value" id="kpiPendingOrders">0</div>
                             <div class="kpi-sub">Awaiting action</div>
                         </div>
@@ -2336,11 +2337,11 @@
                     <!-- CHARTS -->
                     <div class="chart-grid">
                         <div class="module-card">
-                            <div class="module-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b);"><div style="font-size: 14px; font-weight: 800;">📈 Order Trend (7 Days)</div></div>
+                            <div class="module-header" style="background: linear-gradient(135deg, #01579B, #0288D1);"><div style="font-size: 14px; font-weight: 800;">📈 Order Trend (7 Days)</div></div>
                             <div style="padding: 16px; height: 280px;"><canvas id="mgrOrderTrendChart"></canvas></div>
                         </div>
                         <div class="module-card">
-                            <div class="module-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b);"><div style="font-size: 14px; font-weight: 800;">📊 Status Breakdown</div></div>
+                            <div class="module-header" style="background: linear-gradient(135deg, #01579B, #0288D1);"><div style="font-size: 14px; font-weight: 800;">📊 Status Breakdown</div></div>
                             <div style="padding: 16px; height: 280px;"><canvas id="mgrStatusBreakdownChart"></canvas></div>
                         </div>
                     </div>
@@ -2348,7 +2349,7 @@
                     <!-- MODULE SUMMARY (3 Cards) -->
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px;">
                         <div class="module-card">
-                            <div class="module-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b);">
+                            <div class="module-header" style="background: linear-gradient(135deg, #01579B, #0288D1);">
                                 <div style="display:flex; align-items:center; gap:10px;"><div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">🛒</div><div style="font-size:14px;font-weight:800;">Procurement</div></div>
                                 <div style="font-size:10px;font-weight:800;padding:4px 10px;background:rgba(255,255,255,0.15);border-radius:20px;" id="mgrModProcCount">0</div>
                             </div>
@@ -2358,7 +2359,7 @@
                             </div>
                         </div>
                         <div class="module-card">
-                            <div class="module-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b);">
+                            <div class="module-header" style="background: linear-gradient(135deg, #01579B, #0288D1);">
                                 <div style="display:flex; align-items:center; gap:10px;"><div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">💰</div><div style="font-size:14px;font-weight:800;">Company Accounts</div></div>
                                 <div style="font-size:10px;font-weight:800;padding:4px 10px;background:rgba(255,255,255,0.15);border-radius:20px;" id="mgrModAccCount">0</div>
                             </div>
@@ -2368,7 +2369,7 @@
                             </div>
                         </div>
                         <div class="module-card">
-                            <div class="module-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b);">
+                            <div class="module-header" style="background: linear-gradient(135deg, #01579B, #0288D1);">
                                 <div style="display:flex; align-items:center; gap:10px;"><div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">💷</div><div style="font-size:14px;font-weight:800;">Payments</div></div>
                                 <div style="font-size:10px;font-weight:800;padding:4px 10px;background:rgba(255,255,255,0.15);border-radius:20px;" id="mgrModPayCount">0</div>
                             </div>
@@ -2392,7 +2393,7 @@
                     <div class="section-card" style="border:none;background:transparent;box-shadow:none;overflow:visible;">
                         
                         <!-- Header -->
-                        <div class="modern-tab-header" style="background:linear-gradient(135deg,#0f1f3d,#1a3a6b);border-radius:16px 16px 0 0;">
+                        <div class="modern-tab-header" style="background:linear-gradient(135deg,#01579B,#0288D1);border-radius:16px 16px 0 0;">
                             <div class="mth-left">
                                 <div class="mth-icon">💰</div>
                                 <div>
@@ -2409,7 +2410,7 @@
                             <!-- SUB-TABS KUU (Master, My Dept, History, Review) -->
                             <!-- ================================================================ -->
                             <div style="display:flex; gap:10px; margin-bottom:24px; border-bottom:2px solid #e5e7eb; padding-bottom:12px; overflow-x:auto;">
-                                <button class="sub-tab-btn active" id="btn-tab-master-budget" onclick="switchBudgetMainTab('master')" style="padding:10px 24px; border-radius:8px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:#0f1f3d; color:white; transition:all 0.2s; white-space:nowrap;">
+                                <button class="sub-tab-btn active" id="btn-tab-master-budget" onclick="switchBudgetMainTab('master')" style="padding:10px 24px; border-radius:8px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:#01579B; color:white; transition:all 0.2s; white-space:nowrap;">
                                     🏢 Master Company Budget
                                 </button>
                                 <button class="sub-tab-btn" id="btn-tab-my-dept-budget" onclick="switchBudgetMainTab('my-dept')" style="padding:10px 24px; border-radius:8px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:#f8fafc; color:#64748b; border:1.5px solid #e5e7eb; transition:all 0.2s; white-space:nowrap;">
@@ -2419,7 +2420,7 @@
                                     📋 All My Budgets
                                 </button>
                                 <!-- Kitufe cha Review (kinaonekana tu ukiwa kwenye Review) -->
-                                <button class="sub-tab-btn" id="btn-tab-review-budget" onclick="switchBudgetMainTab('review')" style="display:none; padding:10px 24px; border-radius:8px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:#0f1f3d; color:white; transition:all 0.2s; white-space:nowrap;">
+                                <button class="sub-tab-btn" id="btn-tab-review-budget" onclick="switchBudgetMainTab('review')" style="display:none; padding:10px 24px; border-radius:8px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:#01579B; color:white; transition:all 0.2s; white-space:nowrap;">
                                     🔍 Review Budget
                                 </button>
                             </div>
@@ -2431,9 +2432,9 @@
                                 
                                 <!-- Sub-tabs za ndani ya Master (Planning, History, Review) -->
                                 <div style="display:flex; gap:10px; margin-bottom:24px;">
-                                    <button class="sub-tab-btn active" id="btn-subtab-planning" onclick="switchBudgetSubTab('planning')" style="padding:8px 20px; border-radius:6px; border:none; font-weight:800; font-size:12px; cursor:pointer; background:#0f1f3d; color:white;">📝 Planning</button>
+                                    <button class="sub-tab-btn active" id="btn-subtab-planning" onclick="switchBudgetSubTab('planning')" style="padding:8px 20px; border-radius:6px; border:none; font-weight:800; font-size:12px; cursor:pointer; background:#01579B; color:white;">📝 Planning</button>
                                     <button class="sub-tab-btn" id="btn-subtab-history" onclick="switchBudgetSubTab('history')" style="padding:8px 20px; border-radius:6px; border:none; font-weight:800; font-size:12px; cursor:pointer; background:#f8fafc; color:#64748b; border:1px solid #e5e7eb;">📋 History</button>
-                                    <button class="sub-tab-btn" id="btn-subtab-review" onclick="switchBudgetSubTab('review')" style="display:none; padding:8px 20px; border-radius:6px; border:none; font-weight:800; font-size:12px; cursor:pointer; background:#0f1f3d; color:white;">🔍 Review</button>
+                                    <button class="sub-tab-btn" id="btn-subtab-review" onclick="switchBudgetSubTab('review')" style="display:none; padding:8px 20px; border-radius:6px; border:none; font-weight:800; font-size:12px; cursor:pointer; background:#01579B; color:white;">🔍 Review</button>
                                 </div>
 
                                 <!-- ===== MASTER PLANNING FORM ===== -->
@@ -2465,15 +2466,15 @@
                                     </div>
 
                                     <!-- 2. TOTAL CEILING -->
-                                    <div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg, #0f1f3d 0%, #1a3a6b 100%);padding:20px 24px;border-radius:12px;margin-bottom:24px;color:white;flex-wrap:wrap;gap:16px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg, #01579B 0%, #0288D1 100%);padding:20px 24px;border-radius:12px;margin-bottom:24px;color:white;flex-wrap:wrap;gap:16px;">
                                         <div>
                                             <div style="font-size:11px;font-weight:800;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Total Budget Ceiling (Company-Wide)</div>
-                                            <div style="font-size:32px;font-weight:900;font-family:'Courier New',monospace;color:#fbbf24;" id="masterBudgetTotal">TSh 0</div>
+                                            <div style="font-size:32px;font-weight:900;font-family:'Courier New',monospace;color:#f3d15e;" id="masterBudgetTotal">TSh 0</div>
                                         </div>
                                         <div style="background:rgba(255,255,255,0.1);padding:14px 20px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);">
                                             <label style="font-size:11px;font-weight:800;color:rgba(255,255,255,0.8);text-transform:uppercase;display:block;margin-bottom:6px;">Set Total Ceiling</label>
                                             <div style="display:flex;gap:8px;">
-                                                <input type="number" id="masterBudgetCeilingInput" placeholder="e.g. 500000" oninput="resetConfirmedCeiling()" style="padding:10px 14px;border:none;border-radius:8px;font-size:14px;font-family:'Courier New',monospace;font-weight:700;color:#0f1f3d;width:180px;text-align:right;background:#ffffff;">
+                                                <input type="number" id="masterBudgetCeilingInput" placeholder="e.g. 500000" oninput="resetConfirmedCeiling()" style="padding:10px 14px;border:none;border-radius:8px;font-size:14px;font-family:'Courier New',monospace;font-weight:700;color:#01579B;width:180px;text-align:right;background:#ffffff;">
                                                 <button onclick="confirmCeiling()" class="mrc-btn gold" style="padding:0 16px;font-size:12px;border-radius:8px;">✔ Set</button>
                                             </div>
                                             <div id="ceilingConfirmStatus" style="font-size:10px; margin-top:6px; font-weight:700; color:#fca5a5; display:none;">⚠ Please click Set to confirm ceiling</div>
@@ -2482,7 +2483,7 @@
 
                                     <!-- 3. DEPARTMENT ALLOCATIONS -->
                                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                                        <h4 style="font-size:14px;font-weight:800;color:#0f1f3d;margin:0;">🏢 Department Allocations</h4>
+                                        <h4 style="font-size:14px;font-weight:800;color:#01579B;margin:0;">🏢 Department Allocations</h4>
                                         <span style="font-size:12px;color:#64748b;font-weight:600;" id="allocationStatusText">Unallocated: TSh 0</span>
                                     </div>
 
@@ -2519,7 +2520,7 @@
 
                                 <!-- ===== MASTER REVIEW ===== -->
                                 <div id="budgetSubTab-review" style="display:none;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; padding:20px; background:linear-gradient(135deg, #0f1f3d, #1a3a6b); border-radius:12px; color:white;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; padding:20px; background:linear-gradient(135deg, #01579B, #0288D1); border-radius:12px; color:white;">
                                         <div style="display:flex; align-items:center; gap:16px;">
                                             <button onclick="switchBudgetSubTab('history')" style="background:rgba(255,255,255,0.15); border:none; color:white; padding:8px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;">← Back</button>
                                             <div>
@@ -2529,7 +2530,7 @@
                                         </div>
                                         <div style="text-align:right;">
                                             <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase;">Total Ceiling</div>
-                                            <div style="font-size:24px; font-weight:900; color:#fbbf24; font-family:'Courier New',monospace;" id="reviewBudgetTotal">TSh 0</div>
+                                            <div style="font-size:24px; font-weight:900; color:#f3d15e; font-family:'Courier New',monospace;" id="reviewBudgetTotal">TSh 0</div>
                                         </div>
                                     </div>
                                     <div style="font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Department Breakdown Status</div>
@@ -2542,12 +2543,12 @@
                             <!-- ================================================================ -->
                             <div id="budget-main-my-dept" style="display:none;">
                                 <div class="section-card" style="margin:0; border:1px solid #e5e7eb;">
-                                    <div class="section-header" style="background: linear-gradient(135deg, #0f1f3d, #1a3a6b); border-bottom: 3px solid #f59e0b;">
+                                    <div class="section-header" style="background: linear-gradient(135deg, #01579B, #0288D1); border-bottom: 3px solid #d4af37;">
                                         <div class="header-left">
-                                            <span class="color-bar" style="background:#f59e0b;"></span>
+                                            <span class="color-bar" style="background:#d4af37;"></span>
                                             <h3 style="color: white; margin: 0;">💰 My Department Budget</h3>
                                         </div>
-                                        <span class="badge" id="myBudgetStatusBadge" style="background:#f59e0b;color:#0f1f3d;">—</span>
+                                        <span class="badge" id="myBudgetStatusBadge" style="background:#d4af37;color:#01579B;">—</span>
                                     </div>
                                     <div class="section-body">
                                         <div id="myBudgetContent">
@@ -2557,7 +2558,7 @@
                                 </div>
                                 <!-- Breakdown Page (Inajazwa na JS) -->
                                 <div id="budgetBreakdownPage" style="display:none;">
-                                    <div style="background:linear-gradient(135deg, #0f1f3d, #1a3a6b); padding:20px 28px; border-radius:14px; color:white; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; border-left: 5px solid #f59e0b;">
+                                    <div style="background:linear-gradient(135deg, #01579B, #0288D1); padding:20px 28px; border-radius:14px; color:white; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; border-left: 5px solid #d4af37;">
                                         <div>
                                             <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:4px;">Budget Breakdown</div>
                                             <h3 style="font-size:22px; font-weight:900; margin:0;" id="bdTitle">—</h3>
@@ -2565,20 +2566,20 @@
                                         </div>
                                         <div style="text-align:right;">
                                             <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.6); text-transform:uppercase;">Your Ceiling</div>
-                                            <div style="font-size:26px; font-weight:900; color:#fbbf24; font-family:'Courier New',monospace;" id="bdCeiling">TSh 0</div>
+                                            <div style="font-size:26px; font-weight:900; color:#f3d15e; font-family:'Courier New',monospace;" id="bdCeiling">TSh 0</div>
                                         </div>
                                     </div>
                                     <div id="bdActivitiesList"></div>
                                     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding:20px; background:white; border-radius:12px; border:1.5px solid #e2e8f0; flex-wrap:wrap; gap:12px;">
                                         <div>
                                             <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px;">Grand Total</div>
-                                            <div style="font-size:24px; font-weight:900; color:#0f1f3d; font-family:'Courier New',monospace;" id="bdGrandTotal">TSh 0</div>
+                                            <div style="font-size:24px; font-weight:900; color:#01579B; font-family:'Courier New',monospace;" id="bdGrandTotal">TSh 0</div>
                                         </div>
                                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                            <button onclick="addNewActivity()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">➕ Add Activity</button>
-                                            <button onclick="submitBudgetBreakdown(true)" style="padding:12px 24px; background:rgba(245,158,11,0.15); color:#0f1f3d; border:1.5px solid rgba(245,158,11,0.3); border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save as Draft</button>
+                                            <button onclick="addNewActivity()" style="padding:12px 24px; background:linear-gradient(135deg,#d4af37,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">➕ Add Activity</button>
+                                            <button onclick="submitBudgetBreakdown(true)" style="padding:12px 24px; background:rgba(212,175,55,0.15); color:#01579B; border:1.5px solid rgba(212,175,55,0.3); border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">💾 Save as Draft</button>
                                             <button onclick="closeBudgetBreakdownPage()" style="padding:12px 24px; background:#e2e8f0; color:#475569; border:none; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
-                                            <button onclick="openBudgetReviewModal()" style="padding:12px 28px; background:linear-gradient(135deg,#0f1f3d,#1a3a6b); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(15,31,61,0.3);">📤 Submit to Manager</button>
+                                            <button onclick="openBudgetReviewModal()" style="padding:12px 28px; background:linear-gradient(135deg,#01579B,#0288D1); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(11,42,74,0.3);">📤 Submit to Manager</button>
                                         </div>
                                     </div>
                                 </div>
@@ -2844,10 +2845,10 @@
                                 <div><label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px;">From</label><input type="date" id="mgrDateFrom" style="padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit;"></div>
                                 <div><label style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px;">To</label><input type="date" id="mgrDateTo" style="padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit;"></div>
                             </div>
-                            <button onclick="loadManagerReport()" style="padding:10px 24px; background:var(--gold); color:var(--primary-dark); border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🔍 Generate Report</button>
+                            <button onclick="loadManagerReport()" style="padding:10px 24px; background:var(--gold); color:var(--primary-dark); border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(212,175,55,0.3);">🔍 Generate Report</button>
                         </div>
                         <div style="display:flex; gap:10px;">
-                            <button onclick="openNarrativeModal()" style="padding:10px 20px; background:linear-gradient(135deg,#0f1f3d,#1a3a6b); color:white; border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:6px;">📝 Add Narrative</button>
+                            <button onclick="openNarrativeModal()" style="padding:10px 20px; background:linear-gradient(135deg,#01579B,#0288D1); color:white; border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:6px;">📝 Add Narrative</button>
                             <button onclick="printManagerReport()" style="padding:10px 20px; background:linear-gradient(135deg, #dc2626, #991b1b); color:white; border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:6px;">🖨️ Print PDF</button>
                         </div>
                     </div>
@@ -3109,7 +3110,7 @@
                 <!-- ===== TAB: PROCUREMENT APPROVALS ===== -->
                 <div class="tab-content" id="tab-procurement-approvals">
                     <div class="section-card">
-                        <div class="section-header" style="background:linear-gradient(135deg,#0f1f3d 0%,#1a3a6b 100%);">
+                        <div class="section-header" style="background:linear-gradient(135deg,#01579B 0%,#0288D1 100%);">
                             <div class="header-left">
                                 <span class="color-bar" style="background:var(--gold);"></span>
                                 <h3 style="color:white;">📋 Procurement Approvals</h3>
@@ -3237,10 +3238,10 @@
         <div class="modal-box" style="max-width: 760px; padding: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
             
             <!-- HEADER -->
-            <div style="background: linear-gradient(135deg, #0f1f3d 0%, #1a3a6b 100%); padding: 20px 28px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
-                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%); border-radius: 50%;"></div>
+            <div style="background: linear-gradient(135deg, #01579B 0%, #0288D1 100%); padding: 20px 28px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
+                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(212,175,55,0.15) 0%, transparent 70%); border-radius: 50%;"></div>
                 <div style="display:flex; align-items:center; gap:16px; z-index: 1;">
-                    <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(245,158,11,0.15); border: 1.5px solid rgba(245,158,11,0.3); display:flex; align-items:center; justify-content:center; font-size:24px;">👤</div>
+                    <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(212,175,55,0.15); border: 1.5px solid rgba(212,175,55,0.3); display:flex; align-items:center; justify-content:center; font-size:24px;">👤</div>
                     <div>
                         <h3 id="employeeModalTitle" style="font-size: 20px; font-weight: 800; color: white; margin: 0 0 2px 0;">Add New Employee</h3>
                         <p style="font-size: 12px; color: rgba(255,255,255,0.7); margin: 0;">Register a new staff member</p>
@@ -3356,7 +3357,7 @@
             <!-- FOOTER -->
             <div style="padding: 18px 28px; background: white; border-top: 1.5px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 12px;">
                 <button onclick="closeModal('addEmployeeModal')" style="padding: 11px 24px; background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 8px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px; transition: all 0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">Cancel</button>
-                <button onclick="submitAddEmployee()" style="padding: 11px 28px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit; font-size: 13px; box-shadow: 0 4px 12px rgba(245,158,11,0.3); transition: all 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">💾 Save Employee</button>
+                <button onclick="submitAddEmployee()" style="padding: 11px 28px; background: linear-gradient(135deg, #d4af37, #d97706); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit; font-size: 13px; box-shadow: 0 4px 12px rgba(212,175,55,0.3); transition: all 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">💾 Save Employee</button>
             </div>
         </div>
     </div>
@@ -3413,8 +3414,8 @@
     <!-- ===== EDIT PROFILE MODAL ===== -->
     <div class="modal-overlay" id="editProfileModal">
         <div class="modal-box" style="max-width: 650px; padding: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
-            <div style="background: linear-gradient(135deg, #0a1929 0%, #0f2942 100%); padding: 24px 32px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
-                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(41,182,246, 0.2) 0%, transparent 70%); border-radius: 50%;"></div>
+            <div style="background: linear-gradient(135deg, #0b2a4a 0%, #01579B 100%); padding: 24px 32px; color: white; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden;">
+                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(41,168,232, 0.2) 0%, transparent 70%); border-radius: 50%;"></div>
                 <div style="display:flex; align-items:center; gap:16px; z-index: 1;">
                     <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:26px;">
                         👤
@@ -3430,7 +3431,7 @@
             <div style="padding: 32px; max-height: 70vh; overflow-y: auto;">
                 <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 28px;">
                     <div style="position: relative;">
-                        <div class="edit-pic-preview" id="editPicPreview" style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid #0288D1; background: linear-gradient(135deg, #29B6F6 0%, #0288D1 100%); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: white; overflow: hidden; box-shadow: 0 8px 24px rgba(2,136,209, 0.3);">
+                        <div class="edit-pic-preview" id="editPicPreview" style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid #0288D1; background: linear-gradient(135deg, #29A8E8 0%, #0288D1 100%); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: white; overflow: hidden; box-shadow: 0 8px 24px rgba(2,136,209, 0.3);">
                             <span id="editPicInitials">EN</span>
                         </div>
                         <button class="edit-pic-upload-btn" onclick="document.getElementById('profilePicInput').click()" title="Upload Photo" aria-label="Upload profile photo">📷</button>
@@ -3471,7 +3472,7 @@
 
             <div style="padding: 20px 32px; background: var(--gray-50); border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 12px;">
                 <button class="btn-action" style="background: white; border: 1px solid var(--gray-300); color: var(--gray-700); padding: 10px 24px; font-weight: 700;" onclick="closeModal('editProfileModal')">Cancel</button>
-                <button class="btn-action primary" style="padding: 10px 28px; font-weight: 700; background: linear-gradient(135deg, #0288D1, #0f2942);" onclick="saveUserProfile()">💾 Save Changes</button>
+                <button class="btn-action primary" style="padding: 10px 28px; font-weight: 700; background: linear-gradient(135deg, #0288D1, #01579B);" onclick="saveUserProfile()">💾 Save Changes</button>
             </div>
         </div>
     </div>
@@ -3601,9 +3602,9 @@
      ============================================================ -->
     <div class="modal-overlay" id="minuteComposeModal">
         <div class="modal-box" style="max-width: 680px; padding: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 80px rgba(0,0,0,0.4);">
-            <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f59e0b;">
+            <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #d4af37;">
                 <div style="display: flex; align-items: center; gap: 14px;">
-                    <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(245,158,11,0.15); border: 1.5px solid #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(245,158,11,0.2);">📝</div>
+                    <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(212,175,55,0.15); border: 1.5px solid #d4af37; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(212,175,55,0.2);">📝</div>
                     <div>
                         <h3 style="margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.3px;">Create New Minute</h3>
                         <div style="font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px;">Workflow circulation for approvals & tasks</div>
@@ -3639,7 +3640,7 @@
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 600;"><span style="color: #dc2626;">*</span> Required fields</div>
                 <div style="display: flex; gap: 10px;">
                     <button onclick="closeModal('minuteComposeModal')" style="padding: 11px 24px; background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;">Cancel</button>
-                    <button onclick="sendMinute()" style="padding: 11px 24px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(245,158,11,0.3); font-family: inherit;">🚀 Create & Assign</button>
+                    <button onclick="sendMinute()" style="padding: 11px 24px; background: linear-gradient(135deg, #d4af37, #d97706); color: white; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(212,175,55,0.3); font-family: inherit;">🚀 Create & Assign</button>
                 </div>
             </div>
         </div>
@@ -3652,7 +3653,7 @@
             
             <div style="background: linear-gradient(135deg, #01579B, #0277BD); padding: 20px 24px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; border-bottom: 3px solid #22c55e;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 44px; height: 44px; background: rgba(41,182,246,0.2); border: 1.5px solid #29B6F6; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px;">✅</div>
+                    <div style="width: 44px; height: 44px; background: rgba(41,168,232,0.2); border: 1.5px solid #29A8E8; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px;">✅</div>
                     <div>
                         <h3 style="margin: 0; font-size: 17px; font-weight: 800;">Attend & Assign</h3>
                         <div id="attendMailSubject" style="font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 2px;">Loading...</div>
@@ -3695,7 +3696,7 @@
             
             <div style="padding: 16px 24px; background: white; border-top: 1.5px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0;">
                 <button onclick="closeModal('attendMailModal')" style="padding: 10px 22px; background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit;">Cancel</button>
-                <button id="attendSubmitBtn" onclick="submitAttend(currentMailId)" style="padding: 10px 24px; background: linear-gradient(135deg, #29B6F6, #01579B); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(41,182,246,0.3); display: inline-flex; align-items: center; gap: 6px;">✅ Submit Action</button>
+                <button id="attendSubmitBtn" onclick="submitAttend(currentMailId)" style="padding: 10px 24px; background: linear-gradient(135deg, #29A8E8, #01579B); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 4px 12px rgba(41,168,232,0.3); display: inline-flex; align-items: center; gap: 6px;">✅ Submit Action</button>
             </div>
         </div>
     </div>
@@ -3780,7 +3781,7 @@
         <div class="modal-box" style="max-width:960px; padding:0; overflow:hidden; max-height:94vh; display:flex; flex-direction:column; border-radius:16px;">
             
             <!-- Kichwa cha Modal -->
-            <div style="background:linear-gradient(135deg,#0a1628,#0f1f3d,#1a3a6b); padding:22px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+            <div style="background:linear-gradient(135deg,#0b2a4a,#01579B,#0288D1); padding:22px 28px; color:white; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
                 <div>
                     <h3 style="margin:0; font-size:18px; font-weight:900;">📝 Create Performance Report</h3>
                     <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-top:4px;">Generate data & add your narrative</div>
@@ -3792,8 +3793,8 @@
             <div style="padding:24px 28px; overflow-y:auto; flex:1; background:#f8fafc;">
                 
                 <!-- HATUA YA 1: CHAGUA TAREHE -->
-                <div style="background:white; padding:20px; border-radius:12px; border:1.5px solid #e5e7eb; margin-bottom:20px; border-left:4px solid #f59e0b;">
-                    <h4 style="margin:0 0 14px 0; font-size:14px; color:#0f1f3d; text-transform:uppercase; letter-spacing:1px;">1. Select Report Period</h4>
+                <div style="background:white; padding:20px; border-radius:12px; border:1.5px solid #e5e7eb; margin-bottom:20px; border-left:4px solid #d4af37;">
+                    <h4 style="margin:0 0 14px 0; font-size:14px; color:#01579B; text-transform:uppercase; letter-spacing:1px;">1. Select Report Period</h4>
                     <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; align-items:end;">
                         <div>
                             <label style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Period Type</label>
@@ -3813,7 +3814,7 @@
                             <input type="date" id="reportEndDate" style="width:100%; padding:10px 14px; border:1.5px solid #cbd5e1; border-radius:8px; margin-top:4px; font-family:inherit; font-size:13px;">
                         </div>
                     </div>
-                    <button onclick="generateReportMetrics()" style="margin-top:14px; padding:10px 22px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">
+                    <button onclick="generateReportMetrics()" style="margin-top:14px; padding:10px 22px; background:linear-gradient(135deg,#d4af37,#d97706); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;">
                         🔄 Generate Metrics
                     </button>
                 </div>
@@ -3825,7 +3826,7 @@
 
                 <!-- HATUA YA 3: NARRATIVE -->
                 <div id="reportNarrativeContainer" style="display:none; background:white; padding:20px; border-radius:12px; border:1.5px solid #e5e7eb;">
-                    <h4 style="margin:0 0 14px 0; font-size:14px; color:#0f1f3d; text-transform:uppercase; letter-spacing:1px;">3. Your Narrative (Manager's Voice)</h4>
+                    <h4 style="margin:0 0 14px 0; font-size:14px; color:#01579B; text-transform:uppercase; letter-spacing:1px;">3. Your Narrative (Manager's Voice)</h4>
                     
                     <div style="margin-bottom:16px;">
                         <label style="font-size:11px; font-weight:800; color:#334155; text-transform:uppercase;">Key Activities (Not captured by system)</label>
@@ -3849,8 +3850,8 @@
             <!-- Vitufe vya Chini -->
             <div style="padding:16px 28px; background:white; border-top:1.5px solid #e5e7eb; display:flex; justify-content:flex-end; gap:12px; flex-shrink:0;">
                 <button onclick="closeModal('createReportModal')" style="padding:11px 24px; background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-weight:700; cursor:pointer; font-family:inherit;">Cancel</button>
-                <button onclick="saveManagerReport('Draft')" style="padding:11px 24px; background:#f59e0b; color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit;">💾 Save as Draft</button>
-                <button onclick="saveManagerReport('Outstanding CEO')" style="padding:11px 24px; background:linear-gradient(135deg,#0f1f3d,#1a3a6b); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(15,31,61,0.3);">📤 Submit to CEO</button>
+                <button onclick="saveManagerReport('Draft')" style="padding:11px 24px; background:#d4af37; color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit;">💾 Save as Draft</button>
+                <button onclick="saveManagerReport('Outstanding CEO')" style="padding:11px 24px; background:linear-gradient(135deg,#01579B,#0288D1); color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(11,42,74,0.3);">📤 Submit to CEO</button>
             </div>
         </div>
     </div>

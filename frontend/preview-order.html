@@ -100,6 +100,37 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:900px){.review-layout{grid-template-columns:1fr}.review-right{position:static}}
 @media (max-width:560px){.container{padding:28px 14px 48px}.brand-sub,.step-label{display:none}.nav-back{padding:8px 12px;font-size:12px}.card{padding:20px}.info-grid{grid-template-columns:1fr}.info-item:nth-child(odd):not(.full){padding-right:0}.step-line{margin:0 8px}.stepper{justify-content:space-between}}
+
+/* ===== DIALOG (mpya) ===== */
+.dlg-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,14,20,.55);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:var(--t)}
+.dlg-overlay.show{opacity:1;visibility:visible}
+.dlg-box{width:100%;max-width:480px;max-height:90vh;display:flex;flex-direction:column;background:var(--cream);border-radius:var(--radius-lg);box-shadow:0 30px 80px -20px rgba(2,40,70,.45);overflow:hidden;transform:translateY(16px) scale(.97);transition:var(--t)}
+.dlg-overlay.show .dlg-box{transform:none}
+.dlg-head{display:flex;gap:14px;align-items:center;padding:22px 24px 16px}
+.dlg-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--gold-soft);color:#8a6a0e}
+.dlg-icon svg{width:24px;height:24px}
+.dlg-icon.error{background:rgba(220,38,38,.1);color:#dc2626}
+.dlg-head h3{font-family:'Fraunces',serif;font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.2}
+.dlg-head p{font-size:13px;color:var(--gray-500);margin-top:2px}
+.dlg-body{padding:0 24px;overflow-y:auto;font-size:14px;color:var(--gray-700)}
+.dlg-list{border:1px solid var(--gray-200);border-radius:var(--radius-md);overflow:hidden;margin:4px 0 14px}
+.dlg-row{padding:12px 14px;border-top:1px solid var(--gray-200);background:var(--gray-100)}
+.dlg-row:first-child{border-top:0}
+.dlg-row b{display:block;font-size:14px;color:var(--ink);margin-bottom:6px}
+.dlg-tags{display:flex;gap:8px;flex-wrap:wrap}
+.dlg-tag{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px}
+.dlg-tag.ok{background:var(--emerald-soft);color:var(--emerald)}
+.dlg-tag.wait{background:var(--gold-soft);color:#8a6a0e}
+.dlg-notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-md);background:#e3f2fc;color:var(--blue-deep-2);font-size:13px;line-height:1.55;margin-bottom:14px}
+.dlg-notice.error{background:rgba(220,38,38,.08);color:#991b1b}
+.dlg-notice svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.dlg-check{display:flex;gap:12px;align-items:flex-start;margin:0 24px 6px;padding:14px;border:1.5px solid var(--gray-300);border-radius:var(--radius-md);cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);transition:var(--t)}
+.dlg-check:has(input:checked){border-color:var(--emerald);background:var(--emerald-soft)}
+.dlg-check input{width:18px;height:18px;margin-top:1px;accent-color:var(--emerald);flex-shrink:0}
+.dlg-foot{display:flex;gap:10px;padding:18px 24px 22px}
+.dlg-foot .btn{padding:13px 16px;font-size:14px}
+.dlg-foot .btn svg{width:16px;height:16px}
+@media (max-width:480px){.dlg-foot{flex-direction:column-reverse}}
 </style>
 </head>
 <body>
@@ -182,6 +213,25 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
         Quality service is our priority.
     </footer>
 
+    <!-- DIALOG (mpya) -->
+    <div class="dlg-overlay" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+        <div class="dlg-box">
+            <div class="dlg-head">
+                <div class="dlg-icon" id="dlgIcon"></div>
+                <div>
+                    <h3 id="dlgTitle"></h3>
+                    <p id="dlgSub"></p>
+                </div>
+            </div>
+            <div class="dlg-body" id="dlgBody"></div>
+            <label class="dlg-check" id="dlgCheckWrap" style="display:none">
+                <input type="checkbox" id="dlgCheck">
+                <span id="dlgCheckText"></span>
+            </label>
+            <div class="dlg-foot" id="dlgFoot"></div>
+        </div>
+    </div>
+
     <script>
         // ===== CONFIG =====
         const API_URL = 'https://makdc-project.onrender.com/api';
@@ -202,12 +252,23 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
             arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>`
         };
 
+        // ===== HELPERS =====
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         // ===== INIT =====
         document.addEventListener('DOMContentLoaded', () => {
             const savedData = localStorage.getItem('pending_order_data');
             if (!savedData) {
-                alert('No order data found. Please create an order first.');
-                window.location.href = 'customer-portal.html';
+                showDialog({
+                    tone: 'error',
+                    title: 'Hakuna order',
+                    sub: 'Tengeneza order kwanza',
+                    body: `<div class="dlg-notice error">${ICONS.alert}<span>Hatukuona taarifa za order yako. Rudi kwenye portal ili uchague bidhaa.</span></div>`,
+                    buttons: [{ cls: 'btn-submit', label: 'Rudi kwenye Portal', onClick: () => { window.location.href = 'customer-portal.html'; } }]
+                });
                 return;
             }
             try {
@@ -216,8 +277,13 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
                 renderPreview(orderData);
             } catch (err) {
                 console.error('Error parsing order data:', err);
-                alert('Invalid order data. Please try again.');
-                window.location.href = 'customer-portal.html';
+                showDialog({
+                    tone: 'error',
+                    title: 'Taarifa si sahihi',
+                    sub: 'Tafadhali jaribu tena',
+                    body: `<div class="dlg-notice error">${ICONS.alert}<span>Taarifa za order zimeharibika. Rudi kwenye portal na uanze upya.</span></div>`,
+                    buttons: [{ cls: 'btn-submit', label: 'Rudi kwenye Portal', onClick: () => { window.location.href = 'customer-portal.html'; } }]
+                });
             }
         });
 
@@ -391,21 +457,116 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
             window.location.href = 'customer-portal.html?edit=1';
         }
 
+        // ===== DIALOG HELPERS =====
+        function showDialog({ tone = 'warn', title, sub = '', body = '', check = null, buttons = [] }) {
+            const icon = document.getElementById('dlgIcon');
+            icon.className = 'dlg-icon' + (tone === 'error' ? ' error' : '');
+            icon.innerHTML = tone === 'error' ? ICONS.alert : ICONS.truck;
+            document.getElementById('dlgTitle').textContent = title;
+            document.getElementById('dlgSub').textContent = sub;
+            document.getElementById('dlgBody').innerHTML = body;
+
+            const wrap = document.getElementById('dlgCheckWrap');
+            const box = document.getElementById('dlgCheck');
+            box.checked = false;
+            box.onchange = null;
+            wrap.style.display = check ? 'flex' : 'none';
+            if (check) document.getElementById('dlgCheckText').textContent = check;
+
+            const foot = document.getElementById('dlgFoot');
+            foot.innerHTML = '';
+            buttons.forEach(b => {
+                const el = document.createElement('button');
+                el.className = 'btn ' + b.cls;
+                el.innerHTML = b.label;
+                if (b.needsCheck) {
+                    el.disabled = true;
+                    box.onchange = () => { el.disabled = !box.checked; };
+                }
+                el.onclick = b.onClick;
+                foot.appendChild(el);
+            });
+
+            document.getElementById('dlg').classList.add('show');
+        }
+
+        function closeDialog() {
+            document.getElementById('dlg').classList.remove('show');
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDialog(); });
+
+        function showErrorDialog(message) {
+            showDialog({
+                tone: 'error',
+                title: 'Imeshindikana kutuma order',
+                sub: 'Tafadhali jaribu tena',
+                body: `<div class="dlg-notice error">${ICONS.alert}<span>${esc(message)}</span></div>`,
+                buttons: [{ cls: 'btn-submit', label: 'Sawa', onClick: closeDialog }]
+            });
+        }
+
+        // Mteja anaambiwa bidhaa zenye upungufu, akubali kusubiri kisha order inatumwa tena
+        function showProductionDialog(shortages) {
+            const rows = shortages.map(s => `
+                <div class="dlg-row">
+                    <b>${esc(s.productName)}</b>
+                    <div class="dlg-tags">
+                        ${s.availableQty > 0 ? `<span class="dlg-tag ok">Zipo sasa: ${s.availableQty}</span>` : ''}
+                        <span class="dlg-tag wait">Zitatengenezwa: ${s.productionQty}</span>
+                    </div>
+                </div>`).join('');
+
+            const accepted = {};
+            shortages.forEach(s => { accepted[s.productName] = s.productionQty; });
+
+            showDialog({
+                title: 'Baadhi ya bidhaa hazipo stock',
+                sub: 'Order yako bado inaweza kupokelewa',
+                body: `
+                    <div class="dlg-list">${rows}</div>
+                    <div class="dlg-notice">${ICONS.info}
+                        <span>Bidhaa hizi zitakuwa tayari ndani ya <strong>siku 10 au chini ya hapo</strong>.
+                        Zilizopo stock zitahifadhiwa kwa ajili yako.</span>
+                    </div>`,
+                check: 'Nakubali kusubiri hadi siku 10 kwa bidhaa zisizopo stock.',
+                buttons: [
+                    { cls: 'btn-edit', label: 'Rudi', onClick: closeDialog },
+                    {
+                        cls: 'btn-submit',
+                        label: `${ICONS.check} Kubali &amp; Tuma Order`,
+                        needsCheck: true,
+                        onClick: () => { closeDialog(); submitOrder(accepted); }
+                    }
+                ]
+            });
+        }
+
         // ===== SUBMIT =====
-        async function submitOrder() {
+        function setSubmitting(on) {
             const btn = document.getElementById('submitBtn');
+            if (!btn) return;
+            if (on) {
+                btn.dataset.html = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;border-color:rgba(0,0,0,.2);border-top-color:var(--ink);"></span> Submitting…`;
+            } else {
+                btn.disabled = false;
+                if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
+            }
+        }
+
+        async function submitOrder(acceptedProduction = null) {
             if (!orderData) return;
 
             if (orderData.deliveryType === 'Company Delivery' && transportMode === 'customer') {
                 if (!orderData.customerOffer || orderData.customerOffer <= 0) {
-                    alert('Please enter your transport offer.');
+                    showErrorDialog('Tafadhali weka bei ya usafiri unayopendekeza.');
                     return;
                 }
             }
 
-            btn.disabled = true;
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;border-top-color:var(--ink);border-color:rgba(0,0,0,0.2);border-top-color:var(--ink);"></span> Submitting…`;
+            setSubmitting(true);
 
             try {
                 let transportFeeStatus = 'not-required';
@@ -440,19 +601,24 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
                     transportFeeStatus: transportFeeStatus,
                     initialNegotiation: initialNegotiation
                 };
+                if (acceptedProduction) payload.acceptedProduction = acceptedProduction;
 
                 const response = await fetch(`${API_URL}/orders`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                const data = await response.json().catch(() => ({}));
 
-                if (!response.ok) {
-                    const err = await response.json().catch(() => ({}));
-                    throw new Error(err.error || 'Failed to submit order');
+                // Bidhaa hazipo stock -> mteja akubali kusubiri kwanza
+                if (response.status === 409 && data.code === 'PRODUCTION_CONSENT_REQUIRED') {
+                    setSubmitting(false);
+                    showProductionDialog(data.items || []);
+                    return;
                 }
 
-                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to submit order');
+
                 const trackingId = data.order.orderId;
 
                 localStorage.setItem('last_tracking_id', trackingId);
@@ -464,9 +630,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(
 
             } catch (err) {
                 console.error('Submit error:', err);
-                alert('❌ Submission Failed: ' + err.message);
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
+                setSubmitting(false);
+                showErrorDialog(err.message);
             }
         }
     </script>
