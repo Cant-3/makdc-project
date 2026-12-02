@@ -343,6 +343,7 @@ const CT = { all: [], overview: null, current: null, files: [], filter: { queue:
 
 const STATUS_META = {
     'pending-review':    ['New request', 'blue'],
+    'cancelled':         ['Cancelled', 'gray'],
     'in-review':         ['In legal review', 'purple'],
     'changes-requested': ['Changes requested', 'orange'],
     'pending-manager':   ['With Manager', 'teal'],
@@ -368,12 +369,13 @@ const CHECKLIST = [
     ['termination', 'Termination, renewal and force majeure clauses present']
 ];
 const ACTION_TEXT = {
-    'requested': 'Request submitted for legal review', 'created': 'Contract drafted by Legal',
+    'requested': 'Submitted by Finance for legal review', 'edited': 'Edited by Finance',
     'review-started': 'Legal started the review', 'sent-to-manager': 'Sent to Manager with legal opinion',
-    'returned-to-sales': 'Returned to Sales for changes', 'resubmitted': 'Resubmitted by Sales',
+    'changes-requested': 'Changes requested — back to Finance', 'rejected': 'Rejected',
+    'resubmitted': 'Resubmitted by Finance', 'cancelled': 'Cancelled by Finance',
     'manager-verified': 'Verified by Manager → sent to CEO', 'manager-returned': 'Returned to Legal by Manager',
-    'ceo-approved': 'Approved by CEO', 'ceo-returned': 'Returned to Legal by CEO',
-    'ceo-rejected': 'Rejected by CEO', 'linked-to-order': 'Attached to a post-paid order'
+    'ceo-approved': 'Approved by CEO → back to Finance', 'ceo-returned': 'Returned to Legal by CEO',
+    'linked-to-order': 'Attached to a post-paid order', 'order-released': 'Order released by Finance — Sales notified'
 };
 
 const $id = (id) => document.getElementById(id);
@@ -442,7 +444,7 @@ function renderOverview() {
         : 'You are all caught up — no contracts waiting for legal review.');
 
     $id('lxKpis').innerHTML = [
-        ['⏳', 'Awaiting my review', c.awaitingReview, c.newRequests ? `${c.newRequests} new from Sales` : 'Queue is clear', 'blue', "switchTab('tabQueue')"],
+        ['⏳', 'Awaiting my review', c.awaitingReview, c.newRequests ? `${c.newRequests} new from Finance` : 'Queue is clear', 'blue', "switchTab('tabQueue')"],
         ['↩️', 'Returned to me', c.returnedToMe, 'By Manager or CEO', c.returnedToMe ? 'orange' : 'gray', "switchTab('tabQueue')"],
         ['🏛️', 'In approval', inApproval, `${c.pendingManager} Manager · ${c.pendingCeo} CEO`, 'indigo', "switchTab('tabApproval')"],
         ['✅', 'Active contracts', c.approved, `Worth ${fmtMoney(o.approvedValue)}`, 'green', "switchTab('tabApproved')"],
@@ -456,11 +458,11 @@ function renderOverview() {
 
     const inReview = Math.max(c.awaitingReview - c.newRequests, 0);
     const stages = [
-        ['📥', 'Sales request', c.newRequests, 'Waiting for Legal'],
+        ['📥', 'Finance request', c.newRequests, 'Waiting for Legal'],
         ['⚖️', 'Legal review', inReview, 'Being analysed'],
         ['🧾', 'Manager', c.pendingManager, 'Verification'],
         ['✍️', 'CEO', c.pendingCeo, 'Final approval'],
-        ['✅', 'Approved', c.approved, 'Ready for post-paid']
+        ['✅', 'Approved', c.approved, 'Back to Finance']
     ];
     $id('lxPipeline').innerHTML = stages.map((s, i) => `
         <div class="lx-stage ${s[2] ? 'has' : ''}">
@@ -557,8 +559,8 @@ function renderQueue() {
 
 function renderApproval() {
     const q = searchVal('searchApproval');
-    const rows = CT.all.filter(c => ['pending-manager', 'pending-ceo', 'changes-requested'].includes(c.status) && matches(c, q));
-    $id('approvalContainer').innerHTML = contractTable(rows, 'No contracts are currently in the approval chain.');
+    const rows = CT.all.filter(c => ['pending-manager', 'pending-ceo', 'changes-requested', 'rejected'].includes(c.status) && matches(c, q));
+    $id('approvalContainer').innerHTML = contractTable(rows, 'No contracts are currently in the approval chain or waiting on Finance.');
 }
 
 function setApprovedFilter(f) { CT.filter.approved = f; setChips('approved', f); if (f && $id('tabApproved')) switchTab('tabApproved'); renderApproved(); }
@@ -586,20 +588,20 @@ function factsHtml(c) {
         ? c.attachments.map(a => `<a class="lx-file" href="${esc(a.data)}" download="${esc(a.name)}">📎 ${esc(a.name)}</a>`).join('')
         : '<span class="lx-muted">No documents attached</span>';
     const orders = (c.orders || []).length
-        ? c.orders.map(o => `<span class="lx-pill blue">${esc(o.orderId)}</span>`).join(' ') : '';
+        ? c.orders.map(o => `<span class="lx-pill blue">${esc(o.orderId)}</span> ${esc(o.customerName || '')} · ${fmtMoney(o.totalAmount)}`).join('<br>') : '';
     return `
         <div class="lx-chips">${esc(c.contractId)} ${pill(effStatus(c))} ${riskPill(c.riskLevel)}</div>
-        ${c.returnReason && ['lawyer', 'sales'].includes(c.returnedTo || '') || (c.status === 'rejected' && c.returnReason)
-            ? `<div class="lx-alert">↩️ <b>${c.status === 'rejected' ? 'Rejected' : 'Returned'} by ${esc(c.returnedBy || '—')}</b> (${fmtDate(c.returnedAt)}):<br>${esc(c.returnReason)}</div>` : ''}
+        ${c.returnReason && ['in-review', 'changes-requested', 'rejected'].includes(c.status)
+            ? `<div class="lx-alert">${c.status === 'rejected' ? '❌ <b>Rejected' : '↩️ <b>Returned'} by ${esc(c.returnedBy || '—')}</b> (${fmtDate(c.returnedAt)}):<br>${esc(c.returnReason)}</div>` : ''}
         ${infoRow('Party', esc(c.party))}
-        ${infoRow('Contract type', esc(c.type))}
+        ${infoRow('Contract type', esc(c.type) + (c.revision > 1 ? ` <span class="lx-pill purple">Revision ${c.revision}</span>` : ''))}
         ${infoRow('Phone / Email', esc(c.customerPhone || '—') + ' · ' + esc(c.customerEmail || '—'))}
         ${infoRow('Contract value', fmtMoney(c.value))}
         ${infoRow('Credit limit', fmtMoney(c.creditLimit))}
         ${infoRow('Payment terms', c.paymentTermsDays ? c.paymentTermsDays + ' days after delivery' : '—')}
         ${infoRow('Validity', fmtDate(c.startDate) + ' → ' + fmtDate(c.endDate))}
-        ${infoRow('Requested by', esc(c.requestedByName || '—') + ' · ' + fmtDate(c.requestedAt))}
-        ${orders ? infoRow('Used on orders', orders) : ''}
+        ${infoRow('Prepared by (Finance)', esc(c.requestedByName || '—') + ' · ' + fmtDate(c.requestedAt) + (c.revision > 1 ? ' · Rev ' + c.revision : ''))}
+        ${orders ? infoRow('Post-paid order', orders) : ''}
         <div class="lx-block-title">Terms / details</div>
         <div class="lx-text">${esc(c.details || 'No details provided.')}</div>
         <div class="lx-block-title">Documents</div>
@@ -739,75 +741,30 @@ async function sendToManagerAction() {
     finally { btn.disabled = false; }
 }
 
-function openReturnModal() {
+let returnMode = 'changes';
+function openReturnModal(mode) {
+    returnMode = mode;
+    const reject = mode === 'reject';
+    setText('returnTitle', reject ? '❌ Reject contract' : '↩️ Request changes from Finance');
+    setText('returnHelp', reject
+        ? 'The contract is legally unacceptable as drafted. Finance can still edit and resubmit it, or cancel the request.'
+        : 'Tell Finance exactly what must be fixed (missing clauses, wrong party details, unclear terms…). They will edit and resubmit.');
+    const btn = $id('returnConfirmBtn');
+    btn.textContent = reject ? '❌ Reject' : '↩️ Send back to Finance';
     $id('returnReason').value = '';
     $id('returnStatus').textContent = '';
     $id('returnContractModal').classList.add('show');
 }
-async function confirmReturnToSales() {
+async function confirmReturn() {
     const reason = $id('returnReason').value.trim();
     const st = $id('returnStatus');
     if (reason.length < 10) { st.className = 'status-msg error'; st.textContent = '⚠ Give a clear reason (at least 10 characters).'; return; }
     try {
-        await API.put(`/contracts/${CT.current.id}/return-to-sales`, { reason });
-        showToast('↩️ Returned to Sales', 'success');
+        await API.put(`/contracts/${CT.current.id}/${returnMode === 'reject' ? 'reject' : 'request-changes'}`, { reason });
+        showToast(returnMode === 'reject' ? '❌ Contract rejected — Finance notified' : '↩️ Sent back to Finance', 'success');
         closeModal('returnContractModal'); closeModal('contractReviewModal');
         await loadLawyerDashboard();
     } catch (err) { st.className = 'status-msg error'; st.textContent = '⚠ ' + err.message; }
-}
-
-// ---------------- NEW CONTRACT ----------------
-function openNewContractModal() {
-    CT.files = [];
-    ['ncParty', 'ncPhone', 'ncEmail', 'ncValue', 'ncCredit', 'ncTerms', 'ncStart', 'ncEnd', 'ncDetails'].forEach(id => { $id(id).value = ''; });
-    $id('ncType').selectedIndex = 0;
-    $id('ncFiles').value = '';
-    $id('ncFileList').innerHTML = '';
-    $id('ncStatus').textContent = '';
-    onContractTypeChange();
-    $id('newContractModal').classList.add('show');
-}
-function onContractTypeChange() {
-    const opt = $id('ncType').selectedOptions[0];
-    $id('ncPostpaidBox').style.display = opt && opt.dataset.cat === 'postpaid' ? 'grid' : 'none';
-}
-function handleContractFiles(e) {
-    const files = [...e.target.files];
-    CT.files = [];
-    $id('ncFileList').innerHTML = '';
-    if (files.length > 5) { showToast('Maximum 5 files', 'error'); e.target.value = ''; return; }
-    files.forEach(f => {
-        if (f.size > 5 * 1024 * 1024) { showToast(`${f.name} is larger than 5 MB`, 'error'); return; }
-        const r = new FileReader();
-        r.onload = (ev) => {
-            CT.files.push({ name: f.name, type: f.type, size: f.size, data: ev.target.result });
-            $id('ncFileList').innerHTML += `<span class="lx-file">📎 ${esc(f.name)} <small>(${Math.round(f.size / 1024)} KB)</small></span>`;
-        };
-        r.readAsDataURL(f);
-    });
-}
-async function submitNewContract() {
-    const st = $id('ncStatus'), btn = $id('ncSubmitBtn');
-    const opt = $id('ncType').selectedOptions[0];
-    const party = $id('ncParty').value.trim();
-    if (!party) { st.className = 'status-msg error'; st.textContent = '⚠ Party / customer name is required'; return; }
-    const s = $id('ncStart').value, e = $id('ncEnd').value;
-    if (s && e && e < s) { st.className = 'status-msg error'; st.textContent = '⚠ End date must be after start date'; return; }
-    btn.disabled = true; st.className = 'status-msg'; st.textContent = '⏳ Saving…';
-    try {
-        await API.post('/contracts', {
-            type: opt.value, category: opt.dataset.cat, party,
-            customerPhone: $id('ncPhone').value.trim(), customerEmail: $id('ncEmail').value.trim(),
-            value: $id('ncValue').value, creditLimit: $id('ncCredit').value, paymentTermsDays: $id('ncTerms').value,
-            startDate: s || null, endDate: e || null, details: $id('ncDetails').value.trim(),
-            attachments: CT.files
-        });
-        showToast('✅ Contract created — ready for your review', 'success');
-        closeModal('newContractModal');
-        await loadLawyerDashboard();
-        switchTab('tabQueue');
-    } catch (err) { st.className = 'status-msg error'; st.textContent = '⚠ ' + err.message; }
-    finally { btn.disabled = false; }
 }
 
 // ---------------- NAVIGATION ----------------

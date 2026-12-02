@@ -203,7 +203,7 @@ function ensureCPDialogsExist() {
 async function loadFinanceDashboard() {
     try {
         // 1. Vuta orders zote kutoka API
-        const rawResponse = await API.getOrders();
+        const rawResponse = await API.getOrders().catch(() => []);
 
         // 2. Handle format mbili: {orders: [...]} au [...]
         let orders = [];
@@ -213,8 +213,6 @@ async function loadFinanceDashboard() {
             orders = rawResponse.orders;
         } else if (rawResponse && Array.isArray(rawResponse.data)) {
             orders = rawResponse.data;
-        } else {
-            throw new Error('Server imerudisha orodha ya orders katika muundo usiotambulika.');
         }
 
         console.log('📦 Finance loaded orders:', orders.length);
@@ -247,19 +245,7 @@ async function loadFinanceDashboard() {
 
     } catch (err) {
         console.error('Finance dashboard error:', err);
-        const errorMessage = esc(err.message || 'Kosa lisilotarajiwa limetokea.');
-        const errorPanel = `
-            <div style="text-align:center;padding:36px 24px;color:#991b1b;background:#fff7f7;border:1px solid #fecaca;border-radius:12px;">
-                <span style="font-size:36px;display:block;margin-bottom:10px;">⚠️</span>
-                <div style="font-size:15px;font-weight:800;margin-bottom:6px;">Imeshindikana kupakia orders</div>
-                <div style="font-size:13px;margin-bottom:16px;">${errorMessage}</div>
-                <button onclick="loadFinanceDashboard()" style="padding:9px 18px;background:#b91c1c;color:white;border:0;border-radius:8px;font-weight:700;cursor:pointer;">Jaribu tena</button>
-            </div>`;
-        const allOrdersContainer = document.getElementById('allOrdersContainer');
-        if (allOrdersContainer) allOrdersContainer.innerHTML = errorPanel;
-        const pendingOrdersContainer = document.getElementById('pendingOrdersContainer');
-        if (pendingOrdersContainer) pendingOrdersContainer.innerHTML = errorPanel;
-        cpToast('Imeshindikana kupakia orders', err.message || 'Kosa lisilotarajiwa limetokea.', 'error');
+        cpToast('Error', 'Failed to load orders: ' + err.message, 'error');
     }
 }
 
@@ -288,7 +274,6 @@ function renderAllOrders(orders) {
     const statusColors = {
         'pending':              { bg: 'rgba(245,158,11,0.15)',  color: '#f59e0b', icon: '⏳', label: 'PENDING' },
         'ready-for-finance':    { bg: 'rgba(20,184,166,0.15)',  color: '#14b8a6', icon: '📤', label: 'READY FOR FINANCE' },
-        'awaiting-contract-approval': { bg: 'rgba(59,130,246,0.15)', color: '#2563eb', icon: '⚖️', label: 'CONTRACT REVIEW' },
         'awaiting-payment':     { bg: 'rgba(245,158,11,0.15)',  color: '#f59e0b', icon: '⏳', label: 'AWAITING PAYMENT' },
         'postpaid-approved':    { bg: 'rgba(79,70,229,0.15)',   color: '#4f46e5', icon: '📅', label: 'POSTPAID APPROVED' },
         'paid':                 { bg: 'rgba(34,197,94,0.15)',   color: '#22c55e', icon: '✅', label: 'PAID' },
@@ -309,15 +294,12 @@ function renderAllOrders(orders) {
                         </div>
                         <div style="font-size:13px;font-weight:600;">${esc(order.customerName || '—')}</div>
                         <div style="font-size:12px;color:var(--gray-500);">${esc(order.phone || '—')}</div>
-                        ${order.legalContract ? `<div style="font-size:11px;color:#475569;margin-top:3px;">Mkataba ${esc(order.legalContract.contractId)} · ${esc(contractStatusLabel(order.legalContract.status))}${order.legalContract.reviewNotes ? ` · Maoni: ${esc(order.legalContract.reviewNotes)}` : ''}</div>` : ''}
                         ${order.receiptNumber ? `<div style="font-size:11px;color:#16a34a;font-weight:700;margin-top:2px;">🧾 ${esc(order.receiptNumber)}</div>` : ''}
                     </div>
                     <span style="font-weight:800;color:var(--primary);">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
                     <div style="display:flex;gap:6px;">
                         <button onclick="viewFinanceOrder('${order.orderId}')" title="View Order" style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">👁</button>
                         ${order.status === 'ready-for-finance' ? `<button onclick="openSetupPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup</button>` : ''}
-                        ${order.legalContract && order.legalContract.status === 'returned-to-finance' ? `<button onclick="openSetupPaymentModal('${order.orderId}')" style="padding:8px 12px;background:#d97706;color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;">✏️ Sahihisha mkataba</button>` : ''}
-                        ${order.legalContract && order.legalContract.status === 'approved' && order.status === 'awaiting-contract-approval' ? `<button onclick="releasePostpaidOrder('${order.orderId}')" style="padding:8px 12px;background:#15803d;color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;">✅ Achia Sales</button>` : ''}
                         ${(order.status === 'awaiting-payment' || order.status === 'postpaid-approved') ? `<button onclick="openVerifyPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>` : ''}
                         ${order.receiptNumber ? `<button onclick="viewOrderReceipt('${order.orderId}')" style="padding:8px 14px;background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;">🧾 Receipt</button>` : ''}
                     </div>
@@ -584,8 +566,6 @@ function renderFinanceOrderView(order) {
     `;
 }
 let currentSetupOrderId = null;
-let currentSetupContractId = null;
-let currentSetupCustomerName = '';
 async function getOperationsAccounts() {
     try {
         const accounts = await API.getApprovedAccounts().catch(() => []);
@@ -606,7 +586,6 @@ async function getCollectionsAccounts() {
 }
 async function openSetupPaymentModal(orderId) {
     currentSetupOrderId = orderId;
-    currentSetupContractId = null;
 
     let modal = document.getElementById('setupPaymentModal');
     if (!modal) {
@@ -629,8 +608,8 @@ async function openSetupPaymentModal(orderId) {
 
     try {
         const [order, allAccounts] = await Promise.all([
-            API.getOrder(orderId),
-            (typeof API.getApprovedAccounts === 'function') ? API.getApprovedAccounts() : Promise.resolve([])
+            API.getOrder(orderId).catch(() => null),
+            (typeof API.getApprovedAccounts === 'function') ? API.getApprovedAccounts().catch(() => []) : Promise.resolve([])
         ]);
 
         if (!order) {
@@ -642,7 +621,7 @@ async function openSetupPaymentModal(orderId) {
         const accounts = (allAccounts || []).filter(a => a.purpose === 'collections');
 
         if (elCustomer) elCustomer.textContent = `${order.customerName || '—'} • ${order.phone || '—'}`;
-        if (elAmount) elAmount.textContent = 'TSh ' + Number(order.grandTotal || order.totalAmount || 0).toLocaleString();
+        if (elAmount) elAmount.textContent = 'TSh ' + Number(order.totalAmount || 0).toLocaleString();
 
         if (accSelect) {
             accSelect.innerHTML = '<option value="">— Select Collection Account —</option>';
@@ -659,24 +638,11 @@ async function openSetupPaymentModal(orderId) {
             }
         }
 
-        const contract = order.legalContract;
-        const returned = contract && contract.status === 'returned-to-finance';
-        currentSetupCustomerName = order.customerName || '';
-        currentSetupContractId = returned ? contract.contractId : null;
-        document.getElementById('setupPaymentType').value = returned ? 'postpaid' : 'prepaid';
-        document.getElementById('setupPaymentType').disabled = Boolean(returned);
+        // Reset fields
+        document.getElementById('setupPaymentType').value = 'prepaid';
         document.getElementById('setupPaymentMethod').value = '';
         document.getElementById('setupPaymentDeadline').value = '';
         document.getElementById('setupPaymentInstructions').value = '';
-        document.getElementById('setupContractType').value = returned ? contract.type || '' : 'Mkataba wa malipo baada ya usambazaji';
-        document.getElementById('setupContractDetails').value = returned ? contract.details || '' : '';
-        document.getElementById('setupContractFile').value = '';
-        document.getElementById('setupContractFeedback').textContent = returned
-            ? `Mkataba umerudishwa na mwanasheria. Maoni: ${contract.reviewNotes || 'Tafadhali rekebisha na utume tena.'} ${contract.documentName ? `Faili la sasa: ${contract.documentName}.` : ''}`
-            : '';
-        document.querySelector('#setupPaymentModal .modal-footer button[onclick="confirmSetupPayment()"]').textContent = returned
-            ? '📤 Tuma tena kwa Mwanasheria'
-            : '📤 Tuma mkataba kwa Mwanasheria';
         togglePaymentFields();
 
     } catch (err) {
@@ -690,50 +656,6 @@ async function confirmSetupPayment() {
     const paymentAccountId = document.getElementById('setupPaymentAccount').value;
     const paymentInstructions = document.getElementById('setupPaymentInstructions').value.trim() || null;
     const paymentDeadline = document.getElementById('setupPaymentDeadline').value || null;
-
-    if (paymentType === 'postpaid') {
-        const type = document.getElementById('setupContractType').value.trim();
-        const details = document.getElementById('setupContractDetails').value.trim();
-        const file = document.getElementById('setupContractFile').files[0];
-        if (!type || !details || (!file && !currentSetupContractId)) {
-            cpToast('Required', 'Jaza aina na maelezo ya mkataba, kisha ambatisha faili.', 'warning');
-            return;
-        }
-        if (file && file.size > 8 * 1024 * 1024) {
-            cpToast('Faili kubwa', 'Mkataba haupaswi kuzidi 8 MB.', 'warning');
-            return;
-        }
-        try {
-            const payload = {
-                type,
-                party: currentSetupCustomerName,
-                details,
-                value: Number(String(document.getElementById('setupAmount').textContent).replace(/[^\d.]/g, '')) || null
-            };
-            if (file) {
-                payload.documentName = file.name;
-                payload.documentType = file.type || ({
-                    pdf: 'application/pdf',
-                    doc: 'application/msword',
-                    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                }[file.name.split('.').pop().toLowerCase()]);
-                payload.documentData = await readContractFile(file);
-            }
-            if (currentSetupContractId) {
-                await API.resubmitContract(currentSetupContractId, payload);
-            } else {
-                payload.orderId = currentSetupOrderId;
-                await API.createContract(payload);
-            }
-            closeModal('setupPaymentModal');
-            cpToast('Mkataba umetumwa', 'Order inasubiri ukaguzi wa Mwanasheria, Meneja na CEO.', 'success');
-            sessionStorage.removeItem(`order_cache_${currentSetupOrderId}`);
-            loadFinanceDashboard();
-        } catch (err) {
-            cpToast('Imeshindikana', err.message, 'error');
-        }
-        return;
-    }
 
     // Validation
     if (paymentType === 'prepaid') {
@@ -761,42 +683,6 @@ async function confirmSetupPayment() {
         loadFinanceDashboard();
     } catch (err) {
         cpToast('Failed', err.message, 'error');
-    }
-}
-function readContractFile(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result !== 'string') {
-                reject(new Error('Faili la mkataba halikuweza kusomwa.'));
-                return;
-            }
-            resolve(reader.result);
-        };
-        reader.onerror = () => reject(new Error('Faili la mkataba halikuweza kusomwa.'));
-        reader.readAsDataURL(file);
-    });
-}
-function contractStatusLabel(status) {
-    return ({
-        'pending-review': 'Inasubiri Mwanasheria',
-        'manager-review': 'Inasubiri Meneja',
-        'ceo-review': 'Inasubiri CEO',
-        'approved': 'Imeidhinishwa na CEO',
-        'returned-to-finance': 'Imerejeshwa Finance',
-        'returned-to-lawyer': 'Imerejeshwa Mwanasheria',
-        'returned-to-manager': 'Imerejeshwa Meneja'
-    })[status] || status || 'Haijulikani';
-}
-async function releasePostpaidOrder(orderId) {
-    if (!confirm(`Uhakikishe mkataba wa order ${orderId} umeidhinishwa na CEO, kisha uachie Sales?`)) return;
-    try {
-        await API.releasePostpaid(orderId);
-        cpToast('Order imeachiliwa', 'Sales ametaarifiwa kuendelea na order.', 'success');
-        sessionStorage.removeItem(`order_cache_${orderId}`);
-        await loadFinanceDashboard();
-    } catch (err) {
-        cpToast('Imeshindikana', err.message, 'error');
     }
 }
 let currentVerifyOrderId = null;
@@ -13222,19 +13108,13 @@ function togglePaymentFields() {
     const type = document.getElementById('setupPaymentType').value;
     const methodGroup = document.getElementById('setupPaymentMethodGroup');
     const accountGroup = document.getElementById('setupPaymentAccountGroup');
-    const contractFields = document.getElementById('setupPostpaidContractFields');
-    const submitButton = document.querySelector('#setupPaymentModal .modal-footer button[onclick="confirmSetupPayment()"]');
 
     if (type === 'postpaid') {
         methodGroup.style.display = 'none';
         accountGroup.style.display = 'none';
-        if (contractFields) contractFields.style.display = 'block';
-        if (submitButton) submitButton.textContent = currentSetupContractId ? '📤 Tuma tena kwa Mwanasheria' : '📤 Tuma mkataba kwa Mwanasheria';
     } else {
         methodGroup.style.display = 'block';
         accountGroup.style.display = 'block';
-        if (contractFields) contractFields.style.display = 'none';
-        if (submitButton) submitButton.textContent = '💾 Save Setup';
     }
 }
 

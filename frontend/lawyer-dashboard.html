@@ -715,14 +715,14 @@
                     </div>
                     <div class="lx-hero-actions">
                         <button class="lx-btn light" onclick="switchTab('tabQueue')">⚖️ Open review queue</button>
-                        <button class="lx-btn ghost" onclick="openNewContractModal()">＋ New contract</button>
+                        <button class="lx-btn ghost" onclick="switchTab('tabApproval')">🏛️ Track approvals</button>
                     </div>
                 </div>
 
                 <div class="lx-kpis" id="lxKpis"></div>
 
                 <div class="lx-card">
-                    <h3>🔄 Contract pipeline <small>Sales → Legal → Manager → CEO → Post-paid orders</small></h3>
+                    <h3>🔄 Contract pipeline <small>Finance → Legal → Manager → CEO → Finance → Sales</small></h3>
                     <div class="lx-pipeline" id="lxPipeline"></div>
                 </div>
 
@@ -754,7 +754,7 @@
 
             <div class="tab-content" id="tabApproval">
                 <div class="lx-card">
-                    <h3>🏛️ In approval <small>With Manager, CEO, or back with Sales for changes</small></h3>
+                    <h3>🏛️ In approval <small>With Manager or CEO, or back with Finance for edits</small></h3>
                     <div class="lx-toolbar"><input type="text" id="searchApproval" placeholder="🔍 Search party or contract ID" oninput="renderApproval()"></div>
                     <div id="approvalContainer"></div>
                 </div>
@@ -762,7 +762,7 @@
 
             <div class="tab-content" id="tabApproved">
                 <div class="lx-card">
-                    <h3>✅ Approved register <small>Contracts Sales can attach to post-paid orders</small></h3>
+                    <h3>✅ Approved register <small>Contracts Finance can use for post-paid orders</small></h3>
                     <div class="lx-toolbar">
                         <input type="text" id="searchApproved" placeholder="🔍 Search party or contract ID" oninput="renderApproved()">
                         <button class="lx-chip active" data-chip-group="approved" data-chip="active" onclick="setApprovedFilter('active')">Active</button>
@@ -780,10 +780,9 @@
                         <input type="text" id="searchAll" placeholder="🔍 Search party or contract ID" oninput="renderAll()">
                         <select id="filterAllStatus" onchange="renderAll()">
                             <option value="">All statuses</option><option value="pending-review">New request</option><option value="in-review">In legal review</option>
-                            <option value="changes-requested">Changes requested</option><option value="pending-manager">With Manager</option><option value="pending-ceo">With CEO</option>
+                            <option value="changes-requested">Changes requested</option><option value="cancelled">Cancelled</option><option value="pending-manager">With Manager</option><option value="pending-ceo">With CEO</option>
                             <option value="approved">Approved</option><option value="expired">Expired</option><option value="rejected">Rejected</option>
                         </select>
-                        <button class="lx-btn solid" onclick="openNewContractModal()">＋ New contract</button>
                     </div>
                     <div id="contractsContainer"></div>
                 </div>
@@ -806,7 +805,8 @@
             <div class="modal-footer">
                 <button class="btn-cancel" onclick="closeModal('contractReviewModal')">Close</button>
                 <button class="btn-submit" onclick="saveAnalysisDraft()">💾 Save draft</button>
-                <button class="btn-submit red" onclick="openReturnModal()">↩️ Return to Sales</button>
+                <button class="btn-submit" style="background:var(--orange);" onclick="openReturnModal('changes')">↩️ Request changes</button>
+                <button class="btn-submit red" onclick="openReturnModal('reject')">❌ Reject</button>
                 <button class="btn-submit green" id="rvSendBtn" onclick="sendToManagerAction()">📤 Send to Manager</button>
             </div>
         </div>
@@ -822,53 +822,13 @@
 
     <div class="modal-overlay" id="returnContractModal">
         <div class="modal-box" style="max-width:480px;">
-            <div class="modal-header"><h3 style="color:var(--orange);">↩️ Return to Sales</h3><button class="modal-close" onclick="closeModal('returnContractModal')">✕</button></div>
+            <div class="modal-header"><h3 id="returnTitle" style="color:var(--orange);">↩️ Request changes</h3><button class="modal-close" onclick="closeModal('returnContractModal')">✕</button></div>
             <div class="modal-body lx-modal-form">
-                <p style="color:var(--gray-500);margin-bottom:8px;">Tell Sales exactly what must be fixed (missing clauses, wrong party details, unclear terms…).</p>
+                <p id="returnHelp" style="color:var(--gray-500);margin-bottom:8px;"></p>
                 <textarea id="returnReason" style="min-height:110px;" placeholder="Reason / required changes…"></textarea>
                 <div id="returnStatus" class="status-msg"></div>
             </div>
-            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('returnContractModal')">Cancel</button><button class="btn-submit red" onclick="confirmReturnToSales()">↩️ Return</button></div>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="newContractModal">
-        <div class="modal-box" style="max-width:720px;">
-            <div class="modal-header"><h3>📝 New contract</h3><button class="modal-close" onclick="closeModal('newContractModal')">✕</button></div>
-            <div class="modal-body lx-modal-form">
-                <div class="lx-grid2">
-                    <div><label class="lx-lbl">Contract type *</label>
-                        <select id="ncType" onchange="onContractTypeChange()">
-                            <option data-cat="postpaid">Post-paid Supply Agreement</option>
-                            <option data-cat="supply">Customer Supply Contract</option>
-                            <option data-cat="service">Service Agreement</option>
-                            <option data-cat="supply">Distribution / Agency Agreement</option>
-                            <option data-cat="other">NDA</option>
-                            <option data-cat="other">Other</option>
-                        </select></div>
-                    <div><label class="lx-lbl">Customer / party name *</label><input type="text" id="ncParty" placeholder="e.g. Makete District Council"></div>
-                </div>
-                <div class="lx-grid2">
-                    <div><label class="lx-lbl">Phone</label><input type="text" id="ncPhone"></div>
-                    <div><label class="lx-lbl">Email</label><input type="text" id="ncEmail"></div>
-                </div>
-                <div class="lx-grid3">
-                    <div><label class="lx-lbl">Contract value (TSh)</label><input type="number" id="ncValue" min="0"></div>
-                    <div><label class="lx-lbl">Start date</label><input type="date" id="ncStart"></div>
-                    <div><label class="lx-lbl">End date</label><input type="date" id="ncEnd"></div>
-                </div>
-                <div class="lx-grid2" id="ncPostpaidBox">
-                    <div><label class="lx-lbl">Requested credit limit (TSh)</label><input type="number" id="ncCredit" min="0"></div>
-                    <div><label class="lx-lbl">Payment terms (days after delivery)</label><input type="number" id="ncTerms" min="0"></div>
-                </div>
-                <label class="lx-lbl">Terms / details</label>
-                <textarea id="ncDetails" style="min-height:100px;" placeholder="Key terms, delivery arrangements, penalties…"></textarea>
-                <label class="lx-lbl">Contract documents (PDF, Word, images — max 5 files, 5 MB each)</label>
-                <input type="file" id="ncFiles" multiple accept=".pdf,.doc,.docx,image/*" onchange="handleContractFiles(event)">
-                <div id="ncFileList" class="lx-files" style="margin-top:8px;"></div>
-                <div id="ncStatus" class="status-msg"></div>
-            </div>
-            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('newContractModal')">Cancel</button><button class="btn-submit" id="ncSubmitBtn" onclick="submitNewContract()">💾 Create contract</button></div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('returnContractModal')">Cancel</button><button class="btn-submit red" id="returnConfirmBtn" onclick="confirmReturn()">Send</button></div>
         </div>
     </div>
 
