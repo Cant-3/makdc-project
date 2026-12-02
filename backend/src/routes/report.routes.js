@@ -4,9 +4,18 @@
 const express = require('express');
 const router = express.Router();
 const reportController = require('../controllers/report.controller');
+const liveReportController = require('../controllers/liveReport.controller');
 const { authenticate, requireRole } = require('../middleware/auth');
 
 router.use(authenticate);
+
+// --- 🆕 LIVE REPORT (namba halisi kwa kila idara) ---
+// CEO/SuperAdmin/Manager wanaona idara zote; Sales/Finance/Procurement/Engineer
+// wanaona idara yao tu (inakaguliwa ndani ya controller).
+router.get('/live',
+    requireRole('SuperAdmin', 'CEO', 'Manager', 'Finance', 'Sales', 'Procurement', 'Engineer'),
+    liveReportController.getLiveReport
+);
 
 // --- ZILIZOPO ---
 router.get('/sales', requireRole('SuperAdmin', 'CEO', 'Manager', 'Finance', 'Sales'), reportController.getSalesSummary);
@@ -21,11 +30,15 @@ router.get('/asset-summary', requireRole('SuperAdmin', 'CEO', 'Manager', 'Financ
 router.get('/master-summary', requireRole('SuperAdmin', 'CEO', 'Manager', 'Finance', 'Procurement'), reportController.getMasterReport);
 router.get('/procurement-trend', requireRole('SuperAdmin', 'CEO', 'Manager', 'Finance', 'Procurement'), reportController.getProcurementTrend);
 
-// --- 🆕 MPYA: DEPARTMENT REPORTS ---
+// --- DEPARTMENT REPORTS ---
+// Idara zinawasilisha na kuona orodha (dashboards zao zinaita /all)
 router.post('/department-reports/submit', reportController.submitDepartmentReport);
 router.get('/department-reports/all', reportController.getDepartmentReports);
 router.get('/department-reports/:id', reportController.getDepartmentReportById);
-router.patch('/department-reports/:id/review', reportController.reviewDepartmentReport);
-router.post('/aggregated-reports', reportController.createAggregatedReport);
-router.get('/aggregated-reports', reportController.getAggregatedReports);
+
+// 🔒 Kuhakiki (review) na ripoti jumuishi ni za CEO/SuperAdmin tu
+router.patch('/department-reports/:id/review', requireRole('CEO', 'SuperAdmin'), reportController.reviewDepartmentReport);
+router.post('/aggregated-reports', requireRole('CEO', 'SuperAdmin'), reportController.createAggregatedReport);
+router.get('/aggregated-reports', requireRole('CEO', 'SuperAdmin'), reportController.getAggregatedReports);
+
 module.exports = router;
