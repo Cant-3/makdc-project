@@ -203,7 +203,7 @@ function ensureCPDialogsExist() {
 async function loadFinanceDashboard() {
     try {
         // 1. Vuta orders zote kutoka API
-        const rawResponse = await API.getOrders().catch(() => []);
+        const rawResponse = await API.getOrders();
 
         // 2. Handle format mbili: {orders: [...]} au [...]
         let orders = [];
@@ -213,6 +213,8 @@ async function loadFinanceDashboard() {
             orders = rawResponse.orders;
         } else if (rawResponse && Array.isArray(rawResponse.data)) {
             orders = rawResponse.data;
+        } else {
+            throw new Error('Server imerudisha orodha ya orders katika muundo usiotambulika.');
         }
 
         console.log('📦 Finance loaded orders:', orders.length);
@@ -245,7 +247,19 @@ async function loadFinanceDashboard() {
 
     } catch (err) {
         console.error('Finance dashboard error:', err);
-        cpToast('Error', 'Failed to load orders: ' + err.message, 'error');
+        const errorMessage = esc(err.message || 'Kosa lisilotarajiwa limetokea.');
+        const errorPanel = `
+            <div style="text-align:center;padding:36px 24px;color:#991b1b;background:#fff7f7;border:1px solid #fecaca;border-radius:12px;">
+                <span style="font-size:36px;display:block;margin-bottom:10px;">⚠️</span>
+                <div style="font-size:15px;font-weight:800;margin-bottom:6px;">Imeshindikana kupakia orders</div>
+                <div style="font-size:13px;margin-bottom:16px;">${errorMessage}</div>
+                <button onclick="loadFinanceDashboard()" style="padding:9px 18px;background:#b91c1c;color:white;border:0;border-radius:8px;font-weight:700;cursor:pointer;">Jaribu tena</button>
+            </div>`;
+        const allOrdersContainer = document.getElementById('allOrdersContainer');
+        if (allOrdersContainer) allOrdersContainer.innerHTML = errorPanel;
+        const pendingOrdersContainer = document.getElementById('pendingOrdersContainer');
+        if (pendingOrdersContainer) pendingOrdersContainer.innerHTML = errorPanel;
+        cpToast('Imeshindikana kupakia orders', err.message || 'Kosa lisilotarajiwa limetokea.', 'error');
     }
 }
 
