@@ -7,6 +7,10 @@
 // ================================================================
 const { prisma } = require('../config/database');
 
+// Jina la field ya Order inayoshikilia mkataba (kwenye DB ni column `contract_record_id`).
+// Kama kwenye schema.prisma yako ni tofauti, badilisha hapa tu.
+const ORDER_FK = 'contractRecordId';
+
 class HttpError extends Error {
     constructor(status, message) { super(message); this.status = status; }
 }
@@ -67,10 +71,14 @@ async function nextContractId() {
 }
 
 async function findOrder(ref) {
-    return prisma.order.findFirst({
+    const o = await prisma.order.findFirst({
         where: { OR: [{ orderId: ref }, ...(/^\d+$/.test(ref) ? [{ id: parseInt(ref) }] : [])] },
-        select: { id: true, orderId: true, customerName: true, totalAmount: true, status: true, contractId: true, createdBy: true, reviewedBySales: true }
+        select: {
+            id: true, orderId: true, customerName: true, totalAmount: true, grandTotal: true, status: true,
+            createdBy: true, reviewedBySales: true, [ORDER_FK]: true
+        }
     });
+    return o ? { ...o, contractId: o[ORDER_FK] } : null;   // contractId = id ya mkataba (ya ndani ya controller hii)
 }
 
 async function notifyFinance(requestedBy, title, message) {
@@ -286,7 +294,7 @@ const createContract = handle(async (req, res) => {
         }
     }
     await prisma.$transaction([
-        prisma.order.update({ where: { id: order.id }, data: { contractId: contract.id } }),
+        prisma.order.update({ where: { id: order.id }, data: { [ORDER_FK]: contract.id } }),
         prisma.contractEvent.create({
             data: {
                 contractId: contract.id, action: 'requested', toStatus: 'pending-review',
@@ -497,7 +505,7 @@ const cancelContract = handle(async (req, res) => {
         from: ['pending-review', 'changes-requested', 'rejected'], to: 'cancelled', action: 'cancelled',
         note: reason, data: {}
     });
-    await prisma.order.updateMany({ where: { contractId: after.id }, data: { contractId: null } });
+    await prisma.order.updateMany({ where: { [ORDER_FK]: after.id }, data: { [ORDER_FK]: null } });
     res.json(after);
 });
 
@@ -566,7 +574,7 @@ const ceoDecision = handle(async (req, res) => {
 async function assertContractUsable(contractId, order) {
     const c = await prisma.contract.findUnique({
         where: { id: parseInt(contractId) },
-        select: { id: true, contractId: true, party: true, status: true, endDate: true, startDate: true, creditLimit: true }
+        select: { id: true, contractId: true, party: true, status: true, endDate: true, startDate: true, creditLimit: true, paymentTermsDays: true }
     });
     if (!c) throw new HttpError(404, 'Contract not found.');
     if (c.status !== 'approved') throw new HttpError(400, `Contract ${c.contractId} is not approved yet (status: ${c.status}).`);
@@ -591,7 +599,7 @@ async function assertPostpaidContract(orderRef) {
     const order = await findOrder(String(orderRef));
     if (!order) throw new HttpError(404, 'Order not found.');
     if (!order.contractId) throw new HttpError(400, 'Post-paid order needs an approved contract. Prepare one from Finance → Post-paid Contracts.');
-    return assertContractUsable(order.contractId, order);
+    return assertContractUsable(order.contractId, { totalAmount: order.grandTotal ?? order.totalAmount });
 }
 
 // ================================================================
@@ -626,7 +634,7 @@ const attachToOrder = handle(async (req, res) => {
     const c = await assertContractUsable(req.params.id, order);
     const a = actor(req);
     await prisma.$transaction([
-        prisma.order.update({ where: { id: order.id }, data: { contractId: c.id } }),
+        prisma.order.update({ where: { id: order.id }, data: { [ORDER_FK]: c.id } }),
         prisma.contractEvent.create({
             data: { contractId: c.id, action: 'linked-to-order', actorId: a.id, actorName: a.name, actorRole: a.role, note: `Existing contract used for order ${order.orderId}.` }
         })
@@ -635,8 +643,23 @@ const attachToOrder = handle(async (req, res) => {
 });
 
 // ================================================================
-// FINANCE — RELEASE ORDER   PUT /api/contracts/:id/release-order  { orderId }
-// Itwe BAADA ya Setup Payment (postpaid) kufanikiwa. Inamjulisha SALES.
+// Inamjulisha SALES kuwa oda ya post-paid iko tayari + inaandika historia.
+// Inaitwa na order.controller (releasePostpaidOrder).
+// ================================================================
+async function announceRelease(order, c, a) {
+    await prisma.contractEvent.create({
+        data: { contractId: c.id, action: 'order-released', actorId: a.id ?? null, actorName: a.name || null, actorRole: a.role || null,
+                note: `Order ${order.orderId} released by Finance (post-paid).` }
+    });
+    const msg = `Oda ${order.orderId} (${order.customerName || '—'}) imekamilisha taratibu za post-paid (mkataba ${c.contractId}) na iko tayari kuendelea.`;
+    await notifyRoles(['Sales'], '📦 Post-paid order ready', msg, 'sales-dashboard.html');
+    const targets = new Set([order.createdBy, order.reviewedBySales].filter(Boolean));
+    for (const uid of targets) await notifyUser(uid, '📦 Post-paid order ready', msg, 'sales-dashboard.html');
+}
+
+// ================================================================
+// FINANCE — RELEASE (njia ya moja kwa moja)   PUT /api/contracts/:id/release-order  { orderId }
+// Kawaida Finance anatumia PUT /api/orders/:orderId/release-postpaid (inafanya yote kwa pamoja).
 // ================================================================
 const releaseOrder = handle(async (req, res) => {
     const ref = String(req.body.orderId || '').trim();
@@ -645,21 +668,12 @@ const releaseOrder = handle(async (req, res) => {
     if (!order) throw new HttpError(404, 'Order not found.');
     if (order.contractId !== parseInt(req.params.id)) throw new HttpError(400, 'This contract is not attached to that order.');
     const c = await assertContractUsable(req.params.id, null);
-    const a = actor(req);
-    await prisma.contractEvent.create({
-        data: { contractId: c.id, action: 'order-released', actorId: a.id, actorName: a.name, actorRole: a.role, note: `Order ${order.orderId} released by Finance (post-paid).` }
-    });
-    const msg = `Oda ${order.orderId} (${order.customerName || '—'}) imekamilisha taratibu za post-paid (mkataba ${c.contractId}) na iko tayari kuendelea.`;
-    await notifyRoles(['Sales'], '📦 Post-paid order ready', msg, 'sales-dashboard.html');
-    await notifyUser(order.createdBy, '📦 Post-paid order ready', msg, 'sales-dashboard.html');
-    if (order.reviewedBySales && order.reviewedBySales !== order.createdBy) {
-        await notifyUser(order.reviewedBySales, '📦 Post-paid order ready', msg, 'sales-dashboard.html');
-    }
-    res.json({ message: 'Order released. Sales has been notified.', contractId: c.contractId, orderId: order.orderId });
+    await announceRelease(order, c, actor(req));
+    res.json({ message: 'Sales has been notified.', contractId: c.contractId, orderId: order.orderId });
 });
 
 module.exports = {
     listContracts, listUsableContracts, getOverview, getContract, getByOrder, createContract, updateContract,
     startReview, saveAnalysis, sendToManager, requestChanges, rejectContract, resubmit, cancelContract,
-    managerDecision, ceoDecision, attachToOrder, releaseOrder, assertContractUsable, assertPostpaidContract
+    managerDecision, ceoDecision, attachToOrder, releaseOrder, announceRelease, assertContractUsable, assertPostpaidContract
 };

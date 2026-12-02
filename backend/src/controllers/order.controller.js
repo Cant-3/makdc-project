@@ -1,5 +1,6 @@
 const { prisma } = require('../config/database');
 const marketingController = require('./marketing.controller');
+const { assertPostpaidContract, announceRelease } = require('./contract.controller');
 const { 
     sendSalesNewOrder, 
     sendFinanceNewOrder, 
@@ -474,6 +475,12 @@ async function setupPayment(req, res) {
 
         if (paymentType === 'prepaid' && !paymentAccountId) {
             return res.status(400).json({ error: 'Payment account is required for prepaid orders.' });
+        }
+
+        // 🔒 Post-paid inahitaji mkataba ulioidhinishwa na CEO
+        if (paymentType === 'postpaid') {
+            try { await assertPostpaidContract(orderId); }
+            catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
         }
 
         const order = await prisma.order.update({
@@ -1207,6 +1214,71 @@ async function salesRespondTransport(req, res) {
         res.status(500).json({ error: 'Failed to respond to negotiation.' });
     }
 }
+
+// ================================================================
+// RELEASE POST-PAID ORDER — Finance, baada ya mkataba kuidhinishwa na CEO
+// PUT /api/orders/:orderId/release-postpaid
+// Inakagua mkataba, inaweka oda "postpaid-approved", inamjulisha Sales.
+// ================================================================
+async function releasePostpaidOrder(req, res) {
+    try {
+        const { orderId } = req.params;
+
+        const existing = await prisma.order.findUnique({ where: { orderId } });
+        if (!existing) return res.status(404).json({ error: 'Order not found.' });
+        if (existing.status !== 'ready-for-finance')
+            return res.status(400).json({ error: `Order iko "${existing.status}", haiwezi kuachiliwa kama post-paid.` });
+        if (transportBlocksFinance(existing))
+            return res.status(400).json({ error: 'Gharama ya usafiri bado haijakubaliwa.' });
+
+        let contract;
+        try { contract = await assertPostpaidContract(orderId); }
+        catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
+
+        const terms = contract.paymentTermsDays;
+        // Kinga ya maombi mawili kwa pamoja (kama sendToFinance)
+        const claimed = await prisma.order.updateMany({
+            where: { orderId, status: 'ready-for-finance' },
+            data: {
+                paymentType: 'postpaid',
+                paymentAccountId: null,
+                paymentDeadline: null,
+                paymentInstructions: `Post-paid under contract ${contract.contractId}` +
+                    (terms ? ` — pay within ${terms} days after delivery` : ''),
+                status: 'postpaid-approved',
+                postpaidApprovedBy: req.user.userId,
+                postpaidApprovedAt: new Date()
+            }
+        });
+        if (claimed.count === 0)
+            return res.status(400).json({ error: 'Order imeshaachiliwa au imebadilishwa.' });
+
+        const order = await prisma.order.findUnique({ where: { orderId }, include: { items: true } });
+
+        inBackground('Audit log', prisma.auditLog.create({
+            data: {
+                userId: req.user.userId,
+                action: 'release_postpaid_order',
+                entityType: 'order',
+                entityId: orderId,
+                details: { contract: contract.contractId },
+                ipAddress: req.ip || 'unknown'
+            }
+        }));
+
+        notifyCustomer(orderId, 'payment-setup');
+        inBackground('Sales notification', announceRelease(order, contract, {
+            id: req.user.userId, name: req.user.fullName, role: req.user.role
+        }));
+
+        res.json({ message: 'Post-paid order released. Sales has been notified.', contract: contract.contractId, order });
+    } catch (err) {
+        console.error('❌ Release postpaid error:', err);
+        if (err.code === 'P2025') return res.status(404).json({ error: 'Order not found.' });
+        res.status(500).json({ error: 'Failed to release post-paid order.' });
+    }
+}
+
 // ================================================================
 // EXPORTS
 // ================================================================
@@ -1218,6 +1290,7 @@ module.exports = {
     salesEditOrder,
     sendToFinance,
     setupPayment,
+    releasePostpaidOrder,
     verifyPayment,
     managerApprove,
     ceoApprove,
