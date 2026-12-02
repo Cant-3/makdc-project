@@ -4,9 +4,11 @@
 
 let currentUser = null;
 let currentProfilePic = null;
+let legalContracts = [];
+let resubmittingContractId = null;
   
 document.addEventListener('DOMContentLoaded', async function() {
-    if (!protectPage('Lawyer', 'SuperAdmin', 'CEO', 'Manager')) return;
+    if (!protectPage('Lawyer', 'Sales', 'SuperAdmin', 'CEO', 'Manager')) return;
     
     currentUser = Auth.getUser();
     
@@ -165,6 +167,7 @@ function renderLawyerProfile() {
     const initials = user.fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
     
     setText('sidebarUserName', user.fullName);
+    setText('sidebarUserRole', `⚖️ ${user.role}`);
     setAvatar('sidebarUserAvatar', user.profilePic, initials);
     setText('udName', user.fullName);
     setText('udRole', `⚖️ ${user.role}`);
@@ -191,11 +194,223 @@ function setAvatar(id, pic, initials) {
 }
 
 async function loadLawyerDashboard() {
-    // Lawyer dashboard - basic for now
-    setText('statTotalContracts', 0);
-    setText('statPendingReview', 0);
-    setText('statApproved', 0);
-    setText('statSigned', 0);
+    const role = currentUser?.role;
+    const sales = role === 'Sales';
+    const intakePanel = document.getElementById('contractIntakePanel');
+    if (intakePanel) intakePanel.hidden = !['Sales', 'SuperAdmin'].includes(role);
+    const shortcut = document.getElementById('newContractShortcut');
+    if (shortcut) shortcut.style.display = sales || role === 'SuperAdmin' ? '' : 'none';
+    const salesLink = document.getElementById('salesDashboardLink');
+    if (salesLink) salesLink.style.display = sales ? '' : 'none';
+    setText('legalWelcomeTitle', sales ? 'Mikataba na malipo ya postpaid' : `Karibu, ${currentUser?.fullName || 'Legal Workspace'}`);
+    setText('legalWelcomeText', sales
+        ? 'Wasilisha mkataba wa mteja kwa ukaguzi. Baada ya idhini ya CEO, mkataba utaonekana kwenye fomu ya order ya postpaid.'
+        : 'Kagua mikataba, toa maoni ya kisheria na fuatilia mnyororo wa idhini wa Manager na CEO.');
+    const title = document.getElementById('contractFormTitle');
+    if (title && sales) title.textContent = '📝 Wasilisha mkataba kwa ukaguzi';
+    try {
+        legalContracts = await API.getContracts();
+        renderContractOverview();
+    } catch (err) {
+        setText('statTotalContracts', '—');
+        setText('statPendingReview', '—');
+        setText('statApproved', '—');
+        setText('statSigned', '—');
+        const container = document.getElementById('contractsContainer');
+        if (container) container.innerHTML = `<div class="contract-empty">Imeshindikana kupakia mikataba: ${esc(err.message)}</div>`;
+        showToast('Imeshindikana kupakia mikataba: ' + err.message, 'error');
+    }
+}
+
+const contractStatusLabels = {
+    'pending-review': 'Inasubiri mwanasheria',
+    'manager-review': 'Inasubiri Manager',
+    'ceo-review': 'Inasubiri CEO',
+    approved: 'Imeidhinishwa na CEO',
+    'returned-to-sales': 'Imerudishwa Sales',
+    'returned-to-lawyer': 'Imerudishwa kwa mwanasheria',
+    'returned-to-manager': 'Imerudishwa kwa Manager'
+};
+
+function renderContractOverview() {
+    const contracts = Array.isArray(legalContracts) ? legalContracts : [];
+    setText('statTotalContracts', contracts.length);
+    setText('statPendingReview', contracts.filter(c => c.status === 'pending-review').length);
+    setText('statApproved', contracts.filter(c => ['manager-review', 'ceo-review'].includes(c.status)).length);
+    setText('statSigned', contracts.filter(c => c.status === 'approved').length);
+    setText('navContractsBadge', contracts.length);
+    setText('contractsBadge', contracts.length);
+    setText('contractListBadge', contracts.length);
+
+    const container = document.getElementById('contractsContainer');
+    if (!container) return;
+    if (!contracts.length) {
+        container.innerHTML = '<div class="contract-empty">Bado hakuna mkataba. Mikataba mipya itaonekana hapa baada ya Sales kuiwasilisha.</div>';
+        return;
+    }
+    container.innerHTML = contracts.map(contract => renderContractCard(contract)).join('');
+}
+
+function renderContractCard(contract) {
+    const role = currentUser?.role;
+    const status = contractStatusLabels[contract.status] || contract.status;
+    const reviewStage = role === 'Lawyer' && ['pending-review', 'returned-to-lawyer'].includes(contract.status)
+        ? 'legal-review'
+        : role === 'Manager' && ['manager-review', 'returned-to-manager'].includes(contract.status)
+            ? 'manager-review'
+            : role === 'CEO' && contract.status === 'ceo-review' ? 'ceo-review' : null;
+    const canReview = reviewStage || role === 'SuperAdmin' && ['pending-review', 'manager-review', 'ceo-review'].includes(contract.status);
+    const buttons = canReview ? `
+        <div class="contract-actions">
+            <button class="contract-action" onclick="submitContractReview('${esc(contract.contractId)}','approve','${reviewStage || reviewStageForStatus(contract.status)}')">Endeleza hatua</button>
+            <button class="contract-action return" onclick="submitContractReview('${esc(contract.contractId)}','return','${reviewStage || reviewStageForStatus(contract.status)}')">Rudisha marekebisho</button>
+        </div>` : '';
+    const resubmit = ['Sales', 'SuperAdmin'].includes(role) && contract.status === 'returned-to-sales'
+        ? `<button class="contract-action secondary" onclick="openContractForResubmission('${esc(contract.contractId)}')">Hariri na tuma tena</button>` : '';
+    const history = (contract.reviews || []).map(item => {
+        const date = new Date(item.createdAt).toLocaleString('sw-TZ');
+        return `<div><b>${esc(item.actor?.fullName || item.actorRole)}</b> · ${esc(item.action)} · ${esc(date)}<br>${esc(item.comments)}</div>`;
+    }).join('');
+    const orders = (contract.orders || []).map(order => esc(order.orderId)).join(', ');
+    return `<article class="contract-card">
+        <div class="contract-card-head">
+            <div><h3>${esc(contract.contractId)} · ${esc(contract.party)}</h3>
+                <div class="contract-meta">${esc(contract.type)} · ${contract.value !== null && contract.value !== undefined ? `TSh ${Number(contract.value).toLocaleString()}` : 'Thamani haijawekwa'} · Imetumwa ${esc(new Date(contract.createdAt).toLocaleDateString('sw-TZ'))}</div>
+            </div>
+            <span class="contract-status">${esc(status)}</span>
+        </div>
+        <div class="contract-card-details">${esc(contract.details || '')}</div>
+        ${contract.hasDocument ? `<div class="contract-actions"><button class="contract-action secondary" onclick="downloadContractDocument('${esc(contract.contractId)}','${esc(contract.documentName || 'contract')}')">⬇ Pakua ${esc(contract.documentName || 'mkataba')}</button>${orders ? `<span class="contract-meta">Orders: ${orders}</span>` : ''}</div>` : ''}
+        ${canReview ? `<textarea class="contract-comment" id="contract-comment-${esc(contract.contractId)}" placeholder="Andika maoni ya ukaguzi; yaonekane kwa hatua zinazofuata...">${esc(reviewNotesForRole(contract, role))}</textarea>` : ''}
+        ${buttons}${resubmit}
+        ${history ? `<div class="contract-history"><b>Historia ya ukaguzi</b>${history}</div>` : ''}
+    </article>`;
+}
+
+function reviewStageForStatus(status) {
+    if (status === 'pending-review' || status === 'returned-to-lawyer') return 'legal-review';
+    if (status === 'manager-review' || status === 'returned-to-manager') return 'manager-review';
+    return 'ceo-review';
+}
+
+function reviewNotesForRole(contract, role) {
+    if (role === 'Lawyer') return contract.reviewNotes || '';
+    if (role === 'Manager') return contract.managerNotes || '';
+    return contract.ceoNotes || '';
+}
+
+function focusContractForm() {
+    document.getElementById('contractIntakePanel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('contractParty')?.focus({ preventScroll: true });
+}
+
+async function submitContract() {
+    const file = document.getElementById('contractDocument')?.files?.[0];
+    if (!resubmittingContractId && !file) return showToast('Ambatisha faili la mkataba kabla ya kuendelea.', 'error');
+    if (file && file.size > 8 * 1024 * 1024) return showToast('Faili limezidi kiwango cha 8 MB.', 'error');
+    const button = document.getElementById('submitContractButton');
+    if (button) button.disabled = true;
+    try {
+        const payload = {
+            type: document.getElementById('contractType').value,
+            party: document.getElementById('contractParty').value.trim(),
+            value: document.getElementById('contractValue').value || null,
+            startDate: document.getElementById('contractStart').value || null,
+            endDate: document.getElementById('contractEnd').value || null,
+            details: document.getElementById('contractDetails').value.trim()
+        };
+        if (file) {
+            const documentType = documentTypeFromName(file.name);
+            if (!documentType) throw new Error('Tumia faili la PDF, DOC au DOCX pekee.');
+            payload.documentData = await readFileAsDataUrl(file);
+            payload.documentName = file.name;
+            payload.documentData = payload.documentData.replace(/^data:[^;,]*/, `data:${documentType}`);
+            payload.documentType = documentType;
+        }
+        if (resubmittingContractId) await API.resubmitContract(resubmittingContractId, payload);
+        else await API.createContract(payload);
+        clearContractForm();
+        await loadLawyerDashboard();
+        showToast('Mkataba umetumwa kwa ukaguzi.', 'success');
+    } catch (err) {
+        showToast('Imeshindikana kuwasilisha mkataba: ' + err.message, 'error');
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Faili halikuweza kusomwa.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+function documentTypeFromName(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    return ext === 'pdf' ? 'application/pdf'
+        : ext === 'doc' ? 'application/msword'
+            : ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : '';
+}
+
+function clearContractForm() {
+    resubmittingContractId = null;
+    ['contractParty', 'contractValue', 'contractStart', 'contractEnd', 'contractDetails', 'contractDocument'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+    });
+    const button = document.getElementById('submitContractButton');
+    if (button) button.textContent = '📤 Tuma kwa mwanasheria';
+    setText('contractCurrentDocument', '');
+}
+
+function openContractForResubmission(contractId) {
+    const contract = legalContracts.find(item => item.contractId === contractId);
+    if (!contract) return showToast('Mkataba haujapatikana. Pakia upya ukurasa.', 'error');
+    resubmittingContractId = contractId;
+    setInputValue('contractType', contract.type);
+    setInputValue('contractParty', contract.party);
+    setInputValue('contractValue', contract.value);
+    setInputValue('contractStart', contract.startDate?.slice(0, 10));
+    setInputValue('contractEnd', contract.endDate?.slice(0, 10));
+    setInputValue('contractDetails', contract.details);
+    setText('contractCurrentDocument', `Faili la sasa: ${contract.documentName || 'mkataba'}. Weka faili jipya kama umebadilisha mkataba.`);
+    setText('submitContractButton', '📤 Tuma tena kwa mwanasheria');
+    focusContractForm();
+}
+
+async function submitContractReview(contractId, action, stage) {
+    const notes = document.getElementById(`contract-comment-${contractId}`)?.value.trim();
+    if (!notes || notes.length < 3) return showToast('Andika maoni ya ukaguzi kabla ya kuendelea.', 'error');
+    try {
+        await API.reviewContract(contractId, stage, { action, notes });
+        await loadLawyerDashboard();
+        showToast(action === 'approve' ? 'Mkataba umepelekwa hatua inayofuata.' : 'Mkataba umerejeshwa kwa marekebisho.', 'success');
+    } catch (err) {
+        showToast('Hatua haijakamilika: ' + err.message, 'error');
+    }
+}
+
+async function downloadContractDocument(contractId, fileName) {
+    try {
+        const response = await fetch(`${CONFIG.API_URL}/contracts/${encodeURIComponent(contractId)}/document`, {
+            headers: { Authorization: `Bearer ${Auth.getToken()}` }
+        });
+        if (!response.ok) {
+            const data = await response.json().catch(() => null);
+            throw new Error(data?.error || `HTTP ${response.status}`);
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        showToast('Imeshindikana kupakua mkataba: ' + err.message, 'error');
+    }
 }
 
 function switchTab(tabId) {
@@ -342,7 +557,10 @@ function initSidebar() {
     if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
 }
 
-function refreshAll() { showToast('🔄 Refreshed!', 'info'); }
+async function refreshAll() {
+    await loadLawyerDashboard();
+    showToast('Taarifa za mikataba zimehuishwa.', 'info');
+}
 
 function esc(str) {
     if (str === null || str === undefined) return '';

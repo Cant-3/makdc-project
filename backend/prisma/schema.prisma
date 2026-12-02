@@ -43,6 +43,7 @@ model User {
   ordersPostpaidApproved       Order[]             @relation("OrderPostpaidApprover")
   receiptsIssued               Order[]             @relation("ReceiptIssuer")
   ordersReviewedBySales        Order[]             @relation("SalesReviewer")
+  contractReviews              ContractReview[]
   payments                     Payment[]           @relation("PaymentVerifier")
   reportsSent                  ReportSent[]        @relation("ReportSender")
 
@@ -106,6 +107,8 @@ model Order {
   deliveryConfirmedBy String?         @map("delivery_confirmed_by")
   marketingPlanId     Int?            @map("marketing_plan_id")
   items               OrderItem[]
+  contractRecordId    Int?            @map("contract_record_id")
+  legalContract       Contract?       @relation(fields: [contractRecordId], references: [id], onDelete: SetNull)
   creator             User?           @relation("OrderCreator", fields: [createdBy], references: [id])
   deliverer           User?           @relation("OrderDeliverer", fields: [deliveredBy], references: [id])
   marketingPlan       MarketingPlan?  @relation(fields: [marketingPlanId], references: [id])
@@ -207,10 +210,37 @@ model Contract {
   reviewedAt  DateTime? @map("reviewed_at")
   signedBy    Int?      @map("signed_by")
   signedAt    DateTime? @map("signed_at")
+  submittedBy Int?      @map("submitted_by")
+  documentName String?  @map("document_name")
+  documentType String?  @map("document_type")
+  documentData String?  @map("document_data") @db.Text
+  managerNotes String?  @map("manager_notes") @db.Text
+  managerReviewedBy Int? @map("manager_reviewed_by")
+  managerReviewedAt DateTime? @map("manager_reviewed_at")
+  ceoNotes String?      @map("ceo_notes") @db.Text
+  ceoReviewedBy Int?    @map("ceo_reviewed_by")
+  ceoReviewedAt DateTime? @map("ceo_reviewed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
+  orders      Order[]
+  reviews     ContractReview[]
 
   @@map("contracts")
+}
+
+model ContractReview {
+  id         Int      @id @default(autoincrement())
+  contractId Int      @map("contract_id")
+  actorId    Int?     @map("actor_id")
+  actorRole  String   @map("actor_role")
+  action     String
+  comments   String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([contractId, createdAt])
+  @@map("contract_reviews")
 }
 
 model AuditLog {

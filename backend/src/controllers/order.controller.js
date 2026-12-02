@@ -83,12 +83,36 @@ async function createOrder(req, res) {
             deliveryAddress, deliveryType, expectedDate, timeSlot,
             notes, items, source, marketingPlanId,
             transportFeeStatus, transportFeeNote,
-            initialNegotiation, acceptedProduction
+            initialNegotiation, acceptedProduction, paymentType, contractRecordId
         } = req.body;
 
         // 1. Validation ya Msingi
         if (!customerName || !phone || !items || items.length === 0) {
             return res.status(400).json({ error: 'Name, phone, and items are required.' });
+        }
+        if (paymentType && !['prepaid', 'postpaid'].includes(paymentType)) {
+            return res.status(400).json({ error: 'Aina ya malipo si sahihi.' });
+        }
+        if (paymentType === 'postpaid') {
+            if (!['Sales', 'SuperAdmin'].includes(req.user?.role) || !contractRecordId) {
+                return res.status(400).json({ error: 'Postpaid inahitaji mkataba ulioidhinishwa na CEO.' });
+            }
+            if (!Number.isInteger(Number(contractRecordId)) || Number(contractRecordId) < 1) {
+                return res.status(400).json({ error: 'Rejea ya mkataba si sahihi.' });
+            }
+            const approvedContract = await prisma.contract.findFirst({
+                where: { id: Number(contractRecordId), status: 'approved' },
+                select: { id: true, party: true }
+            });
+            if (!approvedContract) {
+                return res.status(400).json({ error: 'Chagua mkataba uliopata idhini ya CEO.' });
+            }
+            const normalizeParty = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+            if (normalizeParty(approvedContract.party) !== normalizeParty(customerName)) {
+                return res.status(400).json({ error: 'Jina la mteja kwenye order lazima lilingane na mhusika wa mkataba.' });
+            }
+        } else if (contractRecordId) {
+            return res.status(400).json({ error: 'Mkataba unaweza kuambatanishwa tu kwenye order ya postpaid.' });
         }
 
         // 2. Tafuta bidhaa zote zilizotajwa kwenye order
@@ -198,6 +222,8 @@ async function createOrder(req, res) {
                     source: source || 'Customer Portal',
                     marketingPlanId: marketingPlanId ? parseInt(marketingPlanId) : null,
                     createdBy: req.user?.userId || null,
+                    paymentType: paymentType || null,
+                    contractRecordId: paymentType === 'postpaid' ? Number(contractRecordId) : null,
                     
                     // TRANSPORT
                     transportFee: 0,
@@ -222,7 +248,8 @@ async function createOrder(req, res) {
                     }
                 },
                 include: {
-                    items: true
+                    items: true,
+                    legalContract: { select: { id: true, contractId: true, party: true, status: true } }
                 }
             });
 
@@ -336,7 +363,8 @@ async function listOrders(req, res) {
                 deliverer: { select: { id: true, fullName: true } },
                 receiptIssuer: { select: { id: true, fullName: true } },
                 transportNegotiations: { orderBy: { createdAt: 'asc' } },
-                paymentAccount: true
+                paymentAccount: true,
+                legalContract: { select: { id: true, contractId: true, party: true, status: true } }
             },
             orderBy: { createdAt: 'desc' }
         });
@@ -359,7 +387,8 @@ async function getOrder(req, res) {
                 salesReviewer: { select: { id: true, fullName: true } },
                 paymentVerifier: { select: { id: true, fullName: true } },
                 deliverer: { select: { id: true, fullName: true } },
-                transportNegotiations: { orderBy: { createdAt: 'asc' } } // 🆕 Ongeza hii
+                transportNegotiations: { orderBy: { createdAt: 'asc' } },
+                legalContract: { select: { id: true, contractId: true, party: true, status: true } }
             }
         });
 
@@ -476,6 +505,24 @@ async function setupPayment(req, res) {
             return res.status(400).json({ error: 'Payment account is required for prepaid orders.' });
         }
 
+        const existingOrder = await prisma.order.findUnique({
+            where: { orderId },
+            select: { contractRecordId: true }
+        });
+        if (!existingOrder) return res.status(404).json({ error: 'Order not found.' });
+        if (paymentType === 'postpaid') {
+            if (!existingOrder.contractRecordId) {
+                return res.status(400).json({ error: 'Postpaid order inahitaji mkataba ulioidhinishwa na CEO.' });
+            }
+            const approvedContract = await prisma.contract.findFirst({
+                where: { id: existingOrder.contractRecordId, status: 'approved' },
+                select: { id: true }
+            });
+            if (!approvedContract) {
+                return res.status(400).json({ error: 'Mkataba wa order hii haujapata idhini ya CEO.' });
+            }
+        }
+
         const order = await prisma.order.update({
             where: { orderId },
             data: {
@@ -483,7 +530,8 @@ async function setupPayment(req, res) {
                 paymentAccountId: paymentAccountId || null,
                 paymentInstructions: paymentInstructions || null,
                 paymentDeadline: paymentDeadline ? new Date(paymentDeadline) : null,
-                status: paymentType === 'prepaid' ? 'awaiting-payment' : 'postpaid-approved'
+                status: paymentType === 'prepaid' ? 'awaiting-payment' : 'postpaid-approved',
+                postpaidApprovedAt: paymentType === 'postpaid' ? new Date() : null
             },
             include: { items: true }
         });

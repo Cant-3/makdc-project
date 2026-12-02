@@ -65,6 +65,7 @@ const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const contentRoutes = require('./routes/content.routes');
 const orderRoutes = require('./routes/order.routes');
+const contractRoutes = require('./routes/contract.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const auditRoutes = require('./routes/audit.routes');
 const employeeRoutes = require('./routes/employee.routes');
@@ -123,6 +124,7 @@ app.put('/api/orders/:orderId/transport/respond', authenticate,
     orderController.salesRespondTransport);
 
 app.use('/api/orders', orderRoutes);
+app.use('/api/contracts', contractRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/employees', employeeRoutes);

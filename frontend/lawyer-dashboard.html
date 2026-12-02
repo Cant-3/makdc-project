@@ -476,6 +476,30 @@
         .toast.warning { background: linear-gradient(135deg, #d4af37, #d97706); }
         .toast.info { background: linear-gradient(135deg, #0288D1, #01579B); }
 
+        .legal-overview { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:28px 32px; margin-bottom:22px; border-radius:20px; background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.16),transparent 30%),linear-gradient(120deg,#073b68,#0879aa); color:#fff; box-shadow:0 18px 36px rgba(1,87,155,.16); }
+        .legal-overview-kicker { font-size:10px; font-weight:800; letter-spacing:1.6px; color:#b9e8ff; }
+        .legal-overview h1 { margin:7px 0 6px; font-size:25px; letter-spacing:-.6px; }
+        .legal-overview p { max-width:650px; color:rgba(255,255,255,.78); font-size:13px; line-height:1.6; }
+        .contract-flow { display:flex; align-items:center; gap:10px; padding:18px 22px; margin-bottom:24px; overflow-x:auto; background:#fff; border:1px solid var(--gray-200); border-radius:16px; box-shadow:0 8px 26px rgba(15,23,42,.04); }
+        .contract-flow-step { display:grid; grid-template-columns:30px auto; column-gap:9px; min-width:135px; align-items:center; }
+        .contract-flow-step span { grid-row:span 2; display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:#e8f5fb; color:#0277bd; font-size:11px; font-weight:800; }
+        .contract-flow-step b { font-size:12px; color:#1e293b; }
+        .contract-flow-step small { font-size:10px; color:#64748b; white-space:nowrap; }
+        .contract-flow-connector { height:1px; min-width:22px; flex:1; background:#cbd5e1; }
+        .contract-card { padding:18px; border:1px solid var(--gray-200); border-radius:14px; background:#fff; margin:0 0 14px; }
+        .contract-card-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
+        .contract-card h3 { margin:0 0 4px; color:#0f172a; font-size:15px; }
+        .contract-meta { color:#64748b; font-size:12px; line-height:1.7; }
+        .contract-status { padding:5px 10px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:10px; font-weight:800; white-space:nowrap; }
+        .contract-card-details { margin:12px 0; color:#475569; font-size:12px; line-height:1.6; white-space:pre-wrap; }
+        .contract-comment { width:100%; min-height:76px; margin:12px 0 8px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; font-size:12px; resize:vertical; }
+        .contract-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+        .contract-action { border:0; border-radius:8px; padding:8px 12px; color:white; background:#0879aa; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+        .contract-action.return { background:#b45309; }
+        .contract-action.secondary { color:#0f4c75; background:#e0f2fe; }
+        .contract-history { margin-top:12px; padding-top:10px; border-top:1px solid #eef2f7; color:#64748b; font-size:11px; line-height:1.7; }
+        .contract-empty { padding:30px 16px; text-align:center; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; }
+        .legal-overview .action-btn { white-space:nowrap; }
         /* RESPONSIVE */
         @media (max-width: 1024px) {
             .dashboard-stats { grid-template-columns: repeat(2, 1fr); }
@@ -485,6 +509,11 @@
             .legal-form-grid-3 { grid-template-columns: 1fr 1fr; }
         }
         @media (max-width: 768px) {
+            .legal-overview { align-items:flex-start; flex-direction:column; padding:22px; }
+            .legal-overview h1 { font-size:21px; }
+            .contract-flow { padding:14px; }
+            .contract-flow-step { min-width:125px; }
+            .contract-card-head { flex-direction:column; }
             .sidebar { position: fixed; top: 0; left: 0; z-index: 250; width: 290px; height: 100vh; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); transform: translateX(0); padding: 20px 16px; }
             .sidebar.collapsed { transform: translateX(-100%); width: 290px; padding: 20px 16px; }
             .sidebar.collapsed .brand-name,
@@ -531,7 +560,7 @@
     </style>
     <link rel="stylesheet" href="assets/css/mak-theme.css">
 </head>
-<body data-roles="Lawyer">
+<body data-roles="Lawyer,Sales,Manager,CEO,SuperAdmin">
 
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -545,42 +574,24 @@
         </div>
         <div class="sidebar-rule"></div>
 
-        <p class="sidebar-label">⚖️ Legal</p>
+        <p class="sidebar-label">⚖️ LEGAL WORKSPACE</p>
         <nav class="sidebar-nav">
             <a class="active" href="#" onclick="switchTab('tab1'); return false;" data-tooltip="Contracts">
-                <span style="font-size:18px;">📄</span><span class="nav-text">Contracts</span>
+                <span style="font-size:18px;">📑</span><span class="nav-text">Mikataba</span>
                 <span class="nav-num">01</span>
                 <span class="nav-badge" id="navContractsBadge">0</span>
-            </a>
-            <a href="#" onclick="switchTab('tab2'); return false;" data-tooltip="Procurement Contracts">
-                <span style="font-size:18px;">🛒</span><span class="nav-text">Procurement</span>
-                <span class="nav-num">02</span>
-                <span class="nav-badge" id="navProcBadge">0</span>
-            </a>
-            <a href="#" onclick="switchTab('tab3'); return false;" data-tooltip="Sales Contracts">
-                <span style="font-size:18px;">📦</span><span class="nav-text">Sales Contracts</span>
-                <span class="nav-num">03</span>
-            </a>
-            <a href="#" onclick="switchTab('tab4'); return false;" data-tooltip="Finance Legal Review">
-                <span style="font-size:18px;">💰</span><span class="nav-text">Finance Review</span>
-                <span class="nav-num">04</span>
-            </a>
-            <a href="#" onclick="switchTab('tab5'); return false;" data-tooltip="Compliance">
-                <span style="font-size:18px;">📋</span><span class="nav-text">Compliance</span>
-                <span class="nav-num">05</span>
-            </a>
-            <a href="#" onclick="switchTab('tab6'); return false;" data-tooltip="Reports">
-                <span style="font-size:18px;">📈</span><span class="nav-text">Reports</span>
-                <span class="nav-num">06</span>
             </a>
         </nav>
 
         <div class="sidebar-rule"></div>
 
-        <p class="sidebar-label">⚡ Quick Actions</p>
+        <p class="sidebar-label">⚡ VITENDO</p>
         <nav class="sidebar-nav">
             <a href="#" onclick="refreshAll(); return false;" data-tooltip="Refresh All">
                 <span style="font-size:18px;">🔄</span><span class="nav-text">Refresh All</span>
+            </a>
+            <a href="sales-dashboard.html" id="salesDashboardLink" data-tooltip="Sales dashboard" style="display:none;">
+                <span style="font-size:18px;">📦</span><span class="nav-text">Sales dashboard</span>
             </a>
         </nav>
 
@@ -588,7 +599,7 @@
             <div class="user-avatar" id="sidebarUserAvatar">LC</div>
             <div class="user-info">
                 <div class="user-name" id="sidebarUserName">Legal Counsel</div>
-                <div class="user-role">⚖️ Legal / Lawyer</div>
+                <div class="user-role" id="sidebarUserRole">⚖️ Legal / Lawyer</div>
             </div>
         </div>
 
@@ -645,73 +656,65 @@
 
         <div class="dashboard-content">
 
-            <!-- ===== STATS ===== -->
+            <section class="legal-overview">
+                <div class="legal-overview-copy">
+                    <span class="legal-overview-kicker">LEGAL OPERATIONS</span>
+                    <h1 id="legalWelcomeTitle">Karibu kwenye Legal Workspace</h1>
+                    <p id="legalWelcomeText">Fuatilia mikataba, maoni ya ukaguzi na hatua za idhini kuanzia mwanzo hadi mwisho.</p>
+                </div>
+                <button class="action-btn primary" id="newContractShortcut" type="button" onclick="focusContractForm()" style="display:none;">＋ Wasilisha mkataba</button>
+            </section>
+
+            <!-- ===== LIVE CONTRACT OVERVIEW ===== -->
             <div class="dashboard-stats">
                 <div class="stat-card">
-                    <span class="stat-icon">📄</span>
+                    <span class="stat-icon">📑</span>
                     <div class="stat-number" id="statTotalContracts">0</div>
-                    <div class="stat-label">Total Contracts</div>
+                    <div class="stat-label">Mikataba yote</div>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-icon">⏳</span>
+                    <span class="stat-icon">⚖️</span>
                     <div class="stat-number" id="statPendingReview">0</div>
-                    <div class="stat-label">Pending Review</div>
+                    <div class="stat-label">Inasubiri mwanasheria</div>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-icon">✅</span>
+                    <span class="stat-icon">🧭</span>
                     <div class="stat-number" id="statApproved">0</div>
-                    <div class="stat-label">Approved</div>
+                    <div class="stat-label">Kwa Manager / CEO</div>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-icon">📋</span>
+                    <span class="stat-icon">🟢</span>
                     <div class="stat-number" id="statSigned">0</div>
-                    <div class="stat-label">Signed</div>
+                    <div class="stat-label">Imeidhinishwa na CEO</div>
                 </div>
             </div>
 
-            <!-- ===== QUICK LINKS ===== -->
-            <div class="quick-links">
-                <div class="quick-link-card" onclick="viewProcurementContracts()">
-                    <span class="ql-icon">🛒</span>
-                    <div class="ql-title">Procurement</div>
-                    <div class="ql-desc">View &amp; create contracts</div>
-                </div>
-                <div class="quick-link-card" onclick="viewSalesContracts()">
-                    <span class="ql-icon">📦</span>
-                    <div class="ql-title">Sales Orders</div>
-                    <div class="ql-desc">Large orders &amp; contracts</div>
-                </div>
-                <div class="quick-link-card" onclick="viewFinanceLegal()">
-                    <span class="ql-icon">💰</span>
-                    <div class="ql-title">Finance</div>
-                    <div class="ql-desc">Large payments review</div>
-                </div>
-                <div class="quick-link-card" onclick="viewComplianceStatus()">
-                    <span class="ql-icon">📋</span>
-                    <div class="ql-title">Compliance</div>
-                    <div class="ql-desc">Status overview</div>
-                </div>
+            <div class="contract-flow" aria-label="Hatua za ukaguzi wa mkataba">
+                <div class="contract-flow-step"><span>01</span><b>Sales</b><small>Wasilisha mkataba</small></div>
+                <div class="contract-flow-connector"></div>
+                <div class="contract-flow-step"><span>02</span><b>Mwanasheria</b><small>Chambua na toa maoni</small></div>
+                <div class="contract-flow-connector"></div>
+                <div class="contract-flow-step"><span>03</span><b>Manager</b><small>Kagua mapendekezo</small></div>
+                <div class="contract-flow-connector"></div>
+                <div class="contract-flow-step"><span>04</span><b>CEO</b><small>Idhini ya mwisho</small></div>
+                <div class="contract-flow-connector"></div>
+                <div class="contract-flow-step"><span>05</span><b>Sales</b><small>Ambatanisha kwenye postpaid</small></div>
             </div>
 
             <!-- ===== TABS ===== -->
             <div class="tabs-container">
                 <div class="tabs-header">
-                    <button class="tab-btn active" data-tab="tab1" onclick="switchTab('tab1')">📄 Contracts <span class="badge" id="contractsBadge">0</span></button>
-                    <button class="tab-btn" data-tab="tab2" onclick="switchTab('tab2')">🛒 Procurement <span class="badge" id="procBadge">0</span></button>
-                    <button class="tab-btn" data-tab="tab3" onclick="switchTab('tab3')">📦 Sales Contracts</button>
-                    <button class="tab-btn" data-tab="tab4" onclick="switchTab('tab4')">💰 Finance Review</button>
-                    <button class="tab-btn" data-tab="tab5" onclick="switchTab('tab5')">📋 Compliance</button>
-                    <button class="tab-btn" data-tab="tab6" onclick="switchTab('tab6')">📈 Reports</button>
+                    <button class="tab-btn active" data-tab="tab1" onclick="switchTab('tab1')">📑 Mikataba <span class="badge" id="contractsBadge">0</span></button>
                 </div>
 
                 <!-- ===== TAB 1: ALL CONTRACTS ===== -->
                 <div class="tab-content active" id="tab1">
                     <div class="legal-section">
                         <div class="legal-header">
-                            <h2>📝 Draft New Contract</h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">Create any type</span>
+                            <h2 id="contractFormTitle">📝 Wasilisha mkataba kwa ukaguzi</h2>
+                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">Mkataba utapitia Mwanasheria → Manager → CEO</span>
                         </div>
-                        <div class="legal-body">
+                        <div class="legal-body" id="contractIntakePanel">
                             <div class="legal-form-grid-3">
                                 <div>
                                     <label>Contract Type <span style="color:var(--red);">*</span></label>
@@ -727,7 +730,7 @@
                                 </div>
                                 <div>
                                     <label>Party Name <span style="color:var(--red);">*</span></label>
-                                    <input type="text" id="contractParty" placeholder="Enter party name">
+                                    <input type="text" id="contractParty" placeholder="Enter party name" required>
                                 </div>
                                 <div>
                                     <label>Value (TSh)</label>
@@ -746,10 +749,15 @@
                             </div>
                             <div class="legal-form-section">
                                 <label>Contract Details</label>
-                                <textarea id="contractDetails" placeholder="Enter contract details and terms..."></textarea>
+                                <textarea id="contractDetails" placeholder="Enter contract details and terms..." required></textarea>
+                            </div>
+                            <div class="legal-form-section">
+                                <label for="contractDocument">Faili la mkataba (PDF au Word, hadi 8 MB)</label>
+                                <input type="file" id="contractDocument" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                                <small id="contractCurrentDocument" style="display:block;margin-top:8px;color:var(--gray-500);"></small>
                             </div>
                             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                                <button class="action-btn primary" onclick="submitContract()" style="padding:10px 32px;font-size:14px;">📤 Submit for Review</button>
+                                <button class="action-btn primary" id="submitContractButton" onclick="submitContract()" style="padding:10px 32px;font-size:14px;">📤 Tuma kwa mwanasheria</button>
                                 <button class="action-btn gold" onclick="clearContractForm()" style="padding:10px 24px;font-size:14px;">🗑️ Clear</button>
                             </div>
                             <div id="contractFormStatus" class="status-msg"></div>
@@ -758,8 +766,8 @@
 
                     <div class="legal-section">
                         <div class="legal-header">
-                            <h2>📋 All Contracts <span class="legal-badge" id="contractListBadge">0</span></h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">All contracts in the system</span>
+                            <h2>📋 Kazi za mikataba <span class="legal-badge" id="contractListBadge">0</span></h2>
+                            <span style="color:rgba(255,255,255,0.7);font-size:13px;" id="contractListHint">Mikataba na hatua yake ya sasa</span>
                         </div>
                         <div class="legal-body">
                             <div id="contractsContainer"></div>
