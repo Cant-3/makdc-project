@@ -5999,8 +5999,20 @@
                     <label style="font-size: 11px; font-weight: 800; color: var(--gray-700); text-transform: uppercase; letter-spacing: 1px;">Payment Type *</label>
                     <select id="setupPaymentType" onchange="togglePaymentFields()" style="width: 100%; padding: 12px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-size: 13px; font-family: inherit; margin-top: 6px; background: white;">
                         <option value="prepaid">💰 Prepaid (Customer pays first)</option>
-                        <option value="postpaid">📅 Postpaid (Pay on delivery)</option>
+                        <option value="postpaid">📅 Postpaid (Needs contract approval)</option>
                     </select>
+                </div>
+
+                <div id="setupPostpaidContractFields" style="display:none; margin-bottom:18px; padding:16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px;">
+                    <div style="font-size:12px; font-weight:800; color:#1e40af; margin-bottom:10px;">Mkataba wa Postpaid</div>
+                    <div style="font-size:12px; color:#475569; margin-bottom:12px;">Finance anaambatisha mkataba. Utapitiwa na Mwanasheria, Meneja na CEO kabla order haijaachiliwa.</div>
+                    <label style="font-size:11px; font-weight:800; color:var(--gray-700); text-transform:uppercase;">Aina ya Mkataba *</label>
+                    <input id="setupContractType" type="text" maxlength="120" placeholder="Mfano: Mkataba wa malipo baada ya usambazaji" style="width:100%;padding:10px;border:1px solid var(--gray-300);border-radius:8px;margin:6px 0 12px;font:inherit;">
+                    <label style="font-size:11px; font-weight:800; color:var(--gray-700); text-transform:uppercase;">Maelezo / Masharti *</label>
+                    <textarea id="setupContractDetails" maxlength="5000" placeholder="Eleza masharti ya malipo, muda na wajibu wa pande zote..." style="width:100%;min-height:84px;padding:10px;border:1px solid var(--gray-300);border-radius:8px;margin:6px 0 12px;font:inherit;resize:vertical;"></textarea>
+                    <label style="font-size:11px; font-weight:800; color:var(--gray-700); text-transform:uppercase;">Faili la Mkataba (PDF/Word, hadi 8 MB) *</label>
+                    <input id="setupContractFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:block;width:100%;margin-top:7px;">
+                    <div id="setupContractFeedback" style="font-size:12px;color:#b45309;margin-top:8px;"></div>
                 </div>
 
                 <!-- Payment Method -->

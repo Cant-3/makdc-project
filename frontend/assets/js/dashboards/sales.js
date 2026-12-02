@@ -4,7 +4,6 @@ let currentProfilePic = null;
 let itemCounter = 0;
 let allOrders = [];
 let currentProducts = [];
-let approvedLegalContracts = [];
 // ===== PROCUREMENT STATE =====
 let deptRequestItemCounter = 0;
 let pendingDeptRequestData = null;
@@ -55,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     initSidebar();
     populateOrderRegions();
     await Promise.all([
-        loadProductsForSales(), loadMarketingPlansForOrder(), loadSalesDashboard(), loadSalesProducts(), loadApprovedContractsForSales(),
+        loadProductsForSales(), loadMarketingPlansForOrder(), loadSalesDashboard(), loadSalesProducts(),
         (typeof loadDashboard === 'function') ? loadDashboard() : Promise.resolve()
     ]);
     
@@ -148,30 +147,6 @@ function getItemCount(order) {
     if (typeof order.totalItems === 'number') return order.totalItems;
     if (typeof order.totalItems === 'string') return parseInt(order.totalItems) || 0;
     return 0;
-}
-
-async function loadApprovedContractsForSales() {
-    try {
-        const contracts = await API.getContracts();
-        approvedLegalContracts = (contracts || []).filter(contract => contract.status === 'approved');
-        const select = document.getElementById('orderContractId');
-        if (select) {
-            select.innerHTML = '<option value="">-- Chagua mkataba --</option>' +
-                approvedLegalContracts.map(contract =>
-                    `<option value="${Number(contract.id)}">${esc(contract.contractId)} · ${esc(contract.party)}</option>`
-                ).join('');
-        }
-    } catch (err) {
-        showToast('Imeshindikana kupata mikataba iliyoidhinishwa: ' + err.message, 'error');
-    }
-}
-
-function toggleSalesContractPicker() {
-    const isPostpaid = document.getElementById('orderPaymentType')?.value === 'postpaid';
-    const picker = document.getElementById('salesContractPicker');
-    if (picker) picker.hidden = !isPostpaid;
-    const select = document.getElementById('orderContractId');
-    if (!isPostpaid && select) select.value = '';
 }
 
 function showToast(message, type = 'success') {
@@ -2053,11 +2028,6 @@ function clearOrderForm() {
 
     const marketingPlan = document.getElementById('orderMarketingPlan');
     if (marketingPlan) marketingPlan.value = '';
-    const paymentType = document.getElementById('orderPaymentType');
-    if (paymentType) paymentType.value = 'prepaid';
-    const contract = document.getElementById('orderContractId');
-    if (contract) contract.value = '';
-    toggleSalesContractPicker();
 
     const tbody = document.getElementById('itemsTableBody');
     if (tbody) tbody.innerHTML = '';
@@ -2082,8 +2052,6 @@ function reviewSalesOrder() {
     const expectedDate = document.getElementById('orderExpectedDate').value;
     const timeSlot = document.getElementById('orderTimeSlot').value;
     const notes = document.getElementById('orderNotes').value.trim();
-    const paymentType = document.getElementById('orderPaymentType')?.value || 'prepaid';
-    const contractRecordId = document.getElementById('orderContractId')?.value;
     const deliveryType = document.querySelector('input[name="salesDeliveryType"]:checked');
 
     if (!name || !phone || !email) {
@@ -2096,10 +2064,6 @@ function reviewSalesOrder() {
     }
     if (!deliveryType) {
         alert('⚠️ Please select a delivery type.');
-        return;
-    }
-    if (paymentType === 'postpaid' && !contractRecordId) {
-        alert('⚠️ Chagua mkataba uliopata idhini ya CEO. Kama bado, wasilisha kwanza kwa Mwanasheria.');
         return;
     }
     const isCompany = deliveryType.value === 'company';
@@ -2154,9 +2118,7 @@ function reviewSalesOrder() {
         timeSlot: timeSlot || null,
         notes: notes || null,
         items,
-        source: 'Sales Dashboard',
-        paymentType,
-        ...(paymentType === 'postpaid' ? { contractRecordId: Number(contractRecordId) } : {})
+        source: 'Sales Dashboard'
     };
     if (marketingPlanId) payload.marketingPlanId = parseInt(marketingPlanId);
 
@@ -2187,9 +2149,7 @@ function showSalesOrderReview({ payload, transport }) {
         ${payload.notes ? line('Maelezo', esc(payload.notes)) : ''}
         <h4>Bidhaa</h4>
         ${payload.items.map(i => line(`${i.quantity} × ${esc(i.productName)}`, money(i.unitPrice * i.quantity))).join('')}
-        <h4>Malipo</h4>
-        ${line('Masharti', payload.paymentType === 'postpaid' ? 'Postpaid' : 'Prepaid')}
-        ${payload.paymentType === 'postpaid' ? line('Mkataba', esc(approvedLegalContracts.find(c => Number(c.id) === Number(payload.contractRecordId))?.contractId || '')) : ''}
+        <h4>Muhtasari</h4>
         ${line('Bidhaa', money(itemsTotal))}
         ${line('Usafiri', transportText)}
         <div class="rv-line rv-total"><span>Jumla</span><b>${money(itemsTotal + agreedFee)}</b></div>

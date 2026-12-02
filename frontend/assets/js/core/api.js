@@ -91,6 +91,7 @@ const API = {
     setDeliveryInfo(orderId, data) { return this.put(`/orders/${orderId}/delivery`, data); },
     markOrderDelivered(orderId) { return this.put(`/orders/${orderId}/mark-delivered`); },
     setupPayment(orderId, data) { return this.put(`/orders/${orderId}/setup-payment`, data); },
+    releasePostpaid(orderId) { return this.put(`/orders/${orderId}/release-postpaid`, {}); },
     verifyPayment(orderId, paymentReference) { return this.put(`/orders/${orderId}/verify-payment`, { paymentReference }); },
     completeOrder(orderId) { return this.put(`/orders/${orderId}/complete`); },
     rejectOrder(orderId, reason) { return this.put(`/orders/${orderId}/reject`, { reason }); },

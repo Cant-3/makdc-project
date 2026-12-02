@@ -2,13 +2,13 @@
 
 ## Approval path
 
-1. Sales submits the customer's contract from **Sales → Orders → Legal Contracts**. A PDF or Word file is required (maximum 8 MB).
-2. A Lawyer reviews the document, records comments, and either forwards it to the Manager or returns it to Sales.
+1. Sales handles the order as usual and sends it to Finance. Finance selects **Postpaid** in the payment setup, attaches the order's PDF or Word contract (maximum 8 MB), and submits it for review.
+2. A Lawyer reviews the document, records comments, and either forwards it to the Manager or returns it to Finance for correction.
 3. The Manager records a review and forwards it to the CEO, or returns it to the Lawyer.
-4. The CEO records final approval, or returns it to the Manager. Only CEO-approved contracts are available to Sales for postpaid orders.
-5. Sales selects **Postpaid** and the approved contract while creating the order. The order stores a reference to that contract; Finance cannot set up postpaid terms without the approved reference.
+4. The CEO records final approval, or returns it to the Manager.
+5. Finance releases the order only after CEO approval. The system then notifies Sales, who can continue their normal order workflow. Finance can correct and resubmit a contract returned by the Lawyer.
 
-Review actions and comments are retained in the contract's review history. Contract files are only downloadable through the authenticated API.
+Review actions and comments are retained in the contract's review history and linked to the order. Postpaid cannot be selected through Sales order creation or set up through the regular prepaid payment endpoint. Contract files are only downloadable through the authenticated API.
 
 ## Account setup
 

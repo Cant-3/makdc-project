@@ -560,7 +560,7 @@
     </style>
     <link rel="stylesheet" href="assets/css/mak-theme.css">
 </head>
-<body data-roles="Lawyer,Sales,Manager,CEO,SuperAdmin">
+<body data-roles="Lawyer,Manager,CEO,SuperAdmin">
 
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -589,9 +589,6 @@
         <nav class="sidebar-nav">
             <a href="#" onclick="refreshAll(); return false;" data-tooltip="Refresh All">
                 <span style="font-size:18px;">🔄</span><span class="nav-text">Refresh All</span>
-            </a>
-            <a href="sales-dashboard.html" id="salesDashboardLink" data-tooltip="Sales dashboard" style="display:none;">
-                <span style="font-size:18px;">📦</span><span class="nav-text">Sales dashboard</span>
             </a>
         </nav>
 
@@ -719,8 +716,8 @@
                                 <div>
                                     <label>Contract Type <span style="color:var(--red);">*</span></label>
                                     <select id="contractType">
-                                        <option value="Procurement Contract">Procurement Contract</option>
                                         <option value="Sales Contract">Sales Contract</option>
+                                        <option value="Procurement Contract">Procurement Contract</option>
                                         <option value="Service Agreement">Service Agreement</option>
                                         <option value="Employment Contract">Employment Contract</option>
                                         <option value="Partnership Agreement">Partnership Agreement</option>

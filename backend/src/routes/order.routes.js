@@ -38,6 +38,7 @@ router.put('/:orderId/mark-delivered', requireRole('Sales', 'SuperAdmin'), order
 
 // Finance
 router.put('/:orderId/setup-payment', requireRole('Finance', 'SuperAdmin'), orderController.setupPayment);
+router.put('/:orderId/release-postpaid', requireRole('Finance', 'SuperAdmin'), orderController.releasePostpaidOrder);
 router.put('/:orderId/verify-payment', requireRole('Finance', 'SuperAdmin'), orderController.verifyPayment);
 router.put('/:orderId/complete', requireRole('Finance', 'SuperAdmin'), orderController.completeOrder);
 

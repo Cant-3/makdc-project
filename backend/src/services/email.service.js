@@ -395,6 +395,11 @@ const sendFinanceNewOrder = order => staff(process.env.FINANCE_EMAIL, 'Mkuu wa I
     'Oda hii imekaguliwa na timu ya Mauzo. Kagua malipo na uthibitishe ili iende kwa Meneja Uendeshaji.',
     order, 'Fungua Dashboard ya Fedha');
 
+const sendPostpaidOrderReleased = order => staff(process.env.SALES_EMAIL, 'Mkuu wa Kitengo cha Mauzo', '#15803d',
+    `✅ Order ya postpaid imeachiliwa: ${order.orderId}`,
+    'Mkataba wa order hii umepitiwa na kuidhinishwa na Mwanasheria, Meneja na CEO. Finance imeachia order; unaweza kuendelea na hatua za mauzo.',
+    order, 'Fungua Dashboard ya Mauzo');
+
 const sendManagerApproval = order => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#7c3aed',
     `📝 Oda inahitaji idhini: ${order.orderId}`,
     'Malipo ya oda hii yamethibitishwa na Idara ya Fedha. Pitia taarifa na utoe idhini ili iende kwa CEO.',
@@ -536,6 +541,7 @@ module.exports = {
     sendCEOAlert,
     sendSalesNewOrder,
     sendFinanceNewOrder,
+    sendPostpaidOrderReleased,
     sendManagerApproval,
     sendCEOApproval,
     sendOrderApprovedForDelivery,

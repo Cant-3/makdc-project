@@ -8,7 +8,7 @@ let legalContracts = [];
 let resubmittingContractId = null;
   
 document.addEventListener('DOMContentLoaded', async function() {
-    if (!protectPage('Lawyer', 'Sales', 'SuperAdmin', 'CEO', 'Manager')) return;
+    if (!protectPage('Lawyer', 'SuperAdmin', 'CEO', 'Manager')) return;
     
     currentUser = Auth.getUser();
     
@@ -195,19 +195,12 @@ function setAvatar(id, pic, initials) {
 
 async function loadLawyerDashboard() {
     const role = currentUser?.role;
-    const sales = role === 'Sales';
     const intakePanel = document.getElementById('contractIntakePanel');
-    if (intakePanel) intakePanel.hidden = !['Sales', 'SuperAdmin'].includes(role);
+    if (intakePanel) intakePanel.hidden = role !== 'SuperAdmin';
     const shortcut = document.getElementById('newContractShortcut');
-    if (shortcut) shortcut.style.display = sales || role === 'SuperAdmin' ? '' : 'none';
-    const salesLink = document.getElementById('salesDashboardLink');
-    if (salesLink) salesLink.style.display = sales ? '' : 'none';
-    setText('legalWelcomeTitle', sales ? 'Mikataba na malipo ya postpaid' : `Karibu, ${currentUser?.fullName || 'Legal Workspace'}`);
-    setText('legalWelcomeText', sales
-        ? 'Wasilisha mkataba wa mteja kwa ukaguzi. Baada ya idhini ya CEO, mkataba utaonekana kwenye fomu ya order ya postpaid.'
-        : 'Kagua mikataba, toa maoni ya kisheria na fuatilia mnyororo wa idhini wa Manager na CEO.');
-    const title = document.getElementById('contractFormTitle');
-    if (title && sales) title.textContent = '📝 Wasilisha mkataba kwa ukaguzi';
+    if (shortcut) shortcut.style.display = role === 'SuperAdmin' ? '' : 'none';
+    setText('legalWelcomeTitle', `Karibu, ${currentUser?.fullName || 'Legal Workspace'}`);
+    setText('legalWelcomeText', 'Kagua mikataba, toa maoni ya kisheria na fuatilia mnyororo wa idhini wa Manager na CEO.');
     try {
         legalContracts = await API.getContracts();
         renderContractOverview();
@@ -227,7 +220,7 @@ const contractStatusLabels = {
     'manager-review': 'Inasubiri Manager',
     'ceo-review': 'Inasubiri CEO',
     approved: 'Imeidhinishwa na CEO',
-    'returned-to-sales': 'Imerudishwa Sales',
+    'returned-to-finance': 'Imerudishwa Finance',
     'returned-to-lawyer': 'Imerudishwa kwa mwanasheria',
     'returned-to-manager': 'Imerudishwa kwa Manager'
 };
@@ -260,12 +253,14 @@ function renderContractCard(contract) {
             ? 'manager-review'
             : role === 'CEO' && contract.status === 'ceo-review' ? 'ceo-review' : null;
     const canReview = reviewStage || role === 'SuperAdmin' && ['pending-review', 'manager-review', 'ceo-review'].includes(contract.status);
+    const approveLabel = ['CEO', 'SuperAdmin'].includes(role) && contract.status === 'ceo-review'
+        ? 'Idhinisha mwisho' : 'Tuma hatua inayofuata';
     const buttons = canReview ? `
         <div class="contract-actions">
-            <button class="contract-action" onclick="submitContractReview('${esc(contract.contractId)}','approve','${reviewStage || reviewStageForStatus(contract.status)}')">Endeleza hatua</button>
+            <button class="contract-action" onclick="submitContractReview('${esc(contract.contractId)}','approve','${reviewStage || reviewStageForStatus(contract.status)}')">${approveLabel}</button>
             <button class="contract-action return" onclick="submitContractReview('${esc(contract.contractId)}','return','${reviewStage || reviewStageForStatus(contract.status)}')">Rudisha marekebisho</button>
         </div>` : '';
-    const resubmit = ['Sales', 'SuperAdmin'].includes(role) && contract.status === 'returned-to-sales'
+    const resubmit = role === 'SuperAdmin' && contract.status === 'returned-to-finance'
         ? `<button class="contract-action secondary" onclick="openContractForResubmission('${esc(contract.contractId)}')">Hariri na tuma tena</button>` : '';
     const history = (contract.reviews || []).map(item => {
         const date = new Date(item.createdAt).toLocaleString('sw-TZ');
