@@ -43,7 +43,6 @@ model User {
   ordersPostpaidApproved       Order[]             @relation("OrderPostpaidApprover")
   receiptsIssued               Order[]             @relation("ReceiptIssuer")
   ordersReviewedBySales        Order[]             @relation("SalesReviewer")
-  contractReviews              ContractReview[]
   payments                     Payment[]           @relation("PaymentVerifier")
   reportsSent                  ReportSent[]        @relation("ReportSender")
 
@@ -107,8 +106,6 @@ model Order {
   deliveryConfirmedBy String?         @map("delivery_confirmed_by")
   marketingPlanId     Int?            @map("marketing_plan_id")
   items               OrderItem[]
-  contractRecordId    Int?            @map("contract_record_id")
-  legalContract       Contract?       @relation(fields: [contractRecordId], references: [id], onDelete: SetNull)
   creator             User?           @relation("OrderCreator", fields: [createdBy], references: [id])
   deliverer           User?           @relation("OrderDeliverer", fields: [deliveredBy], references: [id])
   marketingPlan       MarketingPlan?  @relation(fields: [marketingPlanId], references: [id])
@@ -117,6 +114,8 @@ model Order {
   postpaidApprover    User?           @relation("OrderPostpaidApprover", fields: [postpaidApprovedBy], references: [id])
   receiptIssuer       User?           @relation("ReceiptIssuer", fields: [receiptIssuedBy], references: [id])
   salesReviewer       User?           @relation("SalesReviewer", fields: [reviewedBySales], references: [id])
+  contractId Int?      @map("contract_id")
+  contract   Contract? @relation(fields: [contractId], references: [id])
   payments            Payment[]
   // 🆕 TRANSPORTATION FEE
   transportFee          Decimal  @default(0) @map("transport_fee") @db.Decimal(15, 2)
@@ -195,52 +194,97 @@ model Employee {
   @@map("employees")
 }
 
+// ================================================================
+// 1 BADILISHA model Contract (ya zamani) kuwa hii
+// ================================================================
 model Contract {
   id          Int       @id @default(autoincrement())
-  contractId  String    @unique @map("contract_id")
-  type        String
-  party       String
+  contractId  String    @unique @map("contract_id")          // CTR-2026-0001
+  type        String                                         // Post-paid Supply Agreement, Supply Contract, ...
+  category    String    @default("supply")                   // postpaid | supply | service | other
+  party       String                                         // Jina la mteja / upande wa pili
+  customerPhone String? @map("customer_phone")
+  customerEmail String? @map("customer_email")
   value       Decimal?  @db.Decimal(15, 2)
+  creditLimit Decimal?  @map("credit_limit") @db.Decimal(15, 2)  // kiwango cha juu cha deni (postpaid)
+  paymentTermsDays Int? @map("payment_terms_days")           // siku za kulipa baada ya delivery
   startDate   DateTime? @map("start_date")
   endDate     DateTime? @map("end_date")
-  details     String?
+  details     String?   @db.Text
+
+  // workflow: pending-review -> in-review -> pending-manager -> pending-ceo -> approved
+  //           (changes-requested | rejected | expired)
   status      String    @default("pending-review")
-  reviewNotes String?   @map("review_notes")
-  reviewedBy  Int?      @map("reviewed_by")
-  reviewedAt  DateTime? @map("reviewed_at")
+
+  // maombi (Sales / Lawyer)
+  requestedBy     Int?      @map("requested_by")
+  requestedByName String?   @map("requested_by_name")
+  requestedAt     DateTime  @default(now()) @map("requested_at")
+  attachments     Json?
+  attachmentCount Int       @default(0) @map("attachment_count")
+
+  // uchambuzi wa mwanasheria
+  riskLevel      String?   @map("risk_level")        // low | medium | high
+  recommendation String?                              // approve | approve-with-conditions | not-recommended
+  conditions     String?   @db.Text
+  legalAnalysis  String?   @map("legal_analysis") @db.Text
+  checklist      Json?
+  reviewNotes    String?   @map("review_notes")
+  reviewedBy     Int?      @map("reviewed_by")
+  reviewedAt     DateTime? @map("reviewed_at")        // alipotuma kwa Manager
+
+  // manager
+  sentToManagerAt   DateTime? @map("sent_to_manager_at")
+  managerVerifiedAt DateTime? @map("manager_verified_at")
+  managerVerifiedBy Int?      @map("manager_verified_by")
+  managerNotes      String?   @map("manager_notes") @db.Text
+
+  // ceo
+  ceoApprovedAt DateTime? @map("ceo_approved_at")
+  ceoApprovedBy Int?      @map("ceo_approved_by")
+  ceoNotes      String?   @map("ceo_notes") @db.Text
+
+  // kurudishwa / kukataliwa
+  returnedAt   DateTime? @map("returned_at")
+  returnedBy   String?   @map("returned_by")
+  returnedTo   String?   @map("returned_to")          // sales | lawyer
+  returnReason String?   @map("return_reason") @db.Text
+
   signedBy    Int?      @map("signed_by")
   signedAt    DateTime? @map("signed_at")
-  submittedBy Int?      @map("submitted_by")
-  documentName String?  @map("document_name")
-  documentType String?  @map("document_type")
-  documentData String?  @map("document_data") @db.Text
-  managerNotes String?  @map("manager_notes") @db.Text
-  managerReviewedBy Int? @map("manager_reviewed_by")
-  managerReviewedAt DateTime? @map("manager_reviewed_at")
-  ceoNotes String?      @map("ceo_notes") @db.Text
-  ceoReviewedBy Int?    @map("ceo_reviewed_by")
-  ceoReviewedAt DateTime? @map("ceo_reviewed_at")
+
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
-  orders      Order[]
-  reviews     ContractReview[]
 
+
+  orders Order[]
+  events ContractEvent[]
+
+  @@index([status])
   @@map("contracts")
 }
 
-model ContractReview {
+// ================================================================
+// 2 MODEL MPYA — historia ya kila hatua ya mkataba
+// ================================================================
+model ContractEvent {
   id         Int      @id @default(autoincrement())
   contractId Int      @map("contract_id")
-  actorId    Int?     @map("actor_id")
-  actorRole  String   @map("actor_role")
-  action     String
-  comments   String   @db.Text
-  createdAt  DateTime @default(now()) @map("created_at")
-  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
-  @@index([contractId, createdAt])
-  @@map("contract_reviews")
+
+  action     String
+  fromStatus String?  @map("from_status")
+  toStatus   String?  @map("to_status")
+  actorId    Int?     @map("actor_id")
+  actorName  String?  @map("actor_name")
+  actorRole  String?  @map("actor_role")
+  note       String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("contract_events")
 }
 
 model AuditLog {

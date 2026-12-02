@@ -8,8 +8,7 @@ const {
     sendOrderApprovedForDelivery,
     sendCustomerUpdate,
     sendCEOAlert,
-    sendOrderPaidAlert,
-    sendPostpaidOrderReleased
+    sendOrderPaidAlert 
 } = require('../services/email.service');
 
 // ================================================================
@@ -43,19 +42,6 @@ const notifyCustomer = (orderId, event, extra) => {
 const inBackground = (label, job) => job.catch(err => console.error(`⚠️ ${label}:`, err.message));
 const transportBlocksFinance = o =>
     isCompanyDelivery(o) && !['agreed', 'not-required'].includes(o.transportFeeStatus);
-const legalContractForRole = role => ({
-    select: role === 'Sales'
-        ? { id: true, contractId: true, status: true }
-        : {
-            id: true, contractId: true, party: true, status: true,
-            type: true, value: true, startDate: true, endDate: true, details: true,
-            documentName: true, reviewNotes: true, managerNotes: true, ceoNotes: true,
-            reviews: {
-                orderBy: { createdAt: 'desc' },
-                include: { actor: { select: { fullName: true, role: true } } }
-            }
-        }
-});
 // ================================================================
 // HELPER: Generate Receipt Number
 // Format: RCPT-MAKDC-YYYYMM-XXXX
@@ -104,6 +90,7 @@ async function createOrder(req, res) {
         if (!customerName || !phone || !items || items.length === 0) {
             return res.status(400).json({ error: 'Name, phone, and items are required.' });
         }
+
         // 2. Tafuta bidhaa zote zilizotajwa kwenye order
         const productNames = items.map(item => item.productName || item.product);
         
@@ -235,8 +222,7 @@ async function createOrder(req, res) {
                     }
                 },
                 include: {
-                    items: true,
-                    legalContract: { select: { id: true, contractId: true, party: true, status: true } }
+                    items: true
                 }
             });
 
@@ -350,8 +336,7 @@ async function listOrders(req, res) {
                 deliverer: { select: { id: true, fullName: true } },
                 receiptIssuer: { select: { id: true, fullName: true } },
                 transportNegotiations: { orderBy: { createdAt: 'asc' } },
-                paymentAccount: true,
-                legalContract: legalContractForRole(req.user.role)
+                paymentAccount: true
             },
             orderBy: { createdAt: 'desc' }
         });
@@ -374,8 +359,7 @@ async function getOrder(req, res) {
                 salesReviewer: { select: { id: true, fullName: true } },
                 paymentVerifier: { select: { id: true, fullName: true } },
                 deliverer: { select: { id: true, fullName: true } },
-                transportNegotiations: { orderBy: { createdAt: 'asc' } },
-                legalContract: legalContractForRole(req.user.role)
+                transportNegotiations: { orderBy: { createdAt: 'asc' } } // 🆕 Ongeza hii
             }
         });
 
@@ -491,18 +475,6 @@ async function setupPayment(req, res) {
         if (paymentType === 'prepaid' && !paymentAccountId) {
             return res.status(400).json({ error: 'Payment account is required for prepaid orders.' });
         }
-        if (paymentType === 'postpaid') {
-            return res.status(409).json({ error: 'Postpaid lazima ipitie ukaguzi wa mkataba, idhini ya CEO, kisha Finance iachie order.' });
-        }
-
-        const existingOrder = await prisma.order.findUnique({
-            where: { orderId },
-            select: { contractRecordId: true, status: true }
-        });
-        if (!existingOrder) return res.status(404).json({ error: 'Order not found.' });
-        if (existingOrder.status !== 'ready-for-finance') {
-            return res.status(409).json({ error: 'Order hii si tayari kwa setup ya malipo.' });
-        }
 
         const order = await prisma.order.update({
             where: { orderId },
@@ -511,9 +483,7 @@ async function setupPayment(req, res) {
                 paymentAccountId: paymentAccountId || null,
                 paymentInstructions: paymentInstructions || null,
                 paymentDeadline: paymentDeadline ? new Date(paymentDeadline) : null,
-                status: 'awaiting-payment',
-                postpaidApprovedAt: null,
-                postpaidApprovedBy: null
+                status: paymentType === 'prepaid' ? 'awaiting-payment' : 'postpaid-approved'
             },
             include: { items: true }
         });
@@ -540,66 +510,6 @@ async function setupPayment(req, res) {
         console.error('❌ Setup payment error:', err);
         if (err.code === 'P2025') return res.status(404).json({ error: 'Order not found.' });
         res.status(500).json({ error: 'Failed to setup payment.' });
-    }
-}
-async function releasePostpaidOrder(req, res) {
-    try {
-        const { orderId } = req.params;
-        const order = await prisma.order.findUnique({
-            where: { orderId },
-            include: {
-                legalContract: { select: { id: true, status: true, ceoReviewedBy: true } }
-            }
-        });
-        if (!order) return res.status(404).json({ error: 'Order not found.' });
-        if (order.status !== 'awaiting-contract-approval' || order.paymentType !== 'postpaid') {
-            return res.status(409).json({ error: 'Order hii haijasubiri idhini ya mkataba wa postpaid.' });
-        }
-        if (!order.legalContract || order.legalContract.status !== 'approved' || !order.legalContract.ceoReviewedBy) {
-            return res.status(409).json({ error: 'Mkataba bado haujaidhinishwa na CEO.' });
-        }
-        const result = await prisma.$transaction(async tx => {
-            const changed = await tx.order.updateMany({
-                where: {
-                    orderId,
-                    status: 'awaiting-contract-approval',
-                    paymentType: 'postpaid',
-                    contractRecordId: order.legalContract.id
-                },
-                data: {
-                    status: 'postpaid-approved',
-                    postpaidApprovedAt: new Date(),
-                    postpaidApprovedBy: order.legalContract.ceoReviewedBy
-                }
-            });
-            if (changed.count !== 1) return false;
-            if (order.reviewedBySales) {
-                await tx.notification.create({
-                    data: {
-                        userId: order.reviewedBySales,
-                        type: 'postpaid-order-released',
-                        title: `Order ${orderId} imeidhinishwa`,
-                        message: `Finance imeachia order ya postpaid baada ya mkataba kuidhinishwa na CEO. Endelea na hatua zinazofuata.`,
-                        link: 'sales-dashboard.html'
-                    }
-                });
-            }
-            return true;
-        });
-        if (!result) return res.status(409).json({ error: 'Order imebadilika. Pakia upya dashboard.' });
-        const releasedOrder = await prisma.order.findUnique({
-            where: { orderId },
-            include: { items: true }
-        });
-        sendPostpaidOrderReleased(releasedOrder)
-            .catch(err => console.error('Email Error (Postpaid Released):', err));
-        res.json({
-            message: `Order ${orderId} imeachiliwa. Sales ametaarifiwa.`,
-            order: releasedOrder
-        });
-    } catch (err) {
-        console.error('Release postpaid order error:', err);
-        res.status(500).json({ error: 'Failed to release postpaid order.' });
     }
 }
 async function verifyPayment(req, res) {
@@ -1308,7 +1218,6 @@ module.exports = {
     salesEditOrder,
     sendToFinance,
     setupPayment,
-    releasePostpaidOrder,
     verifyPayment,
     managerApprove,
     ceoApprove,

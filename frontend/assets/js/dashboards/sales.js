@@ -2149,7 +2149,7 @@ function showSalesOrderReview({ payload, transport }) {
         ${payload.notes ? line('Maelezo', esc(payload.notes)) : ''}
         <h4>Bidhaa</h4>
         ${payload.items.map(i => line(`${i.quantity} × ${esc(i.productName)}`, money(i.unitPrice * i.quantity))).join('')}
-        <h4>Muhtasari</h4>
+        <h4>Malipo</h4>
         ${line('Bidhaa', money(itemsTotal))}
         ${line('Usafiri', transportText)}
         <div class="rv-line rv-total"><span>Jumla</span><b>${money(itemsTotal + agreedFee)}</b></div>
@@ -2862,7 +2862,6 @@ function renderOrderView(order) {
                 <div class="order-info-item"><span class="label">Location</span><span class="value">${esc(order.region || '—')}, ${esc(order.district || '—')}</span></div>
                 <div class="order-info-item"><span class="label">Source</span><span class="value">${esc(order.source || '—')}</span></div>
                 <div class="order-info-item"><span class="label">Payment Type</span><span class="value">${esc(order.paymentType || '—')}</span></div>
-                <div class="order-info-item"><span class="label">Legal Contract</span><span class="value">${esc(order.legalContract?.contractId || '—')}</span></div>
             </div>
         </div>
         <div class="order-section">

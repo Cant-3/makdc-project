@@ -476,30 +476,6 @@
         .toast.warning { background: linear-gradient(135deg, #d4af37, #d97706); }
         .toast.info { background: linear-gradient(135deg, #0288D1, #01579B); }
 
-        .legal-overview { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:28px 32px; margin-bottom:22px; border-radius:20px; background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.16),transparent 30%),linear-gradient(120deg,#073b68,#0879aa); color:#fff; box-shadow:0 18px 36px rgba(1,87,155,.16); }
-        .legal-overview-kicker { font-size:10px; font-weight:800; letter-spacing:1.6px; color:#b9e8ff; }
-        .legal-overview h1 { margin:7px 0 6px; font-size:25px; letter-spacing:-.6px; }
-        .legal-overview p { max-width:650px; color:rgba(255,255,255,.78); font-size:13px; line-height:1.6; }
-        .contract-flow { display:flex; align-items:center; gap:10px; padding:18px 22px; margin-bottom:24px; overflow-x:auto; background:#fff; border:1px solid var(--gray-200); border-radius:16px; box-shadow:0 8px 26px rgba(15,23,42,.04); }
-        .contract-flow-step { display:grid; grid-template-columns:30px auto; column-gap:9px; min-width:135px; align-items:center; }
-        .contract-flow-step span { grid-row:span 2; display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:#e8f5fb; color:#0277bd; font-size:11px; font-weight:800; }
-        .contract-flow-step b { font-size:12px; color:#1e293b; }
-        .contract-flow-step small { font-size:10px; color:#64748b; white-space:nowrap; }
-        .contract-flow-connector { height:1px; min-width:22px; flex:1; background:#cbd5e1; }
-        .contract-card { padding:18px; border:1px solid var(--gray-200); border-radius:14px; background:#fff; margin:0 0 14px; }
-        .contract-card-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
-        .contract-card h3 { margin:0 0 4px; color:#0f172a; font-size:15px; }
-        .contract-meta { color:#64748b; font-size:12px; line-height:1.7; }
-        .contract-status { padding:5px 10px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:10px; font-weight:800; white-space:nowrap; }
-        .contract-card-details { margin:12px 0; color:#475569; font-size:12px; line-height:1.6; white-space:pre-wrap; }
-        .contract-comment { width:100%; min-height:76px; margin:12px 0 8px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; font-size:12px; resize:vertical; }
-        .contract-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-        .contract-action { border:0; border-radius:8px; padding:8px 12px; color:white; background:#0879aa; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
-        .contract-action.return { background:#b45309; }
-        .contract-action.secondary { color:#0f4c75; background:#e0f2fe; }
-        .contract-history { margin-top:12px; padding-top:10px; border-top:1px solid #eef2f7; color:#64748b; font-size:11px; line-height:1.7; }
-        .contract-empty { padding:30px 16px; text-align:center; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; }
-        .legal-overview .action-btn { white-space:nowrap; }
         /* RESPONSIVE */
         @media (max-width: 1024px) {
             .dashboard-stats { grid-template-columns: repeat(2, 1fr); }
@@ -509,11 +485,6 @@
             .legal-form-grid-3 { grid-template-columns: 1fr 1fr; }
         }
         @media (max-width: 768px) {
-            .legal-overview { align-items:flex-start; flex-direction:column; padding:22px; }
-            .legal-overview h1 { font-size:21px; }
-            .contract-flow { padding:14px; }
-            .contract-flow-step { min-width:125px; }
-            .contract-card-head { flex-direction:column; }
             .sidebar { position: fixed; top: 0; left: 0; z-index: 250; width: 290px; height: 100vh; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); transform: translateX(0); padding: 20px 16px; }
             .sidebar.collapsed { transform: translateX(-100%); width: 290px; padding: 20px 16px; }
             .sidebar.collapsed .brand-name,
@@ -557,10 +528,80 @@
             .user-dropdown-panel { width: calc(100vw - 32px); right: -60px; }
         }
         @media (min-width: 769px) { .sidebar-backdrop { display: none !important; } }
+            /* ===== LEGAL v2 — contract workflow ===== */
+        .lx-hero { background: linear-gradient(135deg, var(--primary-dark), var(--primary) 60%, var(--primary-light)); color:#fff; border-radius:20px; padding:26px 30px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; margin-bottom:22px; box-shadow:0 12px 30px rgba(2,136,209,.25); }
+        .lx-hero h2 { font-size:24px; font-weight:800; margin-bottom:4px; }
+        .lx-hero p { opacity:.9; font-size:14px; }
+        .lx-hero small { opacity:.75; display:block; margin-top:6px; }
+        .lx-hero-actions { display:flex; gap:10px; flex-wrap:wrap; }
+        .lx-btn { border:none; border-radius:12px; padding:11px 20px; font-weight:700; font-size:13px; cursor:pointer; font-family:inherit; transition:transform .15s, box-shadow .15s; }
+        .lx-btn:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.15); }
+        .lx-btn.light { background:#fff; color:var(--primary-dark); }
+        .lx-btn.ghost { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.35); }
+        .lx-btn.solid { background:var(--primary-dark); color:#fff; }
+        .lx-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin-bottom:22px; }
+        .lx-kpi { background:#fff; border-radius:16px; padding:18px 20px; box-shadow:0 4px 18px rgba(0,0,0,.06); border-left:5px solid var(--gray-300,#d1d5db); cursor:pointer; transition:transform .15s; }
+        .lx-kpi:hover { transform:translateY(-3px); }
+        .lx-kpi.blue{border-color:var(--blue)} .lx-kpi.orange{border-color:var(--orange)} .lx-kpi.indigo{border-color:var(--indigo)} .lx-kpi.green{border-color:var(--green)} .lx-kpi.red{border-color:var(--red)}
+        .lx-kpi-top { display:flex; align-items:center; gap:8px; color:var(--gray-500); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+        .lx-kpi-ico { font-size:18px; }
+        .lx-kpi-num { font-size:34px; font-weight:800; color:var(--gray-700); margin:6px 0 2px; line-height:1; }
+        .lx-kpi-sub { font-size:12px; color:var(--gray-500); }
+        .lx-card { background:#fff; border-radius:18px; padding:20px 22px; box-shadow:0 4px 18px rgba(0,0,0,.06); margin-bottom:22px; }
+        .lx-card h3 { font-size:15px; color:var(--primary-dark); margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        .lx-card h3 small { font-weight:500; color:var(--gray-500); font-size:12px; }
+        .lx-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:22px; }
+        .lx-cols .lx-card { margin-bottom:0; }
+        .lx-pipeline { display:flex; align-items:stretch; gap:6px; overflow-x:auto; padding-bottom:4px; }
+        .lx-stage { flex:1; min-width:120px; text-align:center; padding:14px 8px; border-radius:14px; background:var(--gray-100,#f3f4f6); }
+        .lx-stage.has { background:rgba(2,136,209,.09); }
+        .lx-stage-ico { font-size:22px; } .lx-stage-num { font-size:26px; font-weight:800; color:var(--primary-dark); }
+        .lx-stage-name { font-weight:700; font-size:13px; color:var(--gray-700); } .lx-stage-sub { font-size:11px; color:var(--gray-500); }
+        .lx-stage-arrow { align-self:center; font-size:26px; color:var(--gray-400); }
+        .lx-row { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:11px 8px; border-bottom:1px solid var(--gray-100,#f3f4f6); cursor:pointer; border-radius:10px; }
+        .lx-row:hover { background:rgba(2,136,209,.05); }
+        .lx-row:last-child { border-bottom:none; }
+        .lx-row-title { font-weight:700; font-size:13.5px; color:var(--gray-700); } .lx-row-sub { font-size:12px; color:var(--gray-500); }
+        .lx-row-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+        .lx-muted { color:var(--gray-500); font-weight:400; } .lx-late { color:var(--red); font-weight:700; font-size:11px; }
+        .lx-pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; background:#e5e7eb; color:#4b5563; }
+        .lx-pill.blue{background:rgba(37,99,235,.12);color:#1d4ed8} .lx-pill.purple{background:rgba(139,92,246,.14);color:#6d28d9} .lx-pill.orange{background:rgba(234,88,12,.14);color:#c2410c}
+        .lx-pill.teal{background:rgba(13,148,136,.14);color:#0f766e} .lx-pill.indigo{background:rgba(99,102,241,.14);color:#4338ca} .lx-pill.green{background:rgba(34,197,94,.16);color:#15803d} .lx-pill.red{background:rgba(220,38,38,.12);color:#b91c1c}
+        .lx-empty { text-align:center; color:var(--gray-500); padding:26px 10px; font-size:13px; }
+        .lx-bar { margin-bottom:11px; } .lx-bar-label { display:flex; justify-content:space-between; font-size:12px; color:var(--gray-600); margin-bottom:4px; }
+        .lx-bar-track { height:9px; background:var(--gray-100,#f3f4f6); border-radius:99px; overflow:hidden; } .lx-bar-fill { height:100%; border-radius:99px; background:#9ca3af; transition:width .6s; }
+        .lx-bar-fill.red{background:var(--red)} .lx-bar-fill.orange{background:var(--orange)} .lx-bar-fill.green{background:var(--green)}
+        .lx-timeline .lx-tl-item, #lxActivity .lx-tl-item { display:flex; gap:12px; padding:0 0 14px; position:relative; }
+        .lx-tl-dot { width:10px; height:10px; border-radius:50%; background:var(--primary); margin-top:5px; flex:none; box-shadow:0 0 0 4px rgba(2,136,209,.15); }
+        .lx-tl-text { font-size:13px; color:var(--gray-700); } .lx-tl-meta { font-size:11px; color:var(--gray-500); } .lx-tl-note { font-size:12px; color:var(--gray-600); background:var(--gray-100,#f3f4f6); border-radius:8px; padding:6px 9px; margin-top:4px; }
+        .lx-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .lx-toolbar input[type=text], .lx-toolbar select { padding:9px 14px; border:1px solid var(--gray-200,#e5e7eb); border-radius:10px; font-family:inherit; font-size:13px; min-width:220px; }
+        .lx-chip { border:1px solid var(--gray-200,#e5e7eb); background:#fff; border-radius:99px; padding:7px 16px; font-size:12px; font-weight:600; cursor:pointer; color:var(--gray-600); font-family:inherit; }
+        .lx-chip.active { background:var(--primary-dark); color:#fff; border-color:var(--primary-dark); }
+        .lx-table-wrap { overflow-x:auto; } .lx-table { width:100%; border-collapse:collapse; font-size:13px; }
+        .lx-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--gray-500); padding:10px 12px; border-bottom:2px solid var(--gray-100,#f3f4f6); }
+        .lx-table td { padding:12px; border-bottom:1px solid var(--gray-100,#f3f4f6); vertical-align:top; } .lx-table tr:hover td { background:rgba(2,136,209,.03); }
+        .lx-tab { display:none; } .tab-content.active { display:block; }
+        /* modal pieces */
+        .lx-wide { max-width:1040px !important; }
+        .lx-two { display:grid; grid-template-columns:1fr 1fr; gap:26px; } @media (max-width:860px){ .lx-two{grid-template-columns:1fr} }
+        .lx-chips { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-weight:800; color:var(--primary-dark); }
+        .lx-block-title { font-weight:700; font-size:12.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--primary-dark); margin:16px 0 8px; }
+        .lx-text { white-space:pre-wrap; background:var(--gray-100,#f3f4f6); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--gray-700); }
+        .lx-alert { background:rgba(234,88,12,.1); border:1px solid rgba(234,88,12,.3); color:#9a3412; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:10px; }
+        .lx-files { display:flex; flex-wrap:wrap; gap:8px; } .lx-file { display:inline-block; padding:6px 12px; background:rgba(2,136,209,.08); color:var(--primary-dark); border-radius:8px; font-size:12px; font-weight:600; text-decoration:none; }
+        .lx-analysis textarea, .lx-analysis select, .lx-analysis input, .lx-modal-form textarea, .lx-modal-form select, .lx-modal-form input { width:100%; padding:9px 12px; border:1px solid var(--gray-200,#e5e7eb); border-radius:10px; font-family:inherit; font-size:13px; box-sizing:border-box; }
+        .lx-analysis textarea { min-height:120px; resize:vertical; }
+        .lx-seg { display:flex; gap:8px; } .lx-seg button { flex:1; padding:10px; border-radius:10px; border:1.5px solid var(--gray-200,#e5e7eb); background:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:12.5px; color:var(--gray-600); }
+        .lx-seg button.active.low{background:var(--green);color:#fff;border-color:var(--green)} .lx-seg button.active.medium{background:var(--orange);color:#fff;border-color:var(--orange)} .lx-seg button.active.high{background:var(--red);color:#fff;border-color:var(--red)}
+        .lx-check { display:flex; gap:9px; align-items:flex-start; font-size:12.5px; padding:5px 0; color:var(--gray-700); cursor:pointer; } .lx-check input { width:auto !important; margin-top:3px; }
+        .lx-check.ro { cursor:default; color:#b91c1c; } .lx-check.ro.ok { color:#15803d; }
+        .lx-req { color:var(--red); font-size:10px; text-transform:none; } .lx-lbl { display:block; font-size:12px; font-weight:600; color:var(--gray-600); margin:10px 0 4px; }
+        .lx-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .lx-grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } @media (max-width:640px){ .lx-grid2,.lx-grid3{grid-template-columns:1fr} }
     </style>
     <link rel="stylesheet" href="assets/css/mak-theme.css">
 </head>
-<body data-roles="Lawyer,Manager,CEO,SuperAdmin">
+<body data-roles="Lawyer">
 
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -574,18 +615,29 @@
         </div>
         <div class="sidebar-rule"></div>
 
-        <p class="sidebar-label">⚖️ LEGAL WORKSPACE</p>
+        <p class="sidebar-label">⚖️ Legal</p>
         <nav class="sidebar-nav">
-            <a class="active" href="#" onclick="switchTab('tab1'); return false;" data-tooltip="Contracts">
-                <span style="font-size:18px;">📑</span><span class="nav-text">Mikataba</span>
-                <span class="nav-num">01</span>
-                <span class="nav-badge" id="navContractsBadge">0</span>
+            <a class="active" href="#" data-tab="tabOverview" onclick="switchTab('tabOverview'); return false;" data-tooltip="Overview">
+                <span style="font-size:18px;">🏠</span><span class="nav-text">Overview</span><span class="nav-num">01</span>
+            </a>
+            <a href="#" data-tab="tabQueue" onclick="switchTab('tabQueue'); return false;" data-tooltip="Review Queue">
+                <span style="font-size:18px;">⚖️</span><span class="nav-text">Review Queue</span><span class="nav-num">02</span>
+                <span class="nav-badge" id="navQueueBadge" style="display:none;">0</span>
+            </a>
+            <a href="#" data-tab="tabApproval" onclick="switchTab('tabApproval'); return false;" data-tooltip="In Approval">
+                <span style="font-size:18px;">🏛️</span><span class="nav-text">In Approval</span><span class="nav-num">03</span>
+            </a>
+            <a href="#" data-tab="tabApproved" onclick="switchTab('tabApproved'); return false;" data-tooltip="Approved Register">
+                <span style="font-size:18px;">✅</span><span class="nav-text">Approved Register</span><span class="nav-num">04</span>
+            </a>
+            <a href="#" data-tab="tabAll" onclick="switchTab('tabAll'); return false;" data-tooltip="All Contracts">
+                <span style="font-size:18px;">📚</span><span class="nav-text">All Contracts</span><span class="nav-num">05</span>
             </a>
         </nav>
 
         <div class="sidebar-rule"></div>
 
-        <p class="sidebar-label">⚡ VITENDO</p>
+        <p class="sidebar-label">⚡ Quick Actions</p>
         <nav class="sidebar-nav">
             <a href="#" onclick="refreshAll(); return false;" data-tooltip="Refresh All">
                 <span style="font-size:18px;">🔄</span><span class="nav-text">Refresh All</span>
@@ -596,7 +648,7 @@
             <div class="user-avatar" id="sidebarUserAvatar">LC</div>
             <div class="user-info">
                 <div class="user-name" id="sidebarUserName">Legal Counsel</div>
-                <div class="user-role" id="sidebarUserRole">⚖️ Legal / Lawyer</div>
+                <div class="user-role">⚖️ Legal / Lawyer</div>
             </div>
         </div>
 
@@ -653,266 +705,89 @@
 
         <div class="dashboard-content">
 
-            <section class="legal-overview">
-                <div class="legal-overview-copy">
-                    <span class="legal-overview-kicker">LEGAL OPERATIONS</span>
-                    <h1 id="legalWelcomeTitle">Karibu kwenye Legal Workspace</h1>
-                    <p id="legalWelcomeText">Fuatilia mikataba, maoni ya ukaguzi na hatua za idhini kuanzia mwanzo hadi mwisho.</p>
+            <!-- ===== LEGAL v2 CONTENT ===== -->
+            <div class="tab-content active" id="tabOverview">
+                <div class="lx-hero">
+                    <div>
+                        <h2 id="lxGreeting">Habari 👋</h2>
+                        <p id="lxHeroText">Loading your legal workload…</p>
+                        <small id="lxDate"></small>
+                    </div>
+                    <div class="lx-hero-actions">
+                        <button class="lx-btn light" onclick="switchTab('tabQueue')">⚖️ Open review queue</button>
+                        <button class="lx-btn ghost" onclick="openNewContractModal()">＋ New contract</button>
+                    </div>
                 </div>
-                <button class="action-btn primary" id="newContractShortcut" type="button" onclick="focusContractForm()" style="display:none;">＋ Wasilisha mkataba</button>
-            </section>
 
-            <!-- ===== LIVE CONTRACT OVERVIEW ===== -->
-            <div class="dashboard-stats">
-                <div class="stat-card">
-                    <span class="stat-icon">📑</span>
-                    <div class="stat-number" id="statTotalContracts">0</div>
-                    <div class="stat-label">Mikataba yote</div>
+                <div class="lx-kpis" id="lxKpis"></div>
+
+                <div class="lx-card">
+                    <h3>🔄 Contract pipeline <small>Sales → Legal → Manager → CEO → Post-paid orders</small></h3>
+                    <div class="lx-pipeline" id="lxPipeline"></div>
                 </div>
-                <div class="stat-card">
-                    <span class="stat-icon">⚖️</span>
-                    <div class="stat-number" id="statPendingReview">0</div>
-                    <div class="stat-label">Inasubiri mwanasheria</div>
+
+                <div class="lx-cols" style="margin-bottom:22px;">
+                    <div class="lx-card"><h3>🔥 Needs your attention <small>oldest first</small></h3><div id="lxAttention"></div></div>
+                    <div class="lx-card"><h3>⏰ Expiring soon <small>next 30 days</small></h3><div id="lxExpiring"></div></div>
                 </div>
-                <div class="stat-card">
-                    <span class="stat-icon">🧭</span>
-                    <div class="stat-number" id="statApproved">0</div>
-                    <div class="stat-label">Kwa Manager / CEO</div>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-icon">🟢</span>
-                    <div class="stat-number" id="statSigned">0</div>
-                    <div class="stat-label">Imeidhinishwa na CEO</div>
+
+                <div class="lx-cols">
+                    <div class="lx-card"><h3>📊 Risk mix <small>contracts in legal review</small></h3><div id="lxRisk"></div>
+                        <div style="margin-top:14px;font-size:12px;color:var(--gray-500);">Average review time: <b id="lxAvgReview" style="color:var(--primary-dark);">—</b></div></div>
+                    <div class="lx-card"><h3>🕒 Recent activity</h3><div id="lxActivity"></div></div>
                 </div>
             </div>
 
-            <div class="contract-flow" aria-label="Hatua za ukaguzi wa mkataba">
-                <div class="contract-flow-step"><span>01</span><b>Sales</b><small>Wasilisha mkataba</small></div>
-                <div class="contract-flow-connector"></div>
-                <div class="contract-flow-step"><span>02</span><b>Mwanasheria</b><small>Chambua na toa maoni</small></div>
-                <div class="contract-flow-connector"></div>
-                <div class="contract-flow-step"><span>03</span><b>Manager</b><small>Kagua mapendekezo</small></div>
-                <div class="contract-flow-connector"></div>
-                <div class="contract-flow-step"><span>04</span><b>CEO</b><small>Idhini ya mwisho</small></div>
-                <div class="contract-flow-connector"></div>
-                <div class="contract-flow-step"><span>05</span><b>Sales</b><small>Ambatanisha kwenye postpaid</small></div>
+            <div class="tab-content" id="tabQueue">
+                <div class="lx-card">
+                    <h3>⚖️ Review queue <small>Contracts waiting for your legal opinion</small></h3>
+                    <div class="lx-toolbar">
+                        <input type="text" id="searchQueue" placeholder="🔍 Search party or contract ID" oninput="renderQueue()">
+                        <button class="lx-chip active" data-chip-group="queue" data-chip="all" onclick="setQueueFilter('all')">All</button>
+                        <button class="lx-chip" data-chip-group="queue" data-chip="new" onclick="setQueueFilter('new')">New requests</button>
+                        <button class="lx-chip" data-chip-group="queue" data-chip="progress" onclick="setQueueFilter('progress')">In progress</button>
+                        <button class="lx-chip" data-chip-group="queue" data-chip="returned" onclick="setQueueFilter('returned')">Returned to me</button>
+                    </div>
+                    <div id="queueContainer"></div>
+                </div>
             </div>
 
-            <!-- ===== TABS ===== -->
-            <div class="tabs-container">
-                <div class="tabs-header">
-                    <button class="tab-btn active" data-tab="tab1" onclick="switchTab('tab1')">📑 Mikataba <span class="badge" id="contractsBadge">0</span></button>
+            <div class="tab-content" id="tabApproval">
+                <div class="lx-card">
+                    <h3>🏛️ In approval <small>With Manager, CEO, or back with Sales for changes</small></h3>
+                    <div class="lx-toolbar"><input type="text" id="searchApproval" placeholder="🔍 Search party or contract ID" oninput="renderApproval()"></div>
+                    <div id="approvalContainer"></div>
                 </div>
-
-                <!-- ===== TAB 1: ALL CONTRACTS ===== -->
-                <div class="tab-content active" id="tab1">
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2 id="contractFormTitle">📝 Wasilisha mkataba kwa ukaguzi</h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">Mkataba utapitia Mwanasheria → Manager → CEO</span>
-                        </div>
-                        <div class="legal-body" id="contractIntakePanel">
-                            <div class="legal-form-grid-3">
-                                <div>
-                                    <label>Contract Type <span style="color:var(--red);">*</span></label>
-                                    <select id="contractType">
-                                        <option value="Sales Contract">Sales Contract</option>
-                                        <option value="Procurement Contract">Procurement Contract</option>
-                                        <option value="Service Agreement">Service Agreement</option>
-                                        <option value="Employment Contract">Employment Contract</option>
-                                        <option value="Partnership Agreement">Partnership Agreement</option>
-                                        <option value="NDA">NDA (Non-Disclosure Agreement)</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label>Party Name <span style="color:var(--red);">*</span></label>
-                                    <input type="text" id="contractParty" placeholder="Enter party name" required>
-                                </div>
-                                <div>
-                                    <label>Value (TSh)</label>
-                                    <input type="number" id="contractValue" placeholder="0">
-                                </div>
-                            </div>
-                            <div class="legal-form-grid-2">
-                                <div>
-                                    <label>Start Date</label>
-                                    <input type="date" id="contractStart">
-                                </div>
-                                <div>
-                                    <label>End Date</label>
-                                    <input type="date" id="contractEnd">
-                                </div>
-                            </div>
-                            <div class="legal-form-section">
-                                <label>Contract Details</label>
-                                <textarea id="contractDetails" placeholder="Enter contract details and terms..." required></textarea>
-                            </div>
-                            <div class="legal-form-section">
-                                <label for="contractDocument">Faili la mkataba (PDF au Word, hadi 8 MB)</label>
-                                <input type="file" id="contractDocument" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                                <small id="contractCurrentDocument" style="display:block;margin-top:8px;color:var(--gray-500);"></small>
-                            </div>
-                            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                                <button class="action-btn primary" id="submitContractButton" onclick="submitContract()" style="padding:10px 32px;font-size:14px;">📤 Tuma kwa mwanasheria</button>
-                                <button class="action-btn gold" onclick="clearContractForm()" style="padding:10px 24px;font-size:14px;">🗑️ Clear</button>
-                            </div>
-                            <div id="contractFormStatus" class="status-msg"></div>
-                        </div>
-                    </div>
-
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2>📋 Kazi za mikataba <span class="legal-badge" id="contractListBadge">0</span></h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;" id="contractListHint">Mikataba na hatua yake ya sasa</span>
-                        </div>
-                        <div class="legal-body">
-                            <div id="contractsContainer"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ===== TAB 2: PROCUREMENT CONTRACTS ===== -->
-                <div class="tab-content" id="tab2">
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2>🛒 Procurement Contracts</h2>
-                            <span class="legal-badge">From Procurement</span>
-                        </div>
-                        <div class="legal-body">
-                            <div id="procurementContractsContainer"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ===== TAB 3: SALES CONTRACTS ===== -->
-                <div class="tab-content" id="tab3">
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2>📦 Sales Contracts</h2>
-                            <span class="legal-badge">From Sales</span>
-                        </div>
-                        <div class="legal-body">
-                            <div id="salesContractsContainer"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ===== TAB 4: FINANCE LEGAL REVIEW ===== -->
-                <div class="tab-content" id="tab4">
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2>💰 Finance Legal Review</h2>
-                            <span class="legal-badge">Large Payments</span>
-                        </div>
-                        <div class="legal-body">
-                            <div id="financeLegalContainer"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ===== TAB 5: COMPLIANCE ===== -->
-                <div class="tab-content" id="tab5">
-                    <div class="legal-section">
-                        <div class="legal-header">
-                            <h2>📋 Compliance &amp; Regulatory</h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">Ensure legal compliance</span>
-                        </div>
-                        <div class="legal-body">
-                            <div class="legal-form-grid-2">
-                                <div>
-                                    <label>Compliance Check</label>
-                                    <select id="complianceType">
-                                        <option value="Tax Compliance">Tax Compliance</option>
-                                        <option value="Labor Law">Labor Law</option>
-                                        <option value="Environmental">Environmental</option>
-                                        <option value="Contract Compliance">Contract Compliance</option>
-                                        <option value="Data Protection">Data Protection</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label>Status</label>
-                                    <select id="complianceStatus">
-                                        <option value="Pending">Pending</option>
-                                        <option value="In Progress">In Progress</option>
-                                        <option value="Compliant">Compliant</option>
-                                        <option value="Non-Compliant">Non-Compliant</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="legal-form-section">
-                                <label>Notes</label>
-                                <textarea id="complianceNotes" placeholder="Enter compliance notes..."></textarea>
-                            </div>
-                            <div style="display:flex;gap:10px;">
-                                <button class="action-btn green" onclick="submitComplianceCheck()" style="padding:10px 32px;font-size:14px;">✅ Submit Compliance Check</button>
-                            </div>
-                            <div id="complianceFormStatus" class="status-msg"></div>
-                            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200);">
-                                <h4 style="font-size:14px;color:var(--gray-700);margin-bottom:8px;">📋 Compliance Records</h4>
-                                <div id="complianceRecordsContainer"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ===== TAB 6: REPORTS ===== -->
-                <div class="tab-content" id="tab6">
-                    <div class="task-section">
-                        <div class="task-header">
-                            <h2>📈 Legal Department Reports</h2>
-                            <span style="color:rgba(255,255,255,0.7);font-size:13px;">Weekly, Monthly, Quarterly, Annual</span>
-                        </div>
-                        <div class="task-body">
-                            <div class="task-grid">
-                                <div class="task-card">
-                                    <div class="task-icon">📅</div>
-                                    <div class="task-title">Weekly Legal Report</div>
-                                    <div class="task-desc">Prepare weekly legal activities report.</div>
-                                    <span class="task-status">Due Soon</span>
-                                    <div class="task-actions">
-                                        <button class="action-btn primary" onclick="openLegalReportModal('Weekly')">📝 Prepare</button>
-                                        <button class="action-btn gold" onclick="viewLegalTask('Weekly')">📄 View</button>
-                                    </div>
-                                </div>
-                                <div class="task-card">
-                                    <div class="task-icon">📆</div>
-                                    <div class="task-title">Monthly Legal Report</div>
-                                    <div class="task-desc">Prepare monthly legal activities report.</div>
-                                    <span class="task-status">In Progress</span>
-                                    <div class="task-actions">
-                                        <button class="action-btn primary" onclick="openLegalReportModal('Monthly')">📝 Prepare</button>
-                                        <button class="action-btn gold" onclick="viewLegalTask('Monthly')">📄 View</button>
-                                    </div>
-                                </div>
-                                <div class="task-card">
-                                    <div class="task-icon">📊</div>
-                                    <div class="task-title">Quarterly Legal Report</div>
-                                    <div class="task-desc">Prepare quarterly legal activities report.</div>
-                                    <span class="task-status">Pending</span>
-                                    <div class="task-actions">
-                                        <button class="action-btn primary" onclick="openLegalReportModal('Quarterly')">📝 Prepare</button>
-                                        <button class="action-btn gold" onclick="viewLegalTask('Quarterly')">📄 View</button>
-                                    </div>
-                                </div>
-                                <div class="task-card">
-                                    <div class="task-icon">📈</div>
-                                    <div class="task-title">Annual Legal Report</div>
-                                    <div class="task-desc">Prepare annual legal activities report.</div>
-                                    <span class="task-status">Pending</span>
-                                    <div class="task-actions">
-                                        <button class="action-btn primary" onclick="openLegalReportModal('Annual')">📝 Prepare</button>
-                                        <button class="action-btn gold" onclick="viewLegalTask('Annual')">📄 View</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
             </div>
 
+            <div class="tab-content" id="tabApproved">
+                <div class="lx-card">
+                    <h3>✅ Approved register <small>Contracts Sales can attach to post-paid orders</small></h3>
+                    <div class="lx-toolbar">
+                        <input type="text" id="searchApproved" placeholder="🔍 Search party or contract ID" oninput="renderApproved()">
+                        <button class="lx-chip active" data-chip-group="approved" data-chip="active" onclick="setApprovedFilter('active')">Active</button>
+                        <button class="lx-chip" data-chip-group="approved" data-chip="expiring" onclick="setApprovedFilter('expiring')">Expiring ≤ 30d</button>
+                        <button class="lx-chip" data-chip-group="approved" data-chip="expired" onclick="setApprovedFilter('expired')">Expired</button>
+                    </div>
+                    <div id="approvedContainer"></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tabAll">
+                <div class="lx-card">
+                    <h3>📚 All contracts <span class="lx-pill blue" id="contractListBadge">0</span></h3>
+                    <div class="lx-toolbar">
+                        <input type="text" id="searchAll" placeholder="🔍 Search party or contract ID" oninput="renderAll()">
+                        <select id="filterAllStatus" onchange="renderAll()">
+                            <option value="">All statuses</option><option value="pending-review">New request</option><option value="in-review">In legal review</option>
+                            <option value="changes-requested">Changes requested</option><option value="pending-manager">With Manager</option><option value="pending-ceo">With CEO</option>
+                            <option value="approved">Approved</option><option value="expired">Expired</option><option value="rejected">Rejected</option>
+                        </select>
+                        <button class="lx-btn solid" onclick="openNewContractModal()">＋ New contract</button>
+                    </div>
+                    <div id="contractsContainer"></div>
+                </div>
+            </div>
         </div>
 
         <footer class="site-footer">
@@ -922,90 +797,78 @@
 
     </div>
 
-    <!-- ===== MODALS ===== -->
+    <!-- ===== MODALS (Legal v2) ===== -->
 
-    <!-- Contract Review Modal -->
     <div class="modal-overlay" id="contractReviewModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="reviewModalTitle">⚖️ Review Contract</h3>
-                <button class="modal-close" onclick="closeModal('contractReviewModal')">✕</button>
-            </div>
+        <div class="modal-box lx-wide">
+            <div class="modal-header"><h3 id="reviewModalTitle">⚖️ Review Contract</h3><button class="modal-close" onclick="closeModal('contractReviewModal')">✕</button></div>
             <div class="modal-body" id="contractReviewBody"></div>
             <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('contractReviewModal')">Cancel</button>
-                <button class="btn-submit red" onclick="rejectContract()">❌ Reject</button>
-                <button class="btn-submit green" onclick="approveContract()">✅ Approve</button>
+                <button class="btn-cancel" onclick="closeModal('contractReviewModal')">Close</button>
+                <button class="btn-submit" onclick="saveAnalysisDraft()">💾 Save draft</button>
+                <button class="btn-submit red" onclick="openReturnModal()">↩️ Return to Sales</button>
+                <button class="btn-submit green" id="rvSendBtn" onclick="sendToManagerAction()">📤 Send to Manager</button>
             </div>
         </div>
     </div>
 
-    <!-- View Contract Modal -->
     <div class="modal-overlay" id="viewContractModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="viewContractTitle">📋 Contract Details</h3>
-                <button class="modal-close" onclick="closeModal('viewContractModal')">✕</button>
-            </div>
+        <div class="modal-box lx-wide">
+            <div class="modal-header"><h3 id="viewContractTitle">📋 Contract Details</h3><button class="modal-close" onclick="closeModal('viewContractModal')">✕</button></div>
             <div class="modal-body" id="viewContractBody"></div>
-            <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('viewContractModal')">Close</button>
-            </div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('viewContractModal')">Close</button></div>
         </div>
     </div>
 
-    <!-- Legal Report Modal -->
-    <div class="modal-overlay" id="legalReportModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="legalReportTitle">📈 Report</h3>
-                <button class="modal-close" onclick="closeModal('legalReportModal')">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="info-row"><span class="label">Report Period</span><span class="value" id="legalReportPeriod">—</span></div>
-                <div style="margin-top:10px;">
-                    <label style="font-size:13px;font-weight:600;color:var(--gray-700);">Report Content</label>
-                    <textarea id="legalReportText" placeholder="Write your report here..."></textarea>
-                </div>
-                <div id="legalReportStatus" class="status-msg"></div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('legalReportModal')">Cancel</button>
-                <button class="btn-submit" onclick="submitLegalReport()">📤 Submit Report</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- View Legal Report Modal -->
-    <div class="modal-overlay" id="viewLegalReportModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="viewLegalReportTitle">📄 Reports</h3>
-                <button class="modal-close" onclick="closeModal('viewLegalReportModal')">✕</button>
-            </div>
-            <div class="modal-body" id="viewLegalReportBody"></div>
-            <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('viewLegalReportModal')">Close</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Reject Contract Modal -->
-    <div class="modal-overlay" id="rejectContractModal">
+    <div class="modal-overlay" id="returnContractModal">
         <div class="modal-box" style="max-width:480px;">
-            <div class="modal-header">
-                <h3 style="color:var(--red);">❌ Reject Contract</h3>
-                <button class="modal-close" onclick="closeModal('rejectContractModal')">✕</button>
+            <div class="modal-header"><h3 style="color:var(--orange);">↩️ Return to Sales</h3><button class="modal-close" onclick="closeModal('returnContractModal')">✕</button></div>
+            <div class="modal-body lx-modal-form">
+                <p style="color:var(--gray-500);margin-bottom:8px;">Tell Sales exactly what must be fixed (missing clauses, wrong party details, unclear terms…).</p>
+                <textarea id="returnReason" style="min-height:110px;" placeholder="Reason / required changes…"></textarea>
+                <div id="returnStatus" class="status-msg"></div>
             </div>
-            <div class="modal-body">
-                <p style="color:var(--gray-500);margin-bottom:8px;">Please provide a clear reason for rejection.</p>
-                <textarea id="rejectContractReason" placeholder="Enter rejection reason..." style="min-height:100px;"></textarea>
-                <div id="rejectContractStatus" class="status-msg"></div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('returnContractModal')">Cancel</button><button class="btn-submit red" onclick="confirmReturnToSales()">↩️ Return</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="newContractModal">
+        <div class="modal-box" style="max-width:720px;">
+            <div class="modal-header"><h3>📝 New contract</h3><button class="modal-close" onclick="closeModal('newContractModal')">✕</button></div>
+            <div class="modal-body lx-modal-form">
+                <div class="lx-grid2">
+                    <div><label class="lx-lbl">Contract type *</label>
+                        <select id="ncType" onchange="onContractTypeChange()">
+                            <option data-cat="postpaid">Post-paid Supply Agreement</option>
+                            <option data-cat="supply">Customer Supply Contract</option>
+                            <option data-cat="service">Service Agreement</option>
+                            <option data-cat="supply">Distribution / Agency Agreement</option>
+                            <option data-cat="other">NDA</option>
+                            <option data-cat="other">Other</option>
+                        </select></div>
+                    <div><label class="lx-lbl">Customer / party name *</label><input type="text" id="ncParty" placeholder="e.g. Makete District Council"></div>
+                </div>
+                <div class="lx-grid2">
+                    <div><label class="lx-lbl">Phone</label><input type="text" id="ncPhone"></div>
+                    <div><label class="lx-lbl">Email</label><input type="text" id="ncEmail"></div>
+                </div>
+                <div class="lx-grid3">
+                    <div><label class="lx-lbl">Contract value (TSh)</label><input type="number" id="ncValue" min="0"></div>
+                    <div><label class="lx-lbl">Start date</label><input type="date" id="ncStart"></div>
+                    <div><label class="lx-lbl">End date</label><input type="date" id="ncEnd"></div>
+                </div>
+                <div class="lx-grid2" id="ncPostpaidBox">
+                    <div><label class="lx-lbl">Requested credit limit (TSh)</label><input type="number" id="ncCredit" min="0"></div>
+                    <div><label class="lx-lbl">Payment terms (days after delivery)</label><input type="number" id="ncTerms" min="0"></div>
+                </div>
+                <label class="lx-lbl">Terms / details</label>
+                <textarea id="ncDetails" style="min-height:100px;" placeholder="Key terms, delivery arrangements, penalties…"></textarea>
+                <label class="lx-lbl">Contract documents (PDF, Word, images — max 5 files, 5 MB each)</label>
+                <input type="file" id="ncFiles" multiple accept=".pdf,.doc,.docx,image/*" onchange="handleContractFiles(event)">
+                <div id="ncFileList" class="lx-files" style="margin-top:8px;"></div>
+                <div id="ncStatus" class="status-msg"></div>
             </div>
-            <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('rejectContractModal')">Cancel</button>
-                <button class="btn-submit red" onclick="confirmRejectContract()">❌ Reject</button>
-            </div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('newContractModal')">Cancel</button><button class="btn-submit" id="ncSubmitBtn" onclick="submitNewContract()">💾 Create contract</button></div>
         </div>
     </div>
 

@@ -1,391 +1,525 @@
+// ================================================================
+// MAK DC INVESTMENT — CONTRACT CONTROLLER
+// Workflow: Sales/Lawyer -> LAWYER review -> MANAGER verify -> CEO approve
+//           -> Sales attaches approved contract to POST-PAID order
+// ================================================================
 const { prisma } = require('../config/database');
 
-const FILE_LIMIT = 8 * 1024 * 1024;
-const allowedTypes = new Set([
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-]);
+class HttpError extends Error {
+    constructor(status, message) { super(message); this.status = status; }
+}
 
-const contractSummarySelect = {
-    id: true,
-    contractId: true,
-    type: true,
-    party: true,
-    value: true,
-    startDate: true,
-    endDate: true,
-    details: true,
-    status: true,
-    reviewNotes: true,
-    reviewedBy: true,
-    reviewedAt: true,
-    signedBy: true,
-    signedAt: true,
-    submittedBy: true,
-    documentName: true,
-    documentType: true,
-    managerNotes: true,
-    managerReviewedBy: true,
-    managerReviewedAt: true,
-    ceoNotes: true,
-    ceoReviewedBy: true,
-    ceoReviewedAt: true,
-    createdAt: true,
-    updatedAt: true,
-    reviews: {
-        orderBy: { createdAt: 'desc' },
-        include: { actor: { select: { fullName: true, role: true } } }
-    },
-    orders: { select: { orderId: true, customerName: true, paymentType: true } }
+// ---------- helpers ----------
+const LIGHT_FIELDS = [
+    'id', 'contractId', 'type', 'category', 'party', 'customerPhone', 'customerEmail',
+    'value', 'creditLimit', 'paymentTermsDays', 'startDate', 'endDate', 'details', 'status',
+    'requestedBy', 'requestedByName', 'requestedAt', 'attachmentCount',
+    'riskLevel', 'recommendation', 'conditions', 'reviewNotes', 'reviewedAt',
+    'sentToManagerAt', 'managerVerifiedAt', 'managerNotes', 'ceoApprovedAt', 'ceoNotes',
+    'returnedAt', 'returnedBy', 'returnedTo', 'returnReason', 'createdAt', 'updatedAt'
+];
+const LIGHT_SELECT = Object.fromEntries(LIGHT_FIELDS.map(f => [f, true]));
+
+const actor = (req) => ({
+    id: req.user?.id ?? req.user?.userId ?? null,
+    name: req.user?.fullName || req.user?.email || 'User',
+    role: req.user?.role || null
+});
+
+const toDate = (v) => (v ? new Date(v) : null);
+const toNum = (v) => (v === undefined || v === null || v === '' ? null : parseFloat(v));
+const clean = (s) => (typeof s === 'string' ? s.trim() : s);
+
+function decorate(c) {
+    if (!c) return c;
+    const now = Date.now();
+    const end = c.endDate ? new Date(c.endDate).getTime() : null;
+    const daysToExpiry = end ? Math.ceil((end - now) / 86400000) : null;
+    const isExpired = c.status === 'approved' && end !== null && end < now;
+    return { ...c, isExpired, daysToExpiry, effectiveStatus: isExpired ? 'expired' : c.status };
+}
+
+async function notifyRoles(roles, title, message, link) {
+    try {
+        const users = await prisma.user.findMany({
+            where: { role: { in: roles }, status: 'Active' }, select: { id: true }
+        });
+        if (!users.length) return;
+        await prisma.notification.createMany({
+            data: users.map(u => ({ userId: u.id, type: 'contract', title, message, link: link || null }))
+        });
+    } catch (e) { console.error('⚠️ Contract notify error:', e.message); }
+}
+
+async function notifyUser(userId, title, message, link) {
+    if (!userId) return;
+    try {
+        await prisma.notification.create({ data: { userId, type: 'contract', title, message, link: link || null } });
+    } catch (e) { console.error('⚠️ Contract notify error:', e.message); }
+}
+
+async function nextContractId() {
+    const year = new Date().getFullYear();
+    const count = await prisma.contract.count({ where: { contractId: { startsWith: `CTR-${year}-` } } });
+    return `CTR-${year}-${String(count + 1).padStart(4, '0')}`;
+}
+
+// Hamisha status + andika historia kwa pamoja (transaction)
+async function transition(req, { from, to, action, data = {}, note = null, validate }) {
+    const id = parseInt(req.params.id);
+    const c = await prisma.contract.findUnique({ where: { id } });
+    if (!c) throw new HttpError(404, 'Contract not found.');
+    if (!from.includes(c.status)) {
+        throw new HttpError(400, `Action not allowed while the contract is "${c.status}".`);
+    }
+    if (validate) validate(c);
+    const a = actor(req);
+    const [updated] = await prisma.$transaction([
+        prisma.contract.update({ where: { id }, data: { status: to, ...data }, select: LIGHT_SELECT }),
+        prisma.contractEvent.create({
+            data: {
+                contractId: id, action, fromStatus: c.status, toStatus: to,
+                actorId: a.id, actorName: a.name, actorRole: a.role, note
+            }
+        })
+    ]);
+    return { before: c, after: decorate(updated) };
+}
+
+const handle = (fn) => async (req, res) => {
+    try { await fn(req, res); }
+    catch (err) {
+        if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+        console.error('❌ Contract error:', err);
+        res.status(500).json({ error: 'Contract operation failed: ' + err.message });
+    }
 };
 
-function publicContract(contract) {
-    if (!contract) return contract;
-    const { documentData, ...safeContract } = contract;
-    return { ...safeContract, hasDocument: Boolean(documentData || contract.documentName) };
-}
-
-async function notifyRole(tx, role, type, title, message, link) {
-    const users = await tx.user.findMany({ where: { role, status: 'Active' }, select: { id: true } });
-    if (!users.length) return;
-    await tx.notification.createMany({
-        data: users.map(user => ({ userId: user.id, type, title, message, link }))
+// ================================================================
+// LIST   GET /api/contracts?status=a,b&category=&q=
+// ================================================================
+const listContracts = handle(async (req, res) => {
+    const { status, category, q } = req.query;
+    const where = {};
+    if (status) where.status = { in: String(status).split(',') };
+    if (category) where.category = category;
+    if (q) {
+        where.OR = [
+            { party: { contains: q, mode: 'insensitive' } },
+            { contractId: { contains: q, mode: 'insensitive' } }
+        ];
+    }
+    // Sales anaona maombi yake mwenyewe + yaliyoidhinishwa tu
+    if (req.user.role === 'Sales') {
+        const mine = { OR: [{ requestedBy: actor(req).id }, { status: 'approved' }] };
+        where.AND = [mine];
+    }
+    const rows = await prisma.contract.findMany({
+        where, select: LIGHT_SELECT, orderBy: { updatedAt: 'desc' }
     });
-}
+    res.json(rows.map(decorate));
+});
 
-async function listContracts(req, res) {
-    try {
-        const contracts = await prisma.contract.findMany({
-            select: contractSummarySelect,
-            orderBy: { updatedAt: 'desc' }
-        });
-        res.json(contracts.map(publicContract));
-    } catch (err) {
-        console.error('List contracts error:', err);
-        res.status(500).json({ error: 'Failed to fetch contracts.' });
-    }
-}
+// ================================================================
+// USABLE (kwa Sales dropdown)   GET /api/contracts/usable?party=
+// ================================================================
+const listUsableContracts = handle(async (req, res) => {
+    const where = { status: 'approved', OR: [{ endDate: null }, { endDate: { gte: new Date() } }] };
+    if (req.query.party) where.party = { contains: req.query.party, mode: 'insensitive' };
+    const rows = await prisma.contract.findMany({
+        where, select: LIGHT_SELECT, orderBy: { ceoApprovedAt: 'desc' }
+    });
+    res.json(rows.map(decorate));
+});
 
-async function createContract(req, res) {
-    try {
-        const {
-            type, party, value, startDate, endDate, details,
-            documentName, documentType, documentData, orderId
-        } = req.body;
+// ================================================================
+// OVERVIEW   GET /api/contracts/overview
+// ================================================================
+const getOverview = handle(async (req, res) => {
+    const rows = await prisma.contract.findMany({
+        select: {
+            id: true, contractId: true, party: true, type: true, category: true, value: true,
+            status: true, riskLevel: true, endDate: true, requestedAt: true, updatedAt: true,
+            reviewedAt: true, returnedTo: true, sentToManagerAt: true, managerVerifiedAt: true
+        }
+    });
+    const now = Date.now();
+    const DAY = 86400000;
+    const by = {};
+    let approvedValue = 0, expired = 0, returned = 0;
+    const expiring = [], waiting = [], risk = { low: 0, medium: 0, high: 0, unrated: 0 };
+    const reviewDays = [];
 
-        if (typeof type !== 'string' || !type.trim() ||
-            typeof party !== 'string' || !party.trim() ||
-            typeof details !== 'string' || !details.trim()) {
-            return res.status(400).json({ error: 'Aina ya mkataba, mteja na maelezo vinahitajika.' });
-        }
-        if (typeof documentName !== 'string' || !documentName ||
-            !allowedTypes.has(documentType) || typeof documentData !== 'string') {
-            return res.status(400).json({ error: 'Ambatisha mkataba wa PDF au Word.' });
-        }
-        const match = documentData.match(/^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/);
-        if (!match || match[1] !== documentType || Buffer.byteLength(match[2], 'base64') > FILE_LIMIT) {
-            return res.status(400).json({ error: 'Faili halisomeki au limezidi 8 MB.' });
-        }
-        if (value !== '' && value !== null && value !== undefined && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
-            return res.status(400).json({ error: 'Thamani ya mkataba si sahihi.' });
-        }
-        if (startDate && Number.isNaN(Date.parse(startDate)) || endDate && Number.isNaN(Date.parse(endDate))) {
-            return res.status(400).json({ error: 'Tarehe ya mkataba si sahihi.' });
-        }
-        if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
-            return res.status(400).json({ error: 'Tarehe ya mwisho haiwezi kuwa kabla ya tarehe ya kuanza.' });
-        }
-
-        if (!orderId || !['Finance', 'SuperAdmin'].includes(req.user.role)) {
-            return res.status(400).json({ error: 'Mkataba lazima uambatishwe na Finance kwenye order husika.' });
-        }
-        const order = await prisma.order.findUnique({ where: { orderId } });
-        if (!order) return res.status(404).json({ error: 'Order haijapatikana.' });
-        if (order.status !== 'ready-for-finance' || order.contractRecordId) {
-            return res.status(409).json({ error: 'Order hii haipo tayari kuanzisha ukaguzi wa mkataba.' });
-        }
-        if ((order.customerName || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase() !==
-            party.trim().replace(/\s+/g, ' ').toLocaleLowerCase()) {
-            return res.status(400).json({ error: 'Mhusika wa mkataba lazima alingane na mteja wa order.' });
-        }
-
-        const contractId = `CTR-${new Date().getFullYear()}-${Date.now()}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
-        const contract = await prisma.$transaction(async tx => {
-            const created = await tx.contract.create({
-                data: {
-                    contractId,
-                    type: type.trim(),
-                    party: party.trim().replace(/\s+/g, ' '),
-                    value: value === '' || value === null || value === undefined ? Number(order.grandTotal || order.totalAmount) : Number(value),
-                    startDate: startDate ? new Date(startDate) : null,
-                    endDate: endDate ? new Date(endDate) : null,
-                    details: details.trim(),
-                    submittedBy: req.user.userId,
-                    documentName: documentName.replace(/[\\/\r\n"]/g, '_').slice(0, 180),
-                    documentType,
-                    documentData,
-                    status: 'pending-review',
-                    reviews: {
-                        create: {
-                            actorId: req.user.userId,
-                            actorRole: req.user.role,
-                            action: 'submitted',
-                            comments: `Finance imewasilisha mkataba wa order ${orderId} kwa ukaguzi wa mwanasheria.`
-                        }
-                    }
+    for (const c of rows) {
+        by[c.status] = (by[c.status] || 0) + 1;
+        const end = c.endDate ? new Date(c.endDate).getTime() : null;
+        if (c.status === 'approved') {
+            if (end !== null && end < now) expired++;
+            else {
+                approvedValue += Number(c.value || 0);
+                if (end !== null && end - now <= 30 * DAY) {
+                    expiring.push({ ...c, daysToExpiry: Math.ceil((end - now) / DAY) });
                 }
-            });
-            const linked = await tx.order.updateMany({
-                where: { orderId, status: 'ready-for-finance', contractRecordId: null },
-                data: { contractRecordId: created.id, paymentType: 'postpaid', status: 'awaiting-contract-approval' }
-            });
-            if (linked.count !== 1) throw new Error('Order changed while the contract was being submitted.');
-            await notifyRole(
-                tx, 'Lawyer', 'contract-review-required',
-                `Mkataba mpya wa order ${orderId}`,
-                'Finance imewasilisha mkataba wa postpaid kwa ukaguzi wa kisheria.',
-                'lawyer-dashboard.html'
-            );
-            return tx.contract.findUnique({ where: { id: created.id }, select: contractSummarySelect });
-        });
-        res.status(201).json({ message: `Mkataba umetumwa kwa mwanasheria. Order ${orderId} inasubiri idhini ya CEO.`, contract: publicContract(contract) });
-    } catch (err) {
-        console.error('Create contract error:', err);
-        res.status(500).json({ error: 'Failed to submit contract.' });
-    }
-}
-
-async function resubmitContract(req, res) {
-    try {
-        const contract = await prisma.contract.findUnique({
-            where: { contractId: req.params.contractId },
-            include: { orders: { select: { orderId: true, status: true, paymentType: true, contractRecordId: true } } }
-        });
-        if (!contract) return res.status(404).json({ error: 'Mkataba haujapatikana.' });
-        if (contract.status !== 'returned-to-finance') {
-            return res.status(409).json({ error: 'Mkataba huu haujasubiri marekebisho ya Finance.' });
-        }
-        const linkedOrder = contract.orders.find(order =>
-            order.paymentType === 'postpaid' &&
-            order.status === 'awaiting-contract-approval' &&
-            order.contractRecordId === contract.id
-        );
-        if (!linkedOrder) {
-            return res.status(409).json({ error: 'Mkataba huu haujaunganishwa na order inayosubiri idhini ya postpaid.' });
-        }
-        const linkedOrderInfo = await prisma.order.findUnique({
-            where: { orderId: linkedOrder.orderId },
-            select: { customerName: true }
-        });
-        const normalizeParty = name => String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-        if (normalizeParty(linkedOrderInfo?.customerName) !== normalizeParty(req.body.party)) {
-            return res.status(400).json({ error: 'Mhusika wa mkataba lazima alingane na mteja wa order.' });
-        }
-        const { type, party, value, startDate, endDate, details, documentName, documentType, documentData } = req.body;
-        if (typeof type !== 'string' || !type.trim() ||
-            typeof party !== 'string' || !party.trim() ||
-            typeof details !== 'string' || !details.trim()) {
-            return res.status(400).json({ error: 'Aina ya mkataba, mteja na maelezo vinahitajika.' });
-        }
-        if (value !== '' && value !== null && value !== undefined && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
-            return res.status(400).json({ error: 'Thamani ya mkataba si sahihi.' });
-        }
-        if (startDate && Number.isNaN(Date.parse(startDate)) || endDate && Number.isNaN(Date.parse(endDate))) {
-            return res.status(400).json({ error: 'Tarehe ya mkataba si sahihi.' });
-        }
-        if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
-            return res.status(400).json({ error: 'Tarehe ya mwisho haiwezi kuwa kabla ya tarehe ya kuanza.' });
-        }
-        const hasNewDocument = documentData !== undefined;
-        if (!hasNewDocument && !contract.documentData) {
-            return res.status(400).json({ error: 'Ambatisha faili la mkataba uliorekebishwa kabla ya kutuma tena.' });
-        }
-        if (hasNewDocument) {
-            const match = typeof documentData === 'string' && documentData.match(/^data:([^;]+);base64,([A-Za-z0-9+/=]+)$/);
-            if (!match || match[1] !== documentType || !allowedTypes.has(documentType) ||
-                Buffer.byteLength(match[2], 'base64') > FILE_LIMIT ||
-                typeof documentName !== 'string' || !documentName) {
-                return res.status(400).json({ error: 'Faili mpya halisomeki au limezidi 8 MB.' });
             }
         }
-
-        const updated = await prisma.$transaction(async tx => {
-            const changed = await tx.contract.updateMany({
-                where: { id: contract.id, status: 'returned-to-finance' },
-                data: {
-                    type: type.trim(),
-                    party: party.trim(),
-                    value: value === undefined ? contract.value : value === '' || value === null ? null : Number(value),
-                    startDate: startDate === undefined ? contract.startDate : startDate ? new Date(startDate) : null,
-                    endDate: endDate === undefined ? contract.endDate : endDate ? new Date(endDate) : null,
-                    details: details.trim(),
-                    ...(hasNewDocument ? {
-                        documentName: documentName.replace(/[\\/\r\n"]/g, '_').slice(0, 180),
-                        documentType,
-                        documentData
-                    } : {}),
-                    status: 'pending-review'
-                }
-            });
-            if (changed.count !== 1) return false;
-            await tx.contractReview.create({
-                data: {
-                    contractId: contract.id,
-                    actorId: req.user.userId,
-                    actorRole: req.user.role,
-                    action: 'resubmitted',
-                    comments: 'Finance imerekebisha na kuwasilisha tena mkataba.'
-                }
-            });
-            await notifyRole(
-                tx, 'Lawyer', 'contract-review-required',
-                `Mkataba umerekebishwa: ${contract.contractId}`,
-                'Finance imewasilisha tena mkataba uliorekebishwa kwa ukaguzi.',
-                'lawyer-dashboard.html'
-            );
-            return tx.contract.findUnique({
-                where: { id: contract.id },
-                select: contractSummarySelect
-            });
-        });
-        if (!updated) return res.status(409).json({ error: 'Mkataba umebadilika hatua. Pakia upya orodha.' });
-        res.json({ message: 'Mkataba umetumwa tena kwa mwanasheria.', contract: publicContract(updated) });
-    } catch (err) {
-        console.error('Resubmit contract error:', err);
-        res.status(500).json({ error: 'Failed to resubmit contract.' });
-    }
-}
-
-async function reviewContract(req, res) {
-    return transitionContract(req, res, {
-        role: 'Lawyer',
-        expectedStatuses: ['pending-review', 'returned-to-lawyer'],
-        approveStatus: 'manager-review',
-        returnStatus: 'returned-to-finance',
-        reviewField: 'reviewNotes',
-        reviewedByField: 'reviewedBy',
-        reviewedAtField: 'reviewedAt',
-        approveAction: 'legal-review-forwarded',
-        returnAction: 'legal-review-returned'
-    });
-}
-
-async function managerReviewContract(req, res) {
-    return transitionContract(req, res, {
-        role: 'Manager',
-        expectedStatuses: ['manager-review', 'returned-to-manager'],
-        approveStatus: 'ceo-review',
-        returnStatus: 'returned-to-lawyer',
-        reviewField: 'managerNotes',
-        reviewedByField: 'managerReviewedBy',
-        reviewedAtField: 'managerReviewedAt',
-        approveAction: 'manager-approved',
-        returnAction: 'manager-returned'
-    });
-}
-
-async function ceoReviewContract(req, res) {
-    return transitionContract(req, res, {
-        role: 'CEO',
-        expectedStatuses: ['ceo-review'],
-        approveStatus: 'approved',
-        returnStatus: 'returned-to-manager',
-        reviewField: 'ceoNotes',
-        reviewedByField: 'ceoReviewedBy',
-        reviewedAtField: 'ceoReviewedAt',
-        approveAction: 'ceo-approved',
-        returnAction: 'ceo-returned'
-    });
-}
-
-async function transitionContract(req, res, config) {
-    try {
-        const { action, notes } = req.body;
-        if (!['approve', 'return'].includes(action) || typeof notes !== 'string' || notes.trim().length < 3) {
-            return res.status(400).json({ error: 'Chagua hatua na andika maoni ya ukaguzi (angalau herufi 3).' });
+        if (['pending-review', 'in-review'].includes(c.status)) {
+            waiting.push({ ...c, waitingDays: Math.floor((now - new Date(c.updatedAt).getTime()) / DAY) });
+            risk[c.riskLevel || 'unrated']++;
         }
-        const contract = await prisma.contract.findUnique({ where: { contractId: req.params.contractId } });
-        if (!contract) return res.status(404).json({ error: 'Mkataba haujapatikana.' });
-        if (!config.expectedStatuses.includes(contract.status)) {
-            return res.status(409).json({ error: 'Mkataba umebadilika hatua. Pakia upya orodha.' });
-        }
-        if (config.role === 'Lawyer' && !contract.documentData) {
-            return res.status(409).json({ error: 'Mkataba hauna faili la kusomwa. Rudisha Finance waambatishe hati.' });
-        }
-        const expectedStatus = contract.status;
-
-        const returnStatus = action === 'return';
-        const newStatus = returnStatus ? config.returnStatus : config.approveStatus;
-        const result = await prisma.$transaction(async tx => {
-            const changed = await tx.contract.updateMany({
-                where: { id: contract.id, status: expectedStatus },
-                data: {
-                    status: newStatus,
-                    [config.reviewField]: notes.trim(),
-                    [config.reviewedByField]: req.user.userId,
-                    [config.reviewedAtField]: new Date()
-                }
-            });
-            if (changed.count !== 1) return false;
-            await tx.contractReview.create({
-                data: {
-                    contractId: contract.id,
-                    actorId: req.user.userId,
-                    actorRole: req.user.role,
-                    action: returnStatus ? config.returnAction : config.approveAction,
-                    comments: notes.trim()
-                }
-            });
-            const nextRole = {
-                Lawyer: returnStatus ? 'Finance' : 'Manager',
-                Manager: returnStatus ? 'Lawyer' : 'CEO',
-                CEO: returnStatus ? 'Manager' : 'Finance'
-            }[config.role];
-            const nextDashboard = nextRole === 'Finance' ? 'finance-dashboard.html' : 'lawyer-dashboard.html';
-            await notifyRole(
-                tx, nextRole, 'contract-review-update',
-                `Mkataba ${contract.contractId}: ${returnStatus ? 'unahitaji marekebisho' : 'unasubiri hatua yako'}`,
-                notes.trim(),
-                nextDashboard
-            );
-            return true;
-        });
-        if (!result) return res.status(409).json({ error: 'Mkataba umebadilika hatua. Pakia upya orodha.' });
-        res.json({ message: returnStatus ? 'Mkataba umerejeshwa kwa hatua iliyotangulia.' : 'Mkataba umepelekwa hatua inayofuata.', status: newStatus });
-    } catch (err) {
-        console.error('Review contract error:', err);
-        res.status(500).json({ error: 'Failed to review contract.' });
+        if (c.status === 'in-review' && c.returnedTo === 'lawyer') returned++;
+        if (c.reviewedAt) reviewDays.push((new Date(c.reviewedAt) - new Date(c.requestedAt)) / DAY);
     }
+    expiring.sort((a, b) => a.daysToExpiry - b.daysToExpiry);
+    waiting.sort((a, b) => b.waitingDays - a.waitingDays);
+
+    const events = await prisma.contractEvent.findMany({
+        take: 12, orderBy: { createdAt: 'desc' },
+        include: { contract: { select: { contractId: true, party: true } } }
+    });
+
+    res.json({
+        total: rows.length,
+        counts: {
+            awaitingReview: (by['pending-review'] || 0) + (by['in-review'] || 0),
+            newRequests: by['pending-review'] || 0,
+            returnedToMe: returned,
+            pendingManager: by['pending-manager'] || 0,
+            pendingCeo: by['pending-ceo'] || 0,
+            approved: (by['approved'] || 0) - expired,
+            expired,
+            changesRequested: by['changes-requested'] || 0,
+            rejected: by['rejected'] || 0,
+            expiringSoon: expiring.length
+        },
+        approvedValue,
+        avgReviewDays: reviewDays.length ? +(reviewDays.reduce((a, b) => a + b, 0) / reviewDays.length).toFixed(1) : null,
+        risk,
+        waiting: waiting.slice(0, 6),
+        expiring: expiring.slice(0, 6),
+        recentEvents: events.map(e => ({
+            id: e.id, action: e.action, toStatus: e.toStatus, actorName: e.actorName,
+            actorRole: e.actorRole, note: e.note, createdAt: e.createdAt,
+            contractId: e.contract.contractId, party: e.contract.party
+        }))
+    });
+});
+
+// ================================================================
+// GET ONE (na historia + attachments)   GET /api/contracts/:id
+// ================================================================
+const getContract = handle(async (req, res) => {
+    const c = await prisma.contract.findUnique({
+        where: { id: parseInt(req.params.id) },
+        include: {
+            events: { orderBy: { createdAt: 'asc' } },
+            orders: { select: { id: true, orderId: true, customerName: true, totalAmount: true, status: true } }
+        }
+    });
+    if (!c) throw new HttpError(404, 'Contract not found.');
+    if (req.user.role === 'Sales' && c.status !== 'approved' && c.requestedBy !== actor(req).id) {
+        throw new HttpError(403, 'Huna ruhusa ya kuona mkataba huu.');
+    }
+    res.json(decorate(c));
+});
+
+// ================================================================
+// CREATE   POST /api/contracts   (Sales | Lawyer | SuperAdmin)
+// ================================================================
+const createContract = handle(async (req, res) => {
+    const b = req.body;
+    if (!clean(b.type) || !clean(b.party)) throw new HttpError(400, 'Contract type and party name are required.');
+    const value = toNum(b.value);
+    if (value !== null && value < 0) throw new HttpError(400, 'Value cannot be negative.');
+    const start = toDate(b.startDate), end = toDate(b.endDate);
+    if (start && end && end < start) throw new HttpError(400, 'End date must be after start date.');
+
+    const attachments = Array.isArray(b.attachments) ? b.attachments : null;
+    const a = actor(req);
+    const fromLawyer = ['Lawyer', 'SuperAdmin'].includes(a.role);
+    const status = fromLawyer ? 'in-review' : 'pending-review';
+
+    let contract, attempt = 0;
+    while (!contract) {
+        try {
+            contract = await prisma.contract.create({
+                data: {
+                    contractId: await nextContractId(),
+                    type: clean(b.type), category: b.category || 'supply', party: clean(b.party),
+                    customerPhone: clean(b.customerPhone) || null, customerEmail: clean(b.customerEmail) || null,
+                    value, creditLimit: toNum(b.creditLimit),
+                    paymentTermsDays: b.paymentTermsDays ? parseInt(b.paymentTermsDays) : null,
+                    startDate: start, endDate: end, details: clean(b.details) || null,
+                    status, requestedBy: a.id, requestedByName: a.name,
+                    attachments, attachmentCount: attachments ? attachments.length : 0
+                },
+                select: LIGHT_SELECT
+            });
+        } catch (e) {
+            if (e.code === 'P2002' && ++attempt < 4) continue; // contractId collision
+            throw e;
+        }
+    }
+    await prisma.contractEvent.create({
+        data: {
+            contractId: contract.id, action: fromLawyer ? 'created' : 'requested', toStatus: status,
+            actorId: a.id, actorName: a.name, actorRole: a.role,
+            note: fromLawyer ? 'Contract drafted by Legal.' : 'Contract submitted for legal review.'
+        }
+    });
+    if (!fromLawyer) {
+        await notifyRoles(['Lawyer'], '📄 New contract for review',
+            `${contract.contractId} — ${contract.party} imewasilishwa na ${a.name}.`, 'lawyer-dashboard.html');
+    }
+    res.status(201).json(decorate(contract));
+});
+
+// ================================================================
+// UPDATE (kabla haijaenda kwa Manager)   PUT /api/contracts/:id
+// ================================================================
+const updateContract = handle(async (req, res) => {
+    const id = parseInt(req.params.id);
+    const c = await prisma.contract.findUnique({ where: { id }, select: { status: true, requestedBy: true } });
+    if (!c) throw new HttpError(404, 'Contract not found.');
+    if (!['pending-review', 'in-review', 'changes-requested'].includes(c.status)) {
+        throw new HttpError(400, 'Contract can no longer be edited at this stage.');
+    }
+    const a = actor(req);
+    if (a.role === 'Sales' && c.requestedBy !== a.id) throw new HttpError(403, 'Unaweza kuhariri maombi yako tu.');
+    const b = req.body;
+    const data = {
+        ...(b.type && { type: clean(b.type) }), ...(b.category && { category: b.category }),
+        ...(b.party && { party: clean(b.party) }),
+        ...(b.customerPhone !== undefined && { customerPhone: clean(b.customerPhone) || null }),
+        ...(b.customerEmail !== undefined && { customerEmail: clean(b.customerEmail) || null }),
+        ...(b.value !== undefined && { value: toNum(b.value) }),
+        ...(b.creditLimit !== undefined && { creditLimit: toNum(b.creditLimit) }),
+        ...(b.paymentTermsDays !== undefined && { paymentTermsDays: b.paymentTermsDays ? parseInt(b.paymentTermsDays) : null }),
+        ...(b.startDate !== undefined && { startDate: toDate(b.startDate) }),
+        ...(b.endDate !== undefined && { endDate: toDate(b.endDate) }),
+        ...(b.details !== undefined && { details: clean(b.details) || null }),
+        ...(Array.isArray(b.attachments) && { attachments: b.attachments, attachmentCount: b.attachments.length })
+    };
+    const updated = await prisma.contract.update({ where: { id }, data, select: LIGHT_SELECT });
+    res.json(decorate(updated));
+});
+
+// ================================================================
+// LAWYER — START REVIEW   PUT /api/contracts/:id/start-review
+// ================================================================
+const startReview = handle(async (req, res) => {
+    const a = actor(req);
+    const { after } = await transition(req, {
+        from: ['pending-review'], to: 'in-review', action: 'review-started',
+        data: { reviewedBy: a.id }, note: 'Legal started reviewing the contract.'
+    });
+    res.json(after);
+});
+
+// ================================================================
+// LAWYER — SAVE ANALYSIS (draft)   PUT /api/contracts/:id/analysis
+// ================================================================
+const saveAnalysis = handle(async (req, res) => {
+    const id = parseInt(req.params.id);
+    const c = await prisma.contract.findUnique({ where: { id }, select: { status: true } });
+    if (!c) throw new HttpError(404, 'Contract not found.');
+    if (!['pending-review', 'in-review'].includes(c.status)) {
+        throw new HttpError(400, 'Analysis can only be edited while the contract is under legal review.');
+    }
+    const b = req.body;
+    if (b.riskLevel && !['low', 'medium', 'high'].includes(b.riskLevel)) throw new HttpError(400, 'Invalid risk level.');
+    if (b.recommendation && !['approve', 'approve-with-conditions', 'not-recommended'].includes(b.recommendation)) {
+        throw new HttpError(400, 'Invalid recommendation.');
+    }
+    const a = actor(req);
+    const updated = await prisma.contract.update({
+        where: { id },
+        data: {
+            status: 'in-review', reviewedBy: a.id,
+            ...(b.riskLevel !== undefined && { riskLevel: b.riskLevel || null }),
+            ...(b.recommendation !== undefined && { recommendation: b.recommendation || null }),
+            ...(b.conditions !== undefined && { conditions: clean(b.conditions) || null }),
+            ...(b.legalAnalysis !== undefined && { legalAnalysis: clean(b.legalAnalysis) || null }),
+            ...(b.checklist !== undefined && { checklist: b.checklist }),
+            ...(b.reviewNotes !== undefined && { reviewNotes: clean(b.reviewNotes) || null }),
+            ...(b.creditLimit !== undefined && { creditLimit: toNum(b.creditLimit) }),
+            ...(b.paymentTermsDays !== undefined && { paymentTermsDays: b.paymentTermsDays ? parseInt(b.paymentTermsDays) : null })
+        },
+        select: LIGHT_SELECT
+    });
+    res.json(decorate(updated));
+});
+
+// ================================================================
+// LAWYER — SEND TO MANAGER   PUT /api/contracts/:id/send-to-manager
+// ================================================================
+const sendToManager = handle(async (req, res) => {
+    const a = actor(req);
+    const { after } = await transition(req, {
+        from: ['in-review'], to: 'pending-manager', action: 'sent-to-manager',
+        data: { sentToManagerAt: new Date(), reviewedAt: new Date(), reviewedBy: a.id, returnedTo: null, returnReason: null },
+        note: req.body?.note || null,
+        validate: (c) => {
+            if (!c.riskLevel) throw new HttpError(400, 'Select a risk level before sending.');
+            if (!c.recommendation) throw new HttpError(400, 'Select a legal recommendation before sending.');
+            if (!c.legalAnalysis || c.legalAnalysis.trim().length < 30) {
+                throw new HttpError(400, 'Write your legal analysis (at least 30 characters) before sending.');
+            }
+            if (c.recommendation === 'approve-with-conditions' && !(c.conditions || '').trim()) {
+                throw new HttpError(400, 'List the conditions for "approve with conditions".');
+            }
+        }
+    });
+    await notifyRoles(['Manager'], '⚖️ Contract awaiting verification',
+        `${after.contractId} — ${after.party} (risk: ${after.riskLevel}) imechambuliwa na Legal.`, 'manager-dashboard.html');
+    res.json(after);
+});
+
+// ================================================================
+// LAWYER — RETURN TO SALES   PUT /api/contracts/:id/return-to-sales
+// ================================================================
+const returnToSales = handle(async (req, res) => {
+    const reason = clean(req.body?.reason);
+    if (!reason || reason.length < 10) throw new HttpError(400, 'Give a clear reason (at least 10 characters).');
+    const a = actor(req);
+    const { before, after } = await transition(req, {
+        from: ['pending-review', 'in-review'], to: 'changes-requested', action: 'returned-to-sales',
+        data: { returnedAt: new Date(), returnedBy: a.name, returnedTo: 'sales', returnReason: reason }, note: reason
+    });
+    await notifyUser(before.requestedBy, '↩️ Contract needs changes',
+        `${after.contractId} — ${after.party}: ${reason}`, 'sales-dashboard.html');
+    res.json(after);
+});
+
+// ================================================================
+// SALES — RESUBMIT   PUT /api/contracts/:id/resubmit
+// ================================================================
+const resubmit = handle(async (req, res) => {
+    const a = actor(req);
+    const { after } = await transition(req, {
+        from: ['changes-requested'], to: 'pending-review', action: 'resubmitted',
+        data: { returnedTo: null }, note: req.body?.note || 'Resubmitted after changes.',
+        validate: (c) => {
+            if (a.role === 'Sales' && c.requestedBy !== a.id) throw new HttpError(403, 'Unaweza kutuma upya maombi yako tu.');
+        }
+    });
+    await notifyRoles(['Lawyer'], '📄 Contract resubmitted', `${after.contractId} — ${after.party} imetumwa upya.`, 'lawyer-dashboard.html');
+    res.json(after);
+});
+
+// ================================================================
+// MANAGER   PUT /api/contracts/:id/manager-decision  { decision: verify|return, notes }
+// ================================================================
+const managerDecision = handle(async (req, res) => {
+    const { decision } = req.body;
+    const notes = clean(req.body.notes);
+    const a = actor(req);
+    if (decision === 'verify') {
+        const { after } = await transition(req, {
+            from: ['pending-manager'], to: 'pending-ceo', action: 'manager-verified',
+            data: { managerVerifiedAt: new Date(), managerVerifiedBy: a.id, managerNotes: notes || null }, note: notes
+        });
+        await notifyRoles(['CEO'], '✍️ Contract awaiting final approval',
+            `${after.contractId} — ${after.party} imehakikiwa na Manager.`, 'ceo-dashboard.html');
+        return res.json(after);
+    }
+    if (decision === 'return') {
+        if (!notes) throw new HttpError(400, 'Provide a reason for returning the contract to Legal.');
+        const { after } = await transition(req, {
+            from: ['pending-manager'], to: 'in-review', action: 'manager-returned',
+            data: { returnedAt: new Date(), returnedBy: a.name, returnedTo: 'lawyer', returnReason: notes, managerNotes: notes }, note: notes
+        });
+        await notifyRoles(['Lawyer'], '↩️ Manager returned a contract', `${after.contractId} — ${after.party}: ${notes}`, 'lawyer-dashboard.html');
+        return res.json(after);
+    }
+    throw new HttpError(400, 'Decision must be "verify" or "return".');
+});
+
+// ================================================================
+// CEO   PUT /api/contracts/:id/ceo-decision  { decision: approve|return|reject, notes }
+// ================================================================
+const ceoDecision = handle(async (req, res) => {
+    const { decision } = req.body;
+    const notes = clean(req.body.notes);
+    const a = actor(req);
+    if (decision === 'approve') {
+        const { before, after } = await transition(req, {
+            from: ['pending-ceo'], to: 'approved', action: 'ceo-approved',
+            data: { ceoApprovedAt: new Date(), ceoApprovedBy: a.id, ceoNotes: notes || null, signedAt: new Date(), signedBy: a.id }, note: notes
+        });
+        await notifyRoles(['Sales', 'Lawyer'], '✅ Contract approved',
+            `${after.contractId} — ${after.party} imeidhinishwa na CEO. Sasa inaweza kutumika kwa oda za post-paid.`, 'sales-dashboard.html');
+        await notifyUser(before.requestedBy, '✅ Contract approved', `${after.contractId} — ${after.party} imeidhinishwa.`, 'sales-dashboard.html');
+        return res.json(after);
+    }
+    if (decision === 'return') {
+        if (!notes) throw new HttpError(400, 'Provide a reason for returning the contract to Legal.');
+        const { after } = await transition(req, {
+            from: ['pending-ceo'], to: 'in-review', action: 'ceo-returned',
+            data: { returnedAt: new Date(), returnedBy: a.name, returnedTo: 'lawyer', returnReason: notes, ceoNotes: notes }, note: notes
+        });
+        await notifyRoles(['Lawyer'], '↩️ CEO returned a contract', `${after.contractId} — ${after.party}: ${notes}`, 'lawyer-dashboard.html');
+        return res.json(after);
+    }
+    if (decision === 'reject') {
+        if (!notes) throw new HttpError(400, 'Provide a reason for rejecting the contract.');
+        const { before, after } = await transition(req, {
+            from: ['pending-ceo'], to: 'rejected', action: 'ceo-rejected',
+            data: { returnedAt: new Date(), returnedBy: a.name, returnReason: notes, ceoNotes: notes }, note: notes
+        });
+        await notifyUser(before.requestedBy, '❌ Contract rejected', `${after.contractId} — ${after.party}: ${notes}`, 'sales-dashboard.html');
+        await notifyRoles(['Lawyer'], '❌ Contract rejected', `${after.contractId} — ${after.party}: ${notes}`, 'lawyer-dashboard.html');
+        return res.json(after);
+    }
+    throw new HttpError(400, 'Decision must be "approve", "return" or "reject".');
+});
+
+// ================================================================
+// Je, mkataba unafaa kuambatishwa kwenye oda ya post-paid?
+// Tumia pia ndani ya order.controller (setup-payment / postpaid approve)
+// ================================================================
+async function assertContractUsable(contractId, order) {
+    const c = await prisma.contract.findUnique({
+        where: { id: parseInt(contractId) },
+        select: { id: true, contractId: true, party: true, status: true, endDate: true, startDate: true, creditLimit: true }
+    });
+    if (!c) throw new HttpError(404, 'Contract not found.');
+    if (c.status !== 'approved') throw new HttpError(400, `Contract ${c.contractId} is not approved yet (status: ${c.status}).`);
+    if (c.endDate && new Date(c.endDate) < new Date()) throw new HttpError(400, `Contract ${c.contractId} has expired.`);
+    if (c.startDate && new Date(c.startDate) > new Date()) throw new HttpError(400, `Contract ${c.contractId} has not started yet.`);
+    if (order && c.creditLimit && Number(order.totalAmount) > Number(c.creditLimit)) {
+        throw new HttpError(400,
+            `Order total (TSh ${Number(order.totalAmount).toLocaleString()}) exceeds the contract credit limit (TSh ${Number(c.creditLimit).toLocaleString()}).`);
+    }
+    return c;
 }
 
-async function getDocument(req, res) {
-    try {
-        const contract = await prisma.contract.findUnique({
-            where: { contractId: req.params.contractId },
-            select: { documentName: true, documentType: true, documentData: true }
-        });
-        if (!contract) return res.status(404).json({ error: 'Mkataba haujapatikana.' });
-        if (!contract.documentData) return res.status(404).json({ error: 'Faili la mkataba halipo.' });
-        const match = contract.documentData.match(/^data:[^;]+;base64,([A-Za-z0-9+/=]+)$/);
-        if (!match) return res.status(500).json({ error: 'Faili la mkataba limeharibika.' });
-        const safeName = (contract.documentName || 'contract').replace(/["\r\n]/g, '_').replace(/[^\x20-\x7E]/g, '_');
-        res.setHeader('Content-Type', contract.documentType || 'application/octet-stream');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
-        res.send(Buffer.from(match[1], 'base64'));
-    } catch (err) {
-        console.error('Get contract document error:', err);
-        res.status(500).json({ error: 'Failed to fetch contract document.' });
-    }
-}
+// ================================================================
+// SALES — LINK TO ORDER   PUT /api/contracts/:id/link-order  { orderId }
+// ================================================================
+const linkToOrder = handle(async (req, res) => {
+    const ref = String(req.body.orderId || '').trim();
+    if (!ref) throw new HttpError(400, 'orderId is required.');
+    const order = await prisma.order.findFirst({
+        where: { OR: [{ orderId: ref }, ...(/^\d+$/.test(ref) ? [{ id: parseInt(ref) }] : [])] },
+        select: { id: true, orderId: true, totalAmount: true, customerName: true }
+    });
+    if (!order) throw new HttpError(404, 'Order not found.');
+    const c = await assertContractUsable(req.params.id, order);
+    const a = actor(req);
+    await prisma.$transaction([
+        prisma.order.update({ where: { id: order.id }, data: { contractId: c.id } }),
+        prisma.contractEvent.create({
+            data: {
+                contractId: c.id, action: 'linked-to-order', actorId: a.id, actorName: a.name, actorRole: a.role,
+                note: `Attached to order ${order.orderId} (post-paid).`
+            }
+        })
+    ]);
+    res.json({ message: `Contract ${c.contractId} attached to order ${order.orderId}.`, contractId: c.contractId, orderId: order.orderId });
+});
 
 module.exports = {
-    listContracts,
-    createContract,
-    resubmitContract,
-    reviewContract,
-    managerReviewContract,
-    ceoReviewContract,
-    getDocument
+    listContracts, listUsableContracts, getOverview, getContract, createContract, updateContract,
+    startReview, saveAnalysis, sendToManager, returnToSales, resubmit,
+    managerDecision, ceoDecision, linkToOrder, assertContractUsable
 };
