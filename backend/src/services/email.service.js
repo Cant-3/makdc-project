@@ -1,683 +1,548 @@
-
+// ================================================================
+// MAK DC INVESTMENT — EMAIL SERVICE
+// ================================================================
 const { Resend } = require('resend');
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// ================================================================
-// HEADER YA KAWAIDA (Kwa Sales, Finance, Manager, n.k.)
-// ================================================================
-const companyHeader = `
-    <div style="background-color: #01579B; padding: 25px 20px 15px 20px; text-align: center; border-top: 6px solid #FFC107;">
-        <div style="background-color: #ffffff; display: inline-block; padding: 10px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-            <img src="https://makdcinvestments.co.tz/makdc-logo.jpg" alt="MAK DC Investment" style="max-width: 180px; height: auto; display: block;">
-        </div>
-        <h1 style="color: #FFC107; margin: 0 0 5px 0; font-size: 22px; letter-spacing: 1px; font-weight: bold;">MAK DC INVESTMENT COMPANY LIMITED</h1>
-        <p style="color: #ffffff; margin: 0 0 3px 0; font-size: 13px;"><strong>Simu Na:</strong> +255 796 220 796 / +255 796 220 795</p>
-        <p style="color: #ffffff; margin: 0 0 3px 0; font-size: 13px;"><strong>Barua Pepe:</strong> <a href="mailto:ceo@makdcic.co.tz" style="color: #FFC107; text-decoration: none;">ceo@makdcic.co.tz</a></p>
-        <p style="color: #ffffff; margin: 0 0 10px 0; font-size: 13px;"><strong>Tovuti:</strong> <a href="https://makdcinvestments.co.tz/" style="color: #FFC107; text-decoration: none;">https://makdcinvestments.co.tz/</a></p>
-        <p style="color: #e1f5fe; margin: 0; font-size: 12px; line-height: 1.4;">Ofisi ya Mtendaji Mkuu, Mak DC Investment Co. LTD,<br>2 Barabara ya Mahakama 3-Ngiu, 59501 IWAWA, MAKETE, S.L. P 88, <strong>MAKETE</strong>.</p>
-    </div>
-    <div style="height: 4px; background-color: #FFC107;"></div>
-`;
+const SITE = 'https://makdcinvestments.co.tz';
+const PORTAL_URL = `${SITE}/customer-portal.html`;
+const STAFF_URL = `${SITE}/staff-login.html`;
+const LOGO_URL = `${SITE}/makdc-logo.jpg`;
+
+const FROM_CUSTOMER = 'MAK DC Investment <no-reply@makdcinvestments.co.tz>';
+const FROM_SYSTEM = 'MAK DC System <orders@makdcinvestments.co.tz>';
+const FROM_EXECUTIVE = 'MAK DC Executive <orders@makdcinvestments.co.tz>';
+
+const THEMES = {
+    company: { header: '#01579B', accent: '#FFC107', button: '#01579B', buttonText: '#ffffff' },
+    executive: { header: '#10220f', accent: '#FFC107', button: '#10220f', buttonText: '#FFC107' }
+};
+const TONES = {
+    info: { bg: '#e8f4fd', border: '#0288D1', text: '#01579B' },
+    success: { bg: '#ecfdf3', border: '#16a34a', text: '#166534' },
+    warning: { bg: '#fff8e1', border: '#f59e0b', text: '#92400e' },
+    danger: { bg: '#fef2f2', border: '#dc2626', text: '#991b1b' }
+};
+const FONT = "'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 // ================================================================
-// 🆕 HEADER YA KIPEKEE KWA CEO (Executive Premium)
+// WASAIDIZI
 // ================================================================
-const executiveHeader = `
-    <div style="background-color: #0d1b0d; padding: 30px 20px 20px 20px; text-align: center; border-top: 8px solid #FFC107;">
-        <div style="background-color: #ffffff; display: inline-block; padding: 12px; border-radius: 10px; margin-bottom: 18px; box-shadow: 0 4px 15px rgba(255,193,7,0.3);">
-            <img src="https://makdcinvestments.co.tz/makdc-logo.jpg" alt="MAK DC Investment" style="max-width: 200px; height: auto; display: block;">
-        </div>
-        <h1 style="color: #FFC107; margin: 0 0 8px 0; font-size: 26px; letter-spacing: 2px; font-weight: 900; text-transform: uppercase;">MAK DC INVESTMENT</h1>
-        <p style="color: #ffffff; margin: 0 0 5px 0; font-size: 14px; font-weight: 600; letter-spacing: 1px;">EXECUTIVE OFFICE</p>
-        <p style="color: #FFC107; margin: 0 0 15px 0; font-size: 12px; font-style: italic;">Confidential & Strategic Communication</p>
-        <div style="height: 2px; background: linear-gradient(90deg, transparent, #FFC107, transparent); margin: 15px 0;"></div>
-        <p style="color: #e1f5fe; margin: 0; font-size: 12px; line-height: 1.4;">Ofisi ya Mtendaji Mkuu, Mak DC Investment Co. LTD,<br>2 Barabara ya Mahakama 3-Ngiu, 59501 IWAWA, MAKETE, S.L. P 88, <strong>MAKETE</strong>.</p>
-    </div>
-    <div style="height: 6px; background-color: #FFC107;"></div>
-`;
+const esc = value => String(value ?? '').replace(/[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const money = value => `TSh ${Number(value || 0).toLocaleString('en-US')}`;
+const dateText = value => value
+    ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Dar_es_Salaam' })
+    : '';
+const isSelfPickup = o => ['Self Pickup', 'self-pickup', 'SelfPickup'].includes(o.deliveryType);
+const isCompanyDelivery = o => ['Company Delivery', 'company'].includes(o.deliveryType);
+const agreedFee = o => o.transportFeeStatus === 'agreed' ? Number(o.transportFee || 0) : 0;
+const orderTotal = o => Number(o.totalAmount || 0) + agreedFee(o);
 
-const companyFooter = `
-    <div style="background-color: #f1f1f1; padding: 15px 20px; text-align: center; border-top: 2px solid #01579B; font-size: 12px; color: #777;">
-        <p style="margin: 0;">Huduma Bora ndiyo Kipaombele chetu.</p>
-        <p style="margin: 5px 0 0 0;">Quality Service is Our Priority</p>
-    </div>
-`;
+// Resend huweka kikomo cha maombi kwa sekunde, hivyo barua zinatumwa moja moja
+let queue = Promise.resolve();
 
-const executiveFooter = `
-    <div style="background-color: #0d1b0d; padding: 20px; text-align: center; border-top: 3px solid #FFC107;">
-        <p style="margin: 0; color: #FFC107; font-size: 13px; font-weight: 700; letter-spacing: 1px;">MAK DC INVESTMENT COMPANY LIMITED</p>
-        <p style="margin: 8px 0 0 0; color: #ffffff; font-size: 11px; opacity: 0.7;">Huduma Bora ndiyo Kipaombele chetu.</p>
-        <p style="margin: 5px 0 0 0; color: #ffffff; font-size: 10px; opacity: 0.5;">This message was automatically generated by MAK DC Executive System.</p>
-    </div>
-`;
-
-// ================================================================
-// 1. EMAIL KWA CEO — TAARIFA YA ODA MPYA (Kipekee)
-// ================================================================
-async function sendCEOAlert(order) {
-    try {
-        const items = order.items || [];
-        const itemsList = items.map(item => 
-            `<tr>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; color: #333;">${item.productName || item.item_name}</td>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; text-align: center; color: #333;">${item.quantity}</td>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; text-align: right; color: #D84315; font-weight: bold;">TSh ${Number(item.subtotal || (item.estimated_price * item.quantity) || 0).toLocaleString()}</td>
-            </tr>`
-        ).join('');
-
-        const { data, error } = await resend.emails.send({
-            from: 'MAK DC Executive <orders@makdcinvestments.co.tz>', 
-            to: [process.env.CEO_EMAIL],
-            subject: `👑 TAARIFA YA KIPEKEE: Oda Mpya #${order.orderId} imeingia`,
-            html: `
-                <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 650px; margin: 0 auto; border: 3px solid #FFC107; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 8px 25px rgba(0,0,0,0.15);">
-                    ${executiveHeader}
-                    
-                    <div style="padding: 35px 25px;">
-                        <!-- Heshima kwa CEO -->
-                        <h2 style="color: #0d1b0d; margin-top: 0; font-size: 24px; border-bottom: 3px solid #FFC107; padding-bottom: 12px; font-weight: 900;">Kwa Heshima, Mkurugenzi Mkuu (CEO),</h2>
-                        <p style="color: #444; line-height: 1.8; font-size: 15px;">Tunapenda kukutaarifu kuwa kuna <strong style="color: #D84315;">Oda Mpya</strong> imeingia kupitia mfumo. Hapa kuna muhtasari wa kipekee kwa ajili ya uangalizi wako:</p>
-                        
-                        <!-- Executive Summary Box -->
-                        <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff8e1 100%); padding: 25px; border-radius: 10px; margin: 25px 0; border-left: 6px solid #FFC107; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                            <h3 style="color: #0d1b0d; margin: 0 0 15px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">📊 MUHTASARI WA HARAKA</h3>
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; width: 45%; font-size: 14px;"><strong>Namba ya Oda:</strong></td>
-                                    <td style="padding: 10px 0; color: #0d1b0d; font-weight: bold; font-size: 17px;">${order.orderId}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Mteja:</strong></td>
-                                    <td style="padding: 10px 0; color: #333; font-size: 15px;">${order.customerName}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Jumla ya Kiasi:</strong></td>
-                                    <td style="padding: 10px 0; color: #D84315; font-weight: 900; font-size: 22px;">TSh ${Number(order.totalAmount).toLocaleString()}</td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        <h3 style="color: #0d1b0d; border-bottom: 2px solid #FFC107; padding-bottom: 10px; margin-bottom: 15px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">📦 Bidhaa Zilizoagizwa</h3>
-                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
-                            <thead>
-                                <tr style="background-color: #0d1b0d;">
-                                    <th style="padding: 14px; text-align: left; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Bidhaa</th>
-                                    <th style="padding: 14px; text-align: center; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Idadi</th>
-                                    <th style="padding: 14px; text-align: right; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Bei (TSh)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${itemsList}
-                            </tbody>
-                        </table>
-
-                        <div style="text-align: center; margin-top: 30px;">
-                            <a href="https://makdcinvestments.co.tz/super-admin-dashboard.html" style="background: linear-gradient(135deg, #0d1b0d 0%, #2a3d2a 100%); color: #FFC107; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 900; font-size: 15px; display: inline-block; box-shadow: 0 6px 20px rgba(13,27,13,0.4); letter-spacing: 1px; text-transform: uppercase;">🎯 Fungua Dashboard ya CEO</a>
-                        </div>
-                    </div>
-                    
-                    ${executiveFooter}
-                </div>
-            `
-        });
-
-        if (error) console.error('❌ CEO Email Error:', error);
-        else console.log(`✅ Email ya Kipekee ya CEO imetumwa:`, data.id);
-    } catch (error) {
-        console.error('❌ Kosa la mfumo (CEO):', error.message);
-    }
-}
-
-// ================================================================
-// 2. EMAIL KWA AJILI YA MTEJA (Risiti na Shukrani)
-// ================================================================
-async function sendCustomerReceipt(order) {
-    try {
-        if (!order.email) return;
-
-        const { data, error } = await resend.emails.send({
-            from: 'MAK DC Investment <no-reply@makdcinvestments.co.tz>',
-            to: [order.email],
-            subject: `Asante kwa Oda Yako - MAK DC Investment (${order.orderId})`,
-            html: `
-                <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-                    ${companyHeader}
-                    
-                    <div style="padding: 30px 20px; background-color: #ffffff;">
-                        <h2 style="color: #01579B; margin-top: 0; font-size: 20px; border-bottom: 2px solid #e1f5fe; padding-bottom: 10px;">Ndugu ${order.customerName},</h2>
-                        <p style="color: #555; line-height: 1.6; font-size: 15px;">Kwanza kabisa, tunakushukuru kwa kutuamini na kuchagua MAK DC Investment kwa mahitaji yako. Tunafurahi kukutaarifu kuwa <strong>tumepokea oda yako kwa mafanikio</strong> na timu yetu inaifanyia kazi kwa sasa.</p>
-                        
-                        <div style="background-color: #e1f5fe; padding: 25px 20px; text-align: center; border-radius: 8px; margin: 25px 0; border: 1px dashed #0288D1;">
-                            <p style="margin: 0 0 10px 0; color: #01579B; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; font-weight: bold;">Namba Yako ya Kufuatilia (Tracking ID)</p>
-                            <h1 style="color: #D32F2F; letter-spacing: 3px; margin: 0; font-size: 32px;">${order.orderId}</h1>
-                        </div>
-                        
-                        <p style="color: #555; line-height: 1.6; font-size: 15px;">Tafadhali hifadhi namba hii mahali salama. Unaweza kuitumia kufuatilia hatua mbalimbali za oda yako (kama vile ukaguzi, malipo, na usafirishaji) kupitia tovuti yetu au kwa kuwasiliana na timu yetu ya huduma kwa wateja.</p>
-                        
-                        <h3 style="color: #01579B; border-bottom: 2px solid #01579B; padding-bottom: 8px; margin-top: 30px; margin-bottom: 15px;">Muhtasari wa Oda</h3>
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <tr>
-                                <td style="padding: 12px 0; color: #555; border-bottom: 1px solid #eee;">Jumla ya Kiasi:</td>
-                                <td style="padding: 12px 0; text-align: right; color: #333; font-weight: bold; border-bottom: 1px solid #eee; font-size: 16px;">TSh ${Number(order.totalAmount).toLocaleString()}</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 12px 0; color: #555;">Hali ya Oda:</td>
-                                <td style="padding: 12px 0; text-align: right;"><span style="background-color: #fff8e1; color: #F57F17; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; border: 1px solid #FFC107;">Inasubiri Ukaguzi</span></td>
-                            </tr>
-                        </table>
-
-                        <div style="text-align: center; margin-top: 35px;">
-                            <a href="https://makdcinvestments.co.tz/customer-portal.html" style="background-color: #01579B; color: white; padding: 14px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 15px; display: inline-block;">Fuatilia Oda Yako Hapa</a>
-                        </div>
-                    </div>
-                    
-                    ${companyFooter}
-                </div>
-            `
-        });
-
-        if (error) console.error(`❌ Customer Email Error:`, error);
-        else console.log(`✅ Email ya Mteja imetumwa:`, data.id);
-    } catch (error) {
-        console.error(`❌ Kosa la mfumo (Customer):`, error.message);
-    }
-}
-
-// ================================================================
-// 3. WORKFLOW EMAILS (Kwa heshima kwa kila Idara)
-// ================================================================
-async function sendWorkflowEmail({ to, subject, title, message, order, actionUrl, actionText, badgeColor }) {
-    try {
-        if (!to) {
-            console.warn(`⚠️ Barua pepe ya mpokeaji haipo kwa ajili ya: ${title}. Haijatumwa.`);
-            return;
+function send(label, message) {
+    const job = queue.then(async () => {
+        try {
+            const { data, error } = await resend.emails.send(message);
+            if (error) console.error(`❌ Email Error (${label}):`, error);
+            else console.log(`✅ Email imetumwa (${label}):`, data?.id);
+        } catch (err) {
+            console.error(`❌ Kosa la mfumo (${label}):`, err.message);
         }
+    });
+    queue = job.then(() => new Promise(resolve => setTimeout(resolve, 600)));
+    return job;
+}
 
-        const items = order.items || [];
-        
-        const itemsList = items.map(item => {
-            const productName = item.productName || item.item_name || item.name || 'Item';
-            const quantity = item.quantity || 0;
-            const subtotal = item.subtotal || (item.estimated_price ? item.estimated_price * quantity : 0) || 0;
-            
+// ================================================================
+// VIPANDE VYA MUONEKANO
+// ================================================================
+const paragraph = html => `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;">${html}</p>`;
+
+const heading = text => `<h2 style="margin:28px 0 10px;color:#0f172a;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;">${text}</h2>`;
+
+function notice(tone, title, html) {
+    const t = TONES[tone];
+    return `<div style="margin:20px 0;padding:16px 18px;background:${t.bg};border-left:4px solid ${t.border};border-radius:10px;">
+        <p style="margin:0 0 4px;color:${t.text};font-size:14px;font-weight:700;">${title}</p>
+        <p style="margin:0;color:#334155;font-size:14px;line-height:1.6;">${html}</p>
+    </div>`;
+}
+
+function highlight(label, value, caption = '') {
+    return `<div style="margin:22px 0;padding:20px;text-align:center;background:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;">
+        <p style="margin:0 0 6px;color:#64748b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;">${label}</p>
+        <p style="margin:0;color:#0f172a;font-size:26px;font-weight:800;letter-spacing:1px;">${value}</p>
+        ${caption ? `<p style="margin:8px 0 0;color:#64748b;font-size:13px;">${caption}</p>` : ''}
+    </div>`;
+}
+
+// rows: [lebo, thamani]
+function details(rows) {
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0;">
+        ${rows.filter(Boolean).map(([label, value]) => `<tr>
+            <td style="padding:10px 12px 10px 0;border-bottom:1px solid #eef2f7;color:#64748b;font-size:14px;vertical-align:top;">${label}</td>
+            <td style="padding:10px 0;border-bottom:1px solid #eef2f7;color:#0f172a;font-size:14px;font-weight:600;text-align:right;">${value}</td>
+        </tr>`).join('')}
+    </table>`;
+}
+
+function itemsTable(items = []) {
+    if (!items.length) return '';
+    const th = 'padding:10px 8px;color:#64748b;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid #e2e8f0;';
+    const td = 'padding:12px 8px;border-bottom:1px solid #eef2f7;color:#1e293b;font-size:14px;';
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0;">
+        <tr><th align="left" style="${th}">Bidhaa</th><th align="center" style="${th}">Idadi</th><th align="right" style="${th}">Kiasi</th></tr>
+        ${items.map(item => {
+            const quantity = Number(item.quantity || 0);
+            const unit = Number(item.unitPrice ?? item.estimated_price ?? item.estimatedPrice ?? 0);
+            const subtotal = Number(item.subtotal || unit * quantity);
             return `<tr>
-                <td style="padding: 8px; border-bottom: 1px solid #eee;">${productName}</td>
-                <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: center;">${quantity}</td>
-                <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">TSh ${Number(subtotal).toLocaleString()}</td>
+                <td style="${td}">${esc(item.productName || item.item_name || item.itemName || item.name || 'Item')}</td>
+                <td align="center" style="${td}">${quantity.toLocaleString('en-US')}</td>
+                <td align="right" style="${td}font-weight:700;white-space:nowrap;">${money(subtotal)}</td>
             </tr>`;
-        }).join('');
+        }).join('')}
+    </table>`;
+}
 
-        const { data, error } = await resend.emails.send({
-            from: 'MAK DC System <orders@makdcinvestments.co.tz>',
-            to: [to],
-            cc: [process.env.CEO_EMAIL], 
-            subject: subject,
-            html: `
-                <div style="font-family: 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-                    ${companyHeader}
-                    
-                    <div style="padding: 30px 20px;">
-                        <span style="background-color: ${badgeColor}; color: white; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; text-transform: uppercase;">${title}</span>
-                        
-                        <h2 style="color: #333; margin-top: 15px;">Kwa Heshima, ${title},</h2>
-                        <p style="color: #555; line-height: 1.6; font-size: 15px;">${message}</p>
-                        
-                        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                            <p style="margin: 5px 0;"><strong>Namba ya Kumbukumbu:</strong> <span style="color: #01579B; font-weight: bold;">${order.orderId}</span></p>
-                            <p style="margin: 5px 0;"><strong>Mhusika:</strong> ${order.customerName}</p>
-                            <p style="margin: 5px 0;"><strong>Jumla:</strong> TSh ${Number(order.totalAmount).toLocaleString()}</p>
-                        </div>
+// Hatua za order (current: 0-3; kila kilicho kabla kimekamilika)
+function progress(order, current) {
+    const steps = ['Imepokelewa', 'Mapitio', 'Malipo', isSelfPickup(order) ? 'Kuchukua' : 'Usafirishaji'];
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;table-layout:fixed;">
+        <tr>${steps.map((step, i) => {
+            const done = i <= current;
+            return `<td align="center" style="padding:0 3px;vertical-align:top;">
+                <div style="height:5px;border-radius:5px;background:${done ? '#16a34a' : '#e2e8f0'};"></div>
+                <p style="margin:7px 0 0;font-size:11px;font-weight:${i === current ? 800 : 600};color:${done ? '#166534' : '#94a3b8'};">${step}</p>
+            </td>`;
+        }).join('')}</tr>
+    </table>`;
+}
 
-                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
-                            <thead>
-                                <tr style="background-color: #e1f5fe;">
-                                    <th style="padding: 10px; text-align: left; color: #01579B;">Bidhaa</th>
-                                    <th style="padding: 10px; text-align: center; color: #01579B;">Idadi</th>
-                                    <th style="padding: 10px; text-align: right; color: #01579B;">Bei</th>
-                                </tr>
-                            </thead>
-                            <tbody>${itemsList}</tbody>
-                        </table>
+function layout({ theme = 'company', preheader, badge, badgeColor, title, body, action }) {
+    const t = THEMES[theme];
+    return `<!DOCTYPE html>
+<html lang="sw">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#eef2f6;font-family:${FONT};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader || title)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:${FONT};">
+    <tr><td align="center" style="background:${t.header};padding:26px 20px 22px;">
+        <div style="display:inline-block;background:#ffffff;border-radius:12px;padding:9px 14px;">
+            <img src="${LOGO_URL}" alt="MAK DC Investment" width="130" style="display:block;width:130px;height:auto;">
+        </div>
+        <p style="margin:14px 0 0;color:#ffffff;font-size:15px;font-weight:800;letter-spacing:1px;">MAK DC INVESTMENT COMPANY LIMITED</p>
+        ${theme === 'executive' ? `<p style="margin:5px 0 0;color:${t.accent};font-size:11px;letter-spacing:3px;">EXECUTIVE OFFICE</p>` : ''}
+    </td></tr>
+    <tr><td style="height:4px;background:${t.accent};font-size:0;line-height:0;">&nbsp;</td></tr>
+    <tr><td style="padding:30px 26px 34px;">
+        ${badge ? `<span style="display:inline-block;background:${badgeColor || t.header};color:#ffffff;border-radius:20px;padding:6px 13px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">${esc(badge)}</span>` : ''}
+        <h1 style="margin:14px 0 14px;color:#0f172a;font-size:23px;line-height:1.35;">${esc(title)}</h1>
+        ${body}
+        ${action ? `<div style="text-align:center;margin-top:30px;">
+            <a href="${action.url}" style="display:inline-block;background:${t.button};color:${t.buttonText};text-decoration:none;border-radius:30px;padding:14px 34px;font-size:15px;font-weight:700;">${esc(action.text)}</a>
+        </div>` : ''}
+    </td></tr>
+    <tr><td align="center" style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:22px 20px;color:#64748b;font-size:12px;line-height:1.7;">
+        <p style="margin:0 0 8px;color:#0f172a;font-weight:700;">Huduma Bora ndiyo Kipaumbele chetu.</p>
+        <p style="margin:0;">Simu: +255 796 220 796 / +255 796 220 795</p>
+        <p style="margin:0;"><a href="mailto:ceo@makdcic.co.tz" style="color:#01579B;">ceo@makdcic.co.tz</a> · <a href="${SITE}/" style="color:#01579B;">makdcinvestments.co.tz</a></p>
+        <p style="margin:8px 0 0;">Ofisi ya Mtendaji Mkuu, MAK DC Investment Co. LTD,<br>2 Barabara ya Mahakama 3-Ngiu, 59501 IWAWA, MAKETE, S.L.P 88, MAKETE.</p>
+    </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
 
-                        <div style="text-align: center; margin-top: 30px;">
-                            <a href="${actionUrl}" style="background-color: #01579B; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">${actionText}</a>
-                        </div>
-                    </div>
-                    
-                    ${companyFooter}
-                </div>
-            `
-        });
+// ================================================================
+// JUMBE ZA MTEJA
+// ================================================================
+function productionNotice(order) {
+    const items = (order.items || []).filter(i => Number(i.productionQty) > 0);
+    if (!items.length) return '';
+    const list = items.map(i => `${esc(i.productName)}: <b>${Number(i.productionQty).toLocaleString('en-US')}</b>`).join('<br>');
+    return notice('warning', '⏳ Baadhi ya bidhaa zinaandaliwa',
+        `Zitakuwa tayari ndani ya <b>siku 10 au chini ya hapo</b> tangu tarehe ya order${order.createdAt ? ` (${dateText(order.createdAt)})` : ''}.<br>${list}`);
+}
 
-        if (error) console.error(`❌ Email Error (${to}):`, error);
-        else console.log(`✅ Email imetumwa kwa ${to} (CC: CEO)`, data.id);
-    } catch (error) {
-        console.error('❌ Kosa la mfumo (Workflow Email):', error.message);
+function transportNotice(order) {
+    if (isSelfPickup(order))
+        return notice('info', '🚗 Unachukua mwenyewe', 'Umechagua <b>Self Pickup</b>, hivyo hakuna gharama wala hatua ya usafirishaji.');
+    if (!isCompanyDelivery(order)) return '';
+    if (order.transportFeeStatus === 'agreed')
+        return notice('success', '🚚 Gharama ya usafiri imekubaliwa', `<b>${money(order.transportFee)}</b>`);
+    const last = (order.transportNegotiations || [])[0];
+    if (order.transportFeeStatus === 'negotiation-requested' && last)
+        return notice('warning', '🚚 Offer yako ya usafiri imepokelewa', `Umependekeza <b>${money(last.amount)}</b>. Timu ya Mauzo itakujibu.`);
+    return notice('warning', '🚚 Gharama ya usafiri', 'Bado haijakubaliwa. Utaweza kuiona na kujibu kupitia ukurasa wa kufuatilia order.');
+}
+
+function totals(order) {
+    const company = isCompanyDelivery(order);
+    return details([
+        ['Bidhaa', money(order.totalAmount)],
+        company && ['Usafiri', order.transportFeeStatus === 'agreed' ? money(order.transportFee) : 'Bado haijakubaliwa'],
+        [order.transportFeeStatus === 'agreed' || !company ? '<b style="color:#0f172a;">JUMLA KUU</b>' : '<b style="color:#0f172a;">JUMLA (bila usafiri)</b>',
+            `<span style="font-size:19px;font-weight:800;color:#01579B;">${money(orderTotal(order))}</span>`]
+    ]);
+}
+
+function paymentDetails(order) {
+    if (order.paymentType === 'postpaid') {
+        return notice('info', 'Malipo baada ya huduma (Postpaid)',
+            order.paymentInstructions ? esc(order.paymentInstructions) : 'Order yako imeidhinishwa kulipiwa baadaye.');
     }
+    const a = order.paymentAccount || {};
+    return highlight('Kiasi cha kulipa', money(orderTotal(order)),
+        order.paymentDeadline ? `Lipa kabla ya <b>${dateText(order.paymentDeadline)}</b>` : '')
+        + details([
+            a.name && ['Akaunti', esc(a.name)],
+            a.accountName && ['Jina la akaunti', esc(a.accountName)],
+            a.accountNumber && ['Namba ya akaunti', esc(a.accountNumber)],
+            a.branch && ['Tawi', esc(a.branch)],
+            ['Kumbukumbu ya malipo', esc(order.orderId)]
+        ])
+        + (order.paymentInstructions || a.instructions
+            ? notice('info', 'Maelekezo', esc(order.paymentInstructions || a.instructions)) : '');
 }
+
+// Kila tukio: mada, alama, kichwa, hatua (0-3) na maudhui
+const CUSTOMER_MESSAGES = {
+    received: o => ({
+        subject: `Tumepokea order yako ${o.orderId}`,
+        badge: 'Imepokelewa', color: '#0288D1', step: 0,
+        title: 'Asante, order yako imepokelewa',
+        body: paragraph('Tumepokea order yako. Timu ya Mauzo itaikagua na utapata taarifa kwa kila hatua.')
+            + productionNotice(o) + transportNotice(o)
+    }),
+    'transport-offer': (o, x) => ({
+        subject: `Bei ya usafiri kwa order ${o.orderId}`,
+        badge: 'Jibu linahitajika', color: '#d97706', step: 1,
+        title: 'Tumekutumia bei ya usafiri',
+        body: highlight('Gharama ya usafiri inayopendekezwa', money(x.amount))
+            + (x.note ? notice('info', 'Maelezo kutoka Mauzo', esc(x.note)) : '')
+            + paragraph('Fungua ukurasa wa kufuatilia order ili <b>ukubali</b> au upendekeze bei nyingine. Order itaendelea baada ya kukubaliana. Kama tayari mmekubaliana, utapokea uthibitisho.'),
+        action: 'Jibu Bei ya Usafiri'
+    }),
+    'transport-agreed': o => ({
+        subject: `Usafiri umekubaliwa — order ${o.orderId}`,
+        badge: 'Usafiri umekubaliwa', color: '#16a34a', step: 1,
+        title: 'Gharama ya usafiri imekubaliwa',
+        body: highlight('Usafiri', money(o.transportFee))
+            + paragraph('Order yako sasa inaweza kuendelea kwenye hatua ya malipo.')
+    }),
+    'transport-rejected': () => ({
+        subject: 'Majibu ya offer yako ya usafiri',
+        badge: 'Offer haijakubaliwa', color: '#dc2626', step: 1,
+        title: 'Offer yako ya usafiri haijakubaliwa',
+        body: paragraph('Unaweza kutuma bei nyingine kupitia ukurasa wa kufuatilia order, au usubiri Timu ya Mauzo ikupendekezee bei.'),
+        action: 'Tuma Offer Nyingine'
+    }),
+    updated: () => ({
+        subject: 'Order yako imesasishwa',
+        badge: 'Imesasishwa', color: '#0288D1', step: 1,
+        title: 'Order yako imefanyiwa marekebisho',
+        body: paragraph('Timu ya Mauzo imesasisha order yako. Tafadhali hakiki bidhaa na kiasi hapa chini. Kama kuna tofauti, wasiliana nasi.')
+    }),
+    reviewed: () => ({
+        subject: 'Order yako imekaguliwa',
+        badge: 'Mapitio yamekamilika', color: '#0288D1', step: 1,
+        title: 'Order yako imetumwa Idara ya Fedha',
+        body: paragraph('Mapitio ya Mauzo yamekamilika. Idara ya Fedha itashughulikia hatua ya malipo. Subiri maelekezo ya malipo.')
+    }),
+    'payment-setup': o => ({
+        subject: `Maelekezo ya malipo — order ${o.orderId}`,
+        badge: 'Malipo', color: '#d97706', step: 1,
+        title: 'Maelekezo ya malipo ya order yako',
+        body: paymentDetails(o)
+    }),
+    paid: o => ({
+        subject: `Malipo yamethibitishwa — risiti ${o.receiptNumber || o.orderId}`,
+        badge: 'Malipo yamepokelewa', color: '#16a34a', step: 2,
+        title: 'Malipo yako yamethibitishwa',
+        body: highlight('Namba ya risiti', esc(o.receiptNumber || '—'), dateText(o.paymentVerifiedAt))
+            + productionNotice(o)
+            + (isSelfPickup(o)
+                ? notice('success', '✓ Taratibu zimekamilika', `Utachukua mzigo mwenyewe. ${o.hasProductionItems ? 'Wasiliana nasi kuthibitisha kuwa uko tayari kabla ya kuja.' : 'Wasiliana nasi kupanga muda wa kuchukua.'} Njoo na namba ya order na risiti.`)
+                : notice('info', '🚚 Hatua inayofuata', 'Tutakujulisha kuhusu usafirishaji baada ya taratibu za ndani kukamilika.'))
+    }),
+    approved: () => ({
+        subject: 'Order yako imeidhinishwa kusafirishwa',
+        badge: 'Imeidhinishwa', color: '#16a34a', step: 2,
+        title: 'Mzigo wako unaandaliwa kusafirishwa',
+        body: paragraph('Order yako imeidhinishwa. Timu ya usafirishaji itawasiliana nawe kupanga siku na eneo la kupokea.')
+    }),
+    delivered: o => ({
+        subject: `Mzigo wako umefikishwa — order ${o.orderId}`,
+        badge: 'Umefikishwa', color: '#16a34a', step: 3,
+        title: 'Mzigo wako umefikishwa',
+        body: details([
+                o.deliveryAddress && ['Eneo', esc(o.deliveryAddress)],
+                o.deliveryInfo && ['Taarifa za usafiri', esc(o.deliveryInfo)],
+                o.deliveredAt && ['Tarehe', dateText(o.deliveredAt)]
+            ])
+            + notice('warning', 'Tafadhali thibitisha', 'Ukishapokea mzigo, thibitisha kupitia ukurasa wa kufuatilia order. Kama hujaupokea, wasiliana nasi mara moja.'),
+        action: 'Thibitisha Kupokea'
+    }),
+    completed: () => ({
+        subject: 'Asante — order yako imekamilika',
+        badge: 'Imekamilika', color: '#16a34a', step: 3,
+        title: 'Asante kwa kufanya kazi nasi',
+        body: paragraph('Umethibitisha kupokea mzigo na order yako imekamilika. Karibu tena.')
+    }),
+    rejected: (o, x) => ({
+        subject: `Taarifa kuhusu order ${o.orderId}`,
+        badge: 'Haikukubaliwa', color: '#dc2626', step: null,
+        title: 'Order yako haikuweza kuendelea',
+        body: paragraph('Tunasikitika kukujulisha kuwa order yako imekataliwa.')
+            + (x.reason ? notice('danger', 'Sababu', esc(x.reason)) : '')
+            + paragraph('Kwa maelezo zaidi au kuweka order mpya, wasiliana nasi.'),
+        action: 'Fungua Customer Portal'
+    })
+};
+
+function buildCustomerEmail(order, event, extra = {}) {
+    const build = CUSTOMER_MESSAGES[event];
+    if (!build) throw new Error(`Aina ya ujumbe haijulikani: ${event}`);
+    const m = build(order, extra);
+    const body = paragraph(`Ndugu <b>${esc(order.customerName || 'Mteja')}</b>,`)
+        + (m.step === null ? '' : progress(order, m.step))
+        + m.body
+        + highlight('Tracking ID', esc(order.orderId), 'Tumia namba hii pamoja na namba yako ya simu kufuatilia order.')
+        + heading('Muhtasari wa Order')
+        + itemsTable(order.items)
+        + totals(order);
+    return {
+        subject: m.subject,
+        html: layout({
+            preheader: `${m.title} · ${order.orderId}`,
+            badge: m.badge, badgeColor: m.color, title: m.title, body,
+            action: { url: PORTAL_URL, text: m.action || 'Fuatilia Order Yako' }
+        })
+    };
+}
+
+async function sendCustomerUpdate(order, event, extra) {
+    if (!order?.email) return;
+    const { subject, html } = buildCustomerEmail(order, event, extra);
+    await send(`Mteja: ${event}`, { from: FROM_CUSTOMER, to: [order.email], subject, html });
+}
+
+const sendCustomerReceipt = order => sendCustomerUpdate(order, 'received');
 
 // ================================================================
-// 4. FUNCTIONS ZA SALES NA FINANCE
+// JUMBE ZA WAFANYAKAZI
 // ================================================================
-async function sendSalesNewOrder(order) {
-    await sendWorkflowEmail({
-        to: process.env.SALES_EMAIL,
-        subject: `🔔 ODA MPYA: ${order.orderId}`,
-        title: 'Mkuu wa Kitengo cha Mauzo',
-        message: 'Kuna oda mpya imeingia kupitia mfumo. Tafadhali kagua taarifa za mteja na bidhaa, kisha uwasilishe kwa Idara ya Fedha kwa ajili ya ukaguzi wa malipo.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Sales Dashboard', badgeColor: '#F57F17'
-    });
-}
-
-async function sendFinanceNewOrder(order) {
-    await sendWorkflowEmail({
-        to: process.env.FINANCE_EMAIL,
-        subject: `💰 ODA IMETHIBITISHWA: ${order.orderId}`,
-        title: 'Mkuu wa Idara ya Fedha',
-        message: 'Oda hii imekaguliwa na kuwasilishwa na timu ya Mauzo. Tafadhali kagua malipo na uthibitishe ili iende kwa Meneja Uendeshaji.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Finance Dashboard', badgeColor: '#D32F2F'
-    });
-}
-
-async function sendManagerApproval(order) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        subject: `📝 ODA INAHITAJI IDHINI: ${order.orderId}`,
-        title: 'Meneja Uendeshaji',
-        message: 'Malipo ya oda hii yamethibitishwa na Idara ya Fedha. Tafadhali pitia taarifa na upe idhini ili iende kwa CEO kwa idhini ya mwisho.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Manager Dashboard', badgeColor: '#7B1FA2'
-    });
-}
-
-async function sendOrderApprovedForDelivery(order) {
-    await sendWorkflowEmail({
-        to: process.env.SALES_EMAIL,
-        subject: `📦 ODA TAYARI KUSAFIRISHWA: ${order.orderId}`,
-        title: 'Timu ya Usafirishaji (Delivery)',
-        message: 'CEO ameidhinisha oda hii. Mzigo uko tayari kwa ajili ya usafirishaji. Tafadhali wasiliana na mteja kwa maelekezo ya usafirishaji.',
-        order, actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Sales Dashboard', badgeColor: '#0288D1'
-    });
-}
-
-// ================================================================
-// 5. EMAIL ZA MANUNUZI (PROCUREMENT)
-// ================================================================
-async function sendProcurementNewRequest(procurement) {
-    await sendWorkflowEmail({
-        to: process.env.PROCUREMENT_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `📥 OMBI JIPYA LA UNUNUZI: ${procurement.requestNumber || procurement.request_number}`,
-        title: 'Procurement Officer',
-        message: `Kuna ombi jipya la ununuzi limewasilishwa na idara ya ${procurement.department}. Tafadhali lipitie na ulipeleke kwa Manager kwa idhini.`,
-        order: {
-            orderId: procurement.requestNumber || procurement.request_number,
-            customerName: procurement.requestedBy || procurement.requested_by,
-            totalAmount: procurement.totalAmount || procurement.total_amount || 0,
-            items: procurement.items || []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Procurement Dashboard',
-        badgeColor: '#f59e0b'
-    });
-}
-
-async function sendProcurementToManager(procurement) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `📝 IDHINI YA OMBI LA UNUNUZI: ${procurement.requestNumber || procurement.request_number}`,
-        title: 'Meneja Uendeshaji',
-        message: `Ombi la ununuzi kutoka idara ya ${procurement.department} limekaguliwa na Procurement. Tafadhali lipitie na upe idhini ili liende kwa CEO.`,
-        order: {
-            orderId: procurement.requestNumber || procurement.request_number,
-            customerName: procurement.requestedBy || procurement.requested_by,
-            totalAmount: procurement.totalAmount || procurement.total_amount || 0,
-            items: procurement.items || []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Manager Dashboard',
-        badgeColor: '#3b82f6'
-    });
-}
-
-// ================================================================
-// 6. EMAIL KWA CEO — IDHINI YA MWISHO YA UNUNUZI (Kipekee)
-// ================================================================
-async function sendProcurementToCEO(procurement) {
-    try {
-        const items = procurement.items || [];
-        const itemsList = items.map(item => 
-            `<tr>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; color: #333;">${item.item_name || item.itemName || 'Item'}</td>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; text-align: center; color: #333;">${item.quantity}</td>
-                <td style="padding: 12px; border-bottom: 1px solid #eeeeee; text-align: right; color: #D84315; font-weight: bold;">TSh ${Number(item.estimated_price || item.estimatedPrice || 0).toLocaleString()}</td>
-            </tr>`
-        ).join('');
-
-        const { data, error } = await resend.emails.send({
-            from: 'MAK DC Executive <orders@makdcinvestments.co.tz>',
-            to: [process.env.CEO_EMAIL],
-            subject: `👑 IDHINI YA MWISHO: Ombi la Ununuzi ${procurement.requestNumber || procurement.request_number}`,
-            html: `
-                <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 650px; margin: 0 auto; border: 3px solid #FFC107; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 8px 25px rgba(0,0,0,0.15);">
-                    ${executiveHeader}
-                    
-                    <div style="padding: 35px 25px;">
-                        <h2 style="color: #0d1b0d; margin-top: 0; font-size: 24px; border-bottom: 3px solid #FFC107; padding-bottom: 12px; font-weight: 900;">Kwa Heshima, Mkurugenzi Mkuu (CEO),</h2>
-                        <p style="color: #444; line-height: 1.8; font-size: 15px;">Meneja Uendeshaji amethibitisha ombi la ununuzi kutoka idara ya <strong>${procurement.department}</strong>. Tafadhali toa idhini ya mwisho ili Procurements ianze mchakato wa manunuzi.</p>
-                        
-                        <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff8e1 100%); padding: 25px; border-radius: 10px; margin: 25px 0; border-left: 6px solid #FFC107; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                            <h3 style="color: #0d1b0d; margin: 0 0 15px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">📊 MUHTASARI WA HARAKA</h3>
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; width: 45%; font-size: 14px;"><strong>Namba ya Ombi:</strong></td>
-                                    <td style="padding: 10px 0; color: #0d1b0d; font-weight: bold; font-size: 17px;">${procurement.requestNumber || procurement.request_number}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Idara:</strong></td>
-                                    <td style="padding: 10px 0; color: #333; font-size: 15px;">${procurement.department}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Jumla ya Kiasi:</strong></td>
-                                    <td style="padding: 10px 0; color: #D84315; font-weight: 900; font-size: 22px;">TSh ${Number(procurement.totalAmount || procurement.total_amount || 0).toLocaleString()}</td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        <h3 style="color: #0d1b0d; border-bottom: 2px solid #FFC107; padding-bottom: 10px; margin-bottom: 15px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">📦 Bidhaa Zinazoombwa</h3>
-                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
-                            <thead>
-                                <tr style="background-color: #0d1b0d;">
-                                    <th style="padding: 14px; text-align: left; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Bidhaa</th>
-                                    <th style="padding: 14px; text-align: center; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Idadi</th>
-                                    <th style="padding: 14px; text-align: right; color: #FFC107; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Bei (TSh)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${itemsList}
-                            </tbody>
-                        </table>
-
-                        <div style="text-align: center; margin-top: 30px;">
-                            <a href="https://makdcinvestments.co.tz/ceo-dashboard.html" style="background: linear-gradient(135deg, #0d1b0d 0%, #2a3d2a 100%); color: #FFC107; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 900; font-size: 15px; display: inline-block; box-shadow: 0 6px 20px rgba(13,27,13,0.4); letter-spacing: 1px; text-transform: uppercase;">🎯 Fungua Dashboard ya CEO</a>
-                        </div>
-                    </div>
-                    
-                    ${executiveFooter}
-                </div>
-            `
-        });
-
-        if (error) console.error('❌ CEO Procurement Email Error:', error);
-        else console.log(`✅ Email ya Kipekee ya CEO (Procurement) imetumwa:`, data.id);
-    } catch (error) {
-        console.error('❌ Kosa la mfumo (CEO Procurement):', error.message);
+async function sendWorkflowEmail({ to, cc, subject, title, message, order, actionUrl, actionText, badgeColor, theme }) {
+    if (!to) {
+        console.warn(`⚠️ Barua pepe ya mpokeaji haipo kwa ajili ya: ${title}. Haijatumwa.`);
+        return;
     }
-}
+    const copies = [...new Set(cc || [process.env.CEO_EMAIL])].filter(address => address && address !== to);
+    const company = order.deliveryType && isCompanyDelivery(order);
 
-// ================================================================
-// 7. EMAIL KWA CEO — TAARIFA YA MAFUTA (Kipekee)
-// ================================================================
-async function sendFuelIssuedAlert(fuelData) {
-    try {
-        const { data, error } = await resend.emails.send({
-            from: 'MAK DC Executive <orders@makdcinvestments.co.tz>',
-            to: [process.env.CEO_EMAIL],
-            subject: `⛽ TAARIFA YA KIPEKEE: ${fuelData.fuelType} imetolewa`,
-            html: `
-                <div style="font-family: 'Segoe UI', sans-serif; max-width: 650px; margin: 0 auto; border: 3px solid #FFC107; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 8px 25px rgba(0,0,0,0.15);">
-                    ${executiveHeader}
-                    
-                    <div style="padding: 35px 25px;">
-                        <span style="background-color: #ea580c; color: white; padding: 6px 14px; border-radius: 4px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px;">⛽ Taarifa ya Mafuta</span>
-                        
-                        <h2 style="color: #0d1b0d; margin-top: 20px; font-size: 24px; border-bottom: 3px solid #FFC107; padding-bottom: 12px; font-weight: 900;">Kwa Heshima, Mkurugenzi Mkuu (CEO),</h2>
-                        <p style="color: #444; line-height: 1.8; font-size: 15px;">Tunapenda kukutaarifu kuwa kuna mafuta yametolewa (Fuel Issued) leo. Hapa kuna muhtasari wa haraka kwa ajili ya uangalizi wako:</p>
-                        
-                        <div style="background: linear-gradient(135deg, #fff7ed 0%, #fff8e1 100%); padding: 25px; border-radius: 10px; margin: 25px 0; border-left: 6px solid #ea580c; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                            <h3 style="color: #0d1b0d; margin: 0 0 15px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">📊 MUHTASARI WA HARAKA</h3>
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; width: 45%; font-size: 14px;"><strong>Aina ya Mafuta:</strong></td>
-                                    <td style="padding: 10px 0; color: #ea580c; font-weight: 900; font-size: 18px;">${fuelData.fuelType}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Kiasi (Lita):</strong></td>
-                                    <td style="padding: 10px 0; color: #0d1b0d; font-weight: bold; font-size: 18px;">${fuelData.quantity} L</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Gari / Asset:</strong></td>
-                                    <td style="padding: 10px 0; color: #333; font-size: 15px;">${fuelData.vehicle}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Aliyepokea (Dereva):</strong></td>
-                                    <td style="padding: 10px 0; color: #333; font-size: 15px;">${fuelData.receiver}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px 0; color: #666; font-size: 14px;"><strong>Kibali (Permit):</strong></td>
-                                    <td style="padding: 10px 0; color: #0d1b0d; font-weight: bold; font-family: 'Courier New', monospace;">${fuelData.permitNumber}</td>
-                                </tr>
-                            </table>
-                        </div>
+    const body = paragraph(`Kwa heshima, <b>${esc(title)}</b>,`)
+        + paragraph(esc(message))
+        + details([
+            ['Namba ya kumbukumbu', esc(order.orderId)],
+            order.customerName && ['Mhusika', esc(order.customerName)],
+            order.phone && ['Simu', esc(order.phone)],
+            order.deliveryType && ['Delivery', esc(order.deliveryType)],
+            company && ['Usafiri', order.transportFeeStatus === 'agreed' ? money(order.transportFee) : 'Bado haujakubaliwa'],
+            order.hasProductionItems && ['Uzalishaji', '⏳ Ina bidhaa za kuandaliwa (siku 10 au chini)'],
+            Number(order.totalAmount) > 0 && ['Jumla', money(orderTotal(order))]
+        ])
+        + (order.items?.length ? heading('Bidhaa') + itemsTable(order.items) : '');
 
-                        <div style="text-align: center; margin-top: 30px;">
-                            <a href="https://makdcinvestments.co.tz/ceo-dashboard.html" style="background: linear-gradient(135deg, #0d1b0d 0%, #2a3d2a 100%); color: #FFC107; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 900; font-size: 15px; display: inline-block; box-shadow: 0 6px 20px rgba(13,27,13,0.4); letter-spacing: 1px; text-transform: uppercase;">🎯 Fungua Dashboard ya CEO</a>
-                        </div>
-                    </div>
-                    
-                    ${executiveFooter}
-                </div>
-            `
-        });
-
-        if (error) console.error('❌ Fuel Alert Email Error:', error);
-        else console.log(`✅ Email ya Kipekee ya CEO (Fuel) imetumwa:`, data.id);
-    } catch (error) {
-        console.error('❌ Kosa la mfumo (Fuel Alert):', error.message);
-    }
-}
-// ================================================================
-// 9. EMAIL ZA PRODUCTION (Engineer)
-// ================================================================
-
-// A. Raw Material Received Alert
-async function sendRawMaterialReceivedAlert(data) {
-    await sendWorkflowEmail({
-        to: process.env.PROCUREMENT_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `📦 MALIGHAFI IMEPOKELEWA: ${data.materialName}`,
-        title: 'Procurement / Store Officer',
-        message: `Mtu wa Production amepokea malighafi mpya. Tafadhali hakikisha taarifa za stock zimesasishwa.`,
-        order: {
-            orderId: `RM-${Date.now()}`,
-            customerName: data.receivedBy,
-            totalAmount: data.totalCost || 0,
-            items: [{ item_name: data.materialName, quantity: data.quantity, estimated_price: data.unitCost }]
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/procurement-dashboard.html',
-        actionText: 'Angalia Stock',
-        badgeColor: '#0288D1'
+    await send(`${title} · ${order.orderId}`, {
+        from: theme === 'executive' ? FROM_EXECUTIVE : FROM_SYSTEM,
+        to: [to],
+        ...(copies.length && { cc: copies }),
+        subject,
+        html: layout({
+            theme, preheader: message, badge: title, badgeColor,
+            title: subject.replace(/^[^\p{L}\p{N}]+/u, ''), body,
+            action: { url: actionUrl, text: actionText }
+        })
     });
 }
 
-// B. Production Batch Created Alert
-async function sendProductionBatchCreatedAlert(batch) {
-    await sendWorkflowEmail({
-        to: process.env.QA_EMAIL || process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `🏭 BATCH MPYA YA UZALISHAJI: ${batch.batchNo}`,
-        title: 'Quality Assurance Team',
-        message: `Batch mpya ya uzalishaji imeundwa. Tafadhali kagua ubora (QC) kabla ya kupeleka kwa Sales.`,
-        order: {
-            orderId: batch.batchNo,
-            customerName: batch.producedBy || 'Engineer',
-            totalAmount: 0,
-            items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Engneer Dashboard',
-        badgeColor: '#F57F17'
+// Njia fupi kwa jumbe za ndani
+const staff = (to, title, badgeColor, subject, message, order, actionText, extra = {}) =>
+    sendWorkflowEmail({ to, title, badgeColor, subject, message, order, actionText, actionUrl: STAFF_URL, ...extra });
+
+const sendCEOAlert = order => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+    `👑 Oda mpya #${order.orderId} imeingia`,
+    'Kuna oda mpya imeingia kupitia mfumo. Huu ni muhtasari kwa ajili ya uangalizi wako.',
+    order, 'Fungua Dashboard ya CEO', { theme: 'executive', actionUrl: `${SITE}/super-admin-dashboard.html` });
+
+const sendSalesNewOrder = order => staff(process.env.SALES_EMAIL, 'Mkuu wa Kitengo cha Mauzo', '#d97706',
+    `🔔 Oda mpya: ${order.orderId}`,
+    isCompanyDelivery(order) && order.transportFeeStatus !== 'agreed'
+        ? 'Kuna oda mpya. Kagua taarifa za mteja na bidhaa, mkubaliane gharama ya usafiri, kisha uiwasilishe Idara ya Fedha.'
+        : 'Kuna oda mpya. Kagua taarifa za mteja na bidhaa, kisha uiwasilishe Idara ya Fedha.',
+    order, 'Fungua Dashboard ya Mauzo');
+
+const sendFinanceNewOrder = order => staff(process.env.FINANCE_EMAIL, 'Mkuu wa Idara ya Fedha', '#dc2626',
+    `💰 Oda imewasilishwa kwa Fedha: ${order.orderId}`,
+    'Oda hii imekaguliwa na timu ya Mauzo. Kagua malipo na uthibitishe ili iende kwa Meneja Uendeshaji.',
+    order, 'Fungua Dashboard ya Fedha');
+
+const sendManagerApproval = order => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#7c3aed',
+    `📝 Oda inahitaji idhini: ${order.orderId}`,
+    'Malipo ya oda hii yamethibitishwa na Idara ya Fedha. Pitia taarifa na utoe idhini ili iende kwa CEO.',
+    order, 'Fungua Dashboard ya Meneja');
+
+const sendCEOApproval = order => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+    `👑 Idhini ya mwisho: Oda ${order.orderId}`,
+    'Meneja Uendeshaji ameidhinisha oda hii. Inasubiri idhini yako ya mwisho.',
+    order, 'Fungua Dashboard ya CEO', { theme: 'executive' });
+
+const sendOrderApprovedForDelivery = order => {
+    const pickup = isSelfPickup(order);
+    return staff(process.env.SALES_EMAIL, pickup ? 'Timu ya Mauzo' : 'Timu ya Usafirishaji', '#0288D1',
+        pickup ? `✅ Oda imeidhinishwa (Self Pickup): ${order.orderId}` : `📦 Oda tayari kusafirishwa: ${order.orderId}`,
+        pickup
+            ? 'CEO ameidhinisha oda hii. Mteja atachukua mwenyewe, hakuna delivery ya kuseti.'
+            : 'CEO ameidhinisha oda hii. Wasiliana na mteja kwa maelekezo ya usafirishaji.',
+        order, 'Fungua Dashboard ya Mauzo');
+};
+
+const sendOrderPaidAlert = order => staff(process.env.SALES_EMAIL, 'Timu ya Mauzo', '#16a34a',
+    `✅ Malipo yamekamilika: Oda ${order.orderId}`,
+    isSelfPickup(order)
+        ? 'Malipo ya oda hii yamekamilika. Mteja atachukua mzigo mwenyewe.'
+        : 'Malipo ya oda hii yamekamilika. Subiri idhini kabla ya kupanga usafirishaji na mteja.',
+    order, 'Fungua Dashboard ya Mauzo');
+
+// ---------------- MANUNUZI ----------------
+const requestNo = p => p.requestNumber || p.request_number;
+const asRequest = p => ({
+    orderId: requestNo(p),
+    customerName: p.requestedBy || p.requested_by,
+    totalAmount: p.totalAmount || p.total_amount || 0,
+    items: p.items || []
+});
+
+const sendProcurementNewRequest = p => staff(process.env.PROCUREMENT_EMAIL, 'Afisa Manunuzi', '#d97706',
+    `📥 Ombi jipya la ununuzi: ${requestNo(p)}`,
+    `Kuna ombi jipya la ununuzi kutoka idara ya ${p.department}. Lipitie na ulipeleke kwa Meneja kwa idhini.`,
+    asRequest(p), 'Fungua Dashboard ya Manunuzi');
+
+const sendProcurementToManager = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#2563eb',
+    `📝 Idhini ya ombi la ununuzi: ${requestNo(p)}`,
+    `Ombi la ununuzi kutoka idara ya ${p.department} limekaguliwa na Manunuzi. Lipitie na utoe idhini ili liende kwa CEO.`,
+    asRequest(p), 'Fungua Dashboard ya Meneja');
+
+const sendProcurementToCEO = p => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+    `👑 Idhini ya mwisho: Ombi la ununuzi ${requestNo(p)}`,
+    `Meneja Uendeshaji amethibitisha ombi la ununuzi kutoka idara ya ${p.department}. Toa idhini ya mwisho ili manunuzi yaanze.`,
+    asRequest(p), 'Fungua Dashboard ya CEO', { theme: 'executive', actionUrl: `${SITE}/ceo-dashboard.html` });
+
+// ---------------- MAFUTA ----------------
+async function sendFuelIssuedAlert(fuel) {
+    if (!process.env.CEO_EMAIL) return;
+    const body = paragraph('Kwa heshima, <b>Mkurugenzi Mkuu (CEO)</b>,')
+        + paragraph('Mafuta yametolewa. Huu ni muhtasari kwa ajili ya uangalizi wako.')
+        + highlight('Kiasi', `${esc(fuel.quantity)} L`, esc(fuel.fuelType))
+        + details([
+            ['Gari / Asset', esc(fuel.vehicle)],
+            ['Aliyepokea (Dereva)', esc(fuel.receiver)],
+            ['Kibali (Permit)', esc(fuel.permitNumber)]
+        ]);
+    await send('Mafuta', {
+        from: FROM_EXECUTIVE,
+        to: [process.env.CEO_EMAIL],
+        subject: `⛽ Mafuta yametolewa: ${fuel.fuelType}`,
+        html: layout({
+            theme: 'executive', badge: 'Taarifa ya Mafuta', badgeColor: '#ea580c', title: 'Mafuta yametolewa', body,
+            action: { url: `${SITE}/ceo-dashboard.html`, text: 'Fungua Dashboard ya CEO' }
+        })
     });
 }
 
-// C. QC Result Alert (Approved/Rejected)
-async function sendQCResultAlert(batch, status) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL, process.env.PRODUCTION_EMAIL],
-        subject: `🔍 MATOKEO YA QC: ${batch.batchNo} - ${status.toUpperCase()}`,
-        title: 'Management',
-        message: status === 'passed' 
-            ? `Batch ${batch.batchNo} imepita Quality Check. Tafadhali ruhusu kupelekwa Sales.`
-            : `Batch ${batch.batchNo} imekataliwa Quality Check. Tafadhali angalia sababu na uchukue hatua.`,
-        order: {
-            orderId: batch.batchNo,
-            customerName: 'QA Team',
-            totalAmount: 0,
-            items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/engineer-dashboard.html',
-        actionText: 'Angalia Batch',
-        badgeColor: status === 'passed' ? '#22c55e' : '#dc2626'
-    });
-}
+// ---------------- UZALISHAJI ----------------
+const sendRawMaterialReceivedAlert = data => staff(process.env.PROCUREMENT_EMAIL, 'Afisa Manunuzi / Ghala', '#0288D1',
+    `📦 Malighafi imepokelewa: ${data.materialName}`,
+    'Idara ya Uzalishaji imepokea malighafi mpya. Hakikisha taarifa za stock zimesasishwa.',
+    {
+        orderId: `RM-${Date.now()}`, customerName: data.receivedBy, totalAmount: data.totalCost || 0,
+        items: [{ item_name: data.materialName, quantity: data.quantity, estimated_price: data.unitCost }]
+    },
+    'Angalia Stock', { actionUrl: `${SITE}/procurement-dashboard.html` });
 
-// D. Stock Released to Sales Alert
-async function sendStockReleasedToSalesAlert(data) {
-    await sendWorkflowEmail({
-        to: process.env.SALES_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `📤 BIDHAA ZIMETOLEWA KWA SALES: ${data.productName}`,
-        title: 'Sales Manager',
-        message: `Bidhaa zifuatazo zimetolewa kutoka Production kwenda Sales. Tafadhali wasiliana na timu yako kwa ajili ya mauzo.`,
-        order: {
-            orderId: data.batchNo,
-            customerName: 'Production Team',
-            totalAmount: data.totalValue || 0,
-            items: [{ item_name: data.productName, quantity: data.quantity, estimated_price: data.unitPrice }]
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Sales Dashboard',
-        badgeColor: '#22c55e'
-    });
-}
-// ================================================================
-// 10. EMAIL ZA FINANCE
-// ================================================================
+const asBatch = (batch, customerName) => ({
+    orderId: batch.batchNo, customerName, totalAmount: 0,
+    items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
+});
 
-// A. Order Paid Alert (Kwa Sales na CEO)
-async function sendOrderPaidAlert(order) {
-    await sendWorkflowEmail({
-        to: process.env.SALES_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `✅ MALIPO YAMEKAMILIKA: Oda ${order.orderId}`,
-        title: 'Sales Manager',
-        message: `Malipo ya oda hii yamekamilika. Tafadhali wasiliana na mteja kuhusu usafirishaji.`,
-        order: order,
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Sales Dashboard',
-        badgeColor: '#22c55e'
-    });
-}
+const sendProductionBatchCreatedAlert = batch => staff(process.env.QA_EMAIL || process.env.MANAGER_EMAIL, 'Timu ya Ubora (QA)', '#d97706',
+    `🏭 Batch mpya ya uzalishaji: ${batch.batchNo}`,
+    'Batch mpya ya uzalishaji imeundwa. Kagua ubora (QC) kabla ya kupeleka kwa Mauzo.',
+    asBatch(batch, batch.producedBy || 'Engineer'), 'Fungua Dashboard ya Uzalishaji');
 
-// B. Payment Sent to Manager Alert
-async function sendPaymentToManagerAlert(payment) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `💰 MALIPO YANAHITAJI IDHINI: ${payment.reference}`,
-        title: 'Meneja Uendeshaji',
-        message: `Malipo mapya yameundwa na Finance. Tafadhali pitia na upe idhini ili yaende kwa CEO.`,
-        order: {
-            orderId: payment.reference,
-            customerName: payment.vendor || 'Vendor',
-            totalAmount: payment.amount || 0,
-            items: []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Manager Dashboard',
-        badgeColor: '#3b82f6'
-    });
-}
+const sendQCResultAlert = (batch, status) => staff(process.env.MANAGER_EMAIL, 'Uongozi',
+    status === 'passed' ? '#16a34a' : '#dc2626',
+    `🔍 Matokeo ya QC: ${batch.batchNo} - ${status.toUpperCase()}`,
+    status === 'passed'
+        ? `Batch ${batch.batchNo} imepita ukaguzi wa ubora. Ruhusu ipelekwe Mauzo.`
+        : `Batch ${batch.batchNo} imekataliwa kwenye ukaguzi wa ubora. Angalia sababu na uchukue hatua.`,
+    asBatch(batch, 'QA Team'), 'Angalia Batch',
+    { actionUrl: `${SITE}/engineer-dashboard.html`, cc: [process.env.CEO_EMAIL, process.env.PRODUCTION_EMAIL] });
 
-// C. Payment Approved by CEO Alert (Kwa Finance)
-async function sendPaymentApprovedAlert(payment) {
-    await sendWorkflowEmail({
-        to: process.env.FINANCE_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `✅ MALIPO YAMEIDHINISHWA: ${payment.reference}`,
-        title: 'Finance Officer',
-        message: `CEO ameidhinisha malipo ${payment.reference}. Unaweza kulipa sasa.`,
-        order: {
-            orderId: payment.reference,
-            customerName: payment.vendor || 'Vendor',
-            totalAmount: payment.amount || 0,
-            items: []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Finance Dashboard',
-        badgeColor: '#22c55e'
-    });
-}
+const sendStockReleasedToSalesAlert = data => staff(process.env.SALES_EMAIL, 'Meneja Mauzo', '#16a34a',
+    `📤 Bidhaa zimetolewa kwa Mauzo: ${data.productName}`,
+    'Bidhaa zifuatazo zimetolewa kutoka Uzalishaji kwenda Mauzo. Kagua orders zinazosubiri bidhaa hizi.',
+    {
+        orderId: data.batchNo, customerName: 'Production Team', totalAmount: data.totalValue || 0,
+        items: [{ item_name: data.productName, quantity: data.quantity, estimated_price: data.unitPrice }]
+    },
+    'Fungua Dashboard ya Mauzo');
 
-// D. Payroll Sent to Manager Alert
-async function sendPayrollToManagerAlert(payroll) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `📋 PAYROLL INAHITAJI IDHINI: ${payroll.payrollId}`,
-        title: 'Meneja Uendeshaji',
-        message: `Payroll ya mwezi ${payroll.month}/${payroll.year} imeundwa na Finance. Tafadhali pitia na upe idhini.`,
-        order: {
-            orderId: payroll.payrollId,
-            customerName: `Payroll ${payroll.month}/${payroll.year}`,
-            totalAmount: payroll.totalAmount || 0,
-            items: []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Manager Dashboard',
-        badgeColor: '#f59e0b'
-    });
-}
+// ---------------- FEDHA ----------------
+const asMoney = (reference, customerName, totalAmount) => ({ orderId: reference, customerName, totalAmount: totalAmount || 0, items: [] });
 
-// E. Fund Transfer Sent to Manager Alert
-async function sendFundTransferToManagerAlert(transfer) {
-    await sendWorkflowEmail({
-        to: process.env.MANAGER_EMAIL,
-        cc: [process.env.CEO_EMAIL],
-        subject: `💸 FUND TRANSFER INAHITAJI IDHINI: ${transfer.reference}`,
-        title: 'Meneja Uendeshaji',
-        message: `Fund Transfer mpya imeundwa na Finance. Tafadhali pitia na upe idhini.`,
-        order: {
-            orderId: transfer.reference,
-            customerName: transfer.fromAccount || 'Account',
-            totalAmount: transfer.amount || 0,
-            items: []
-        },
-        actionUrl: 'https://makdcinvestments.co.tz/staff-login.html',
-        actionText: 'Browse to Manager Dashboard',
-        badgeColor: '#8b5cf6'
-    });
-}
+const sendPaymentToManagerAlert = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#2563eb',
+    `💰 Malipo yanahitaji idhini: ${p.reference}`,
+    'Malipo mapya yameundwa na Fedha. Pitia na utoe idhini ili yaende kwa CEO.',
+    asMoney(p.reference, p.vendor || 'Vendor', p.amount), 'Fungua Dashboard ya Meneja');
+
+const sendPaymentApprovedAlert = p => staff(process.env.FINANCE_EMAIL, 'Afisa Fedha', '#16a34a',
+    `✅ Malipo yameidhinishwa: ${p.reference}`,
+    `CEO ameidhinisha malipo ${p.reference}. Unaweza kulipa sasa.`,
+    asMoney(p.reference, p.vendor || 'Vendor', p.amount), 'Fungua Dashboard ya Fedha');
+
+const sendPayrollToManagerAlert = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#d97706',
+    `📋 Payroll inahitaji idhini: ${p.payrollId}`,
+    `Payroll ya mwezi ${p.month}/${p.year} imeundwa na Fedha. Pitia na utoe idhini.`,
+    asMoney(p.payrollId, `Payroll ${p.month}/${p.year}`, p.totalAmount), 'Fungua Dashboard ya Meneja');
+
+const sendFundTransferToManagerAlert = t => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#7c3aed',
+    `💸 Uhamisho wa fedha unahitaji idhini: ${t.reference}`,
+    'Uhamisho mpya wa fedha umeundwa na Fedha. Pitia na utoe idhini.',
+    asMoney(t.reference, t.fromAccount || 'Account', t.amount), 'Fungua Dashboard ya Meneja');
 
 module.exports = {
-    sendCEOAlert,
+    buildCustomerEmail,
+    sendCustomerUpdate,
     sendCustomerReceipt,
+    sendCEOAlert,
     sendSalesNewOrder,
     sendFinanceNewOrder,
     sendManagerApproval,
+    sendCEOApproval,
     sendOrderApprovedForDelivery,
-
-
     sendProcurementNewRequest,
     sendProcurementToManager,
     sendProcurementToCEO,
     sendFuelIssuedAlert,
-    
     sendRawMaterialReceivedAlert,
     sendProductionBatchCreatedAlert,
     sendQCResultAlert,

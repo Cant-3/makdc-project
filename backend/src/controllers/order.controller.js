@@ -6,7 +6,7 @@ const {
     sendManagerApproval, 
     sendCEOApproval, 
     sendOrderApprovedForDelivery,
-    sendCustomerReceipt,
+    sendCustomerUpdate,
     sendCEOAlert,
     sendOrderPaidAlert 
 } = require('../services/email.service');
@@ -22,6 +22,22 @@ function generateOrderId() {
 const isCompanyDelivery = o => ['Company Delivery', 'company'].includes(o.deliveryType);
 const normPhone = p => (p || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
 const isSelfPickup = o => ['Self Pickup', 'self-pickup', 'SelfPickup'].includes(o.deliveryType);
+// Ujumbe kwa mteja: unasoma taarifa za sasa za order, bila kuchelewesha jibu
+async function emailCustomer(orderId, event, extra) {
+    const order = await prisma.order.findUnique({
+        where: { orderId },
+        include: {
+            items: true,
+            paymentAccount: true,
+            transportNegotiations: { orderBy: { createdAt: 'desc' }, take: 1 }
+        }
+    });
+    if (order) await sendCustomerUpdate(order, event, extra);
+}
+const notifyCustomer = (orderId, event, extra) => {
+    emailCustomer(orderId, event, extra)
+        .catch(err => console.error(`⚠️ Email ya mteja (${event}):`, err.message));
+};
 // Kazi zisizo za lazima kwa jibu zinaendelea nyuma, mtumiaji asisubiri
 const inBackground = (label, job) => job.catch(err => console.error(`⚠️ ${label}:`, err.message));
 const transportBlocksFinance = o =>
@@ -67,7 +83,7 @@ async function createOrder(req, res) {
             deliveryAddress, deliveryType, expectedDate, timeSlot,
             notes, items, source, marketingPlanId,
             transportFeeStatus, transportFeeNote,
-            initialNegotiation
+            initialNegotiation, acceptedProduction
         } = req.body;
 
         // 1. Validation ya Msingi
@@ -99,14 +115,20 @@ async function createOrder(req, res) {
         }
 
         // 4. STOCK — bei inatoka database, si kwa mteja
+        // Bidhaa ikirudiwa kwenye order, stock isihesabiwe mara mbili
+        const remainingStock = {};
+        products.forEach(p => { remainingStock[p.name] = Math.max(0, Number(p.stock) || 0); });
+
         const itemsWithStock = items.map(item => {
             const productName = item.productName || item.product;
             const product = productMap[productName];
             const quantity = Number(item.quantity);
             const unitPrice = Number(product.price);
-            const stockQty = Number(product.stock) || 0;
+            const stockQty = remainingStock[productName];
             const availableQty = Math.min(stockQty, quantity);
             const productionQty = Math.max(0, quantity - stockQty);
+
+            remainingStock[productName] = stockQty - availableQty;
 
             let productionStatus = 'in-stock';
             if (productionQty > 0 && availableQty > 0) productionStatus = 'partially-in-stock';
@@ -119,6 +141,23 @@ async function createOrder(req, res) {
             };
         });
         const hasProductionItems = itemsWithStock.some(i => i.productionQty > 0);
+
+        // 4b. Mteja lazima akubali kusubiri kabla order yenye upungufu haijapokelewa
+        const shortages = {};
+        itemsWithStock.filter(i => i.productionQty > 0).forEach(i => {
+            const s = shortages[i.productName] ||= { productName: i.productName, availableQty: 0, productionQty: 0 };
+            s.availableQty += i.availableQty;
+            s.productionQty += i.productionQty;
+        });
+        const notAccepted = Object.values(shortages).some(
+            s => !(Number(acceptedProduction?.[s.productName]) >= s.productionQty));
+        if (source !== 'Sales Dashboard' && notAccepted) {
+            return res.status(409).json({
+                code: 'PRODUCTION_CONSENT_REQUIRED',
+                error: 'Baadhi ya bidhaa hazipo stock. Zitakuwa tayari ndani ya siku 10 au chini ya hapo. Tafadhali kubali kusubiri ili order ipokelewe.',
+                items: Object.values(shortages)
+            });
+        }
 
         // 5. Calculate totals (transport = 0 hadi wakubaliane)
         const totalItems = itemsWithStock.length;
@@ -244,9 +283,7 @@ async function createOrder(req, res) {
         }
 
         // 11. Emails
-        if (order.email) {
-            sendCustomerReceipt(order).catch(err => console.error('Email Error (Customer):', err));
-        }
+        notifyCustomer(order.orderId, 'received');
         sendSalesNewOrder(order).catch(err => console.error('Email Error (Sales):', err));
         sendCEOAlert(order).catch(err => console.error('Email Error (CEO):', err));
 
@@ -401,6 +438,7 @@ async function sendToFinance(req, res) {
         if (claimed.count === 0)
             return res.status(400).json({ error: 'Order imeshatumwa au imebadilishwa.' });
         const order = await prisma.order.findUnique({ where: { orderId }, include: { items: true } });
+        notifyCustomer(orderId, 'reviewed');
         sendFinanceNewOrder(order).catch(err => console.error('Email Error (Finance):', err));
 
         inBackground('Audit log', prisma.auditLog.create({
@@ -460,6 +498,8 @@ async function setupPayment(req, res) {
                 ipAddress: req.ip || 'unknown'
             }
         });
+
+        notifyCustomer(orderId, 'payment-setup');
 
         res.json({
             message: `Payment setup complete (${paymentType})!`,
@@ -593,6 +633,8 @@ async function verifyPayment(req, res) {
             console.error('⚠️ Ledger error (order still verified):', ledgerErr.message);
         }
 
+        notifyCustomer(orderId, 'paid');
+
         res.json({
             message: 'Payment verified successfully! Sent to Manager for approval.',
             receiptNumber,
@@ -642,6 +684,7 @@ async function ceoApprove(req, res) {
             data: { status: 'ceo-approved' },
             include: { items: true }
         });
+        if (!isSelfPickup(order)) notifyCustomer(orderId, 'approved');
         sendOrderApprovedForDelivery(order).catch(err => console.error('Email Error (Delivery):', err));
 
         await prisma.auditLog.create({
@@ -723,6 +766,8 @@ async function markDelivered(req, res) {
             }
         }));
 
+        notifyCustomer(orderId, 'delivered');
+
         res.json({
             message: 'Order marked as delivered!',
             order
@@ -791,6 +836,8 @@ async function rejectOrder(req, res) {
         if (order.marketingPlanId) {
             inBackground('Marketing KPI', marketingController.recalculateKpiFromOrders(order.marketingPlanId));
         }
+
+        notifyCustomer(orderId, 'rejected', { reason });
 
         res.json({
             message: 'Order rejected.',
@@ -882,6 +929,8 @@ async function salesEditOrder(req, res) {
             }
         }));
 
+        notifyCustomer(orderId, 'updated');
+
         res.json({
             message: 'Order updated successfully!',
             order
@@ -943,6 +992,8 @@ async function confirmDelivery(req, res) {
         });
 
         console.log(`✅ Delivery confirmed for ${orderId}`);
+
+        notifyCustomer(orderId, 'completed');
 
         return res.json({
             success: true,
@@ -1074,6 +1125,7 @@ async function customerAcceptTransport(req, res) {
                 }
             })
         ]);
+        notifyCustomer(orderId, 'transport-agreed');
         res.json({
             message: 'Usafiri umekubaliwa.',
             order: { orderId, transportFee: fee, transportFeeStatus: 'agreed',
@@ -1119,6 +1171,7 @@ async function salesRespondTransport(req, res) {
                             grandTotal: Number(order.totalAmount) + fee }
                 })
             ]);
+            notifyCustomer(orderId, 'transport-agreed');
             return res.json({ message: `Offer ya mteja imekubaliwa — TSh ${fee.toLocaleString()}`,
                 order: { orderId, transportFee: fee, transportFeeStatus: 'agreed',
                          grandTotal: Number(order.totalAmount) + fee } });
@@ -1137,6 +1190,7 @@ async function salesRespondTransport(req, res) {
                 }),
                 prisma.order.update({ where: { orderId }, data: { transportFeeStatus: 'counter-offered' } })
             ]);
+            notifyCustomer(orderId, 'transport-offer', { amount: amt, note });
             return res.json({ message: `Bei imetumwa — TSh ${amt.toLocaleString()}`, negotiation });
         }
 
@@ -1146,6 +1200,7 @@ async function salesRespondTransport(req, res) {
             prisma.transportNegotiation.update({ where: { id: last.id }, data: { status: 'rejected' } }),
             prisma.order.update({ where: { orderId }, data: { transportFeeStatus: 'rejected' } })
         ]);
+        notifyCustomer(orderId, 'transport-rejected');
         res.json({ message: 'Offer imekataliwa.', order: { orderId, transportFeeStatus: 'rejected' } });
     } catch (err) {
         console.error('❌ Sales respond transport error:', err);

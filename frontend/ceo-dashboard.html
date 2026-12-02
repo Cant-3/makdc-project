@@ -1206,13 +1206,13 @@
                         </div>
                     </div>
 
-                    <!-- Pending Approvals -->
+                    <!-- Outstanding Approvals -->
                     <div class="stat-card" style="border-left: 4px solid #ef4444; padding: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                             <div>
                                 <div style="font-size: 24px; margin-bottom: 8px;">⏳</div>
                                 <div id="ovPendingApprovals" class="stat-number" style="color: #dc2626; font-size: 22px;">0</div>
-                                <div class="stat-label">Pending Approvals</div>
+                                <div class="stat-label">Outstanding Approvals</div>
                             </div>
                             <span style="font-size: 9px; font-weight: 800; background: rgba(239,68,68,0.1); color: #dc2626; padding: 4px 8px; border-radius: 8px;">ACTION</span>
                         </div>
@@ -1242,13 +1242,13 @@
                         </div>
                     </div>
 
-                    <!-- Pending Payments -->
+                    <!-- Outstanding Payments -->
                     <div class="stat-card" style="border-left: 4px solid #14b8a6; padding: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                             <div>
                                 <div style="font-size: 24px; margin-bottom: 8px;">💳</div>
                                 <div id="ovPendingPayments" class="stat-number" style="color: #0d9488; font-size: 22px;">0</div>
-                                <div class="stat-label">Pending Payments</div>
+                                <div class="stat-label">Outstanding Payments</div>
                             </div>
                             <span style="font-size: 9px; font-weight: 800; background: rgba(20,184,166,0.1); color: #0d9488; padding: 4px 8px; border-radius: 8px;">FINANCE</span>
                         </div>
@@ -1326,7 +1326,7 @@
                             <div class="pulse-card" onclick="openPulseModal('finance')" style="border-left-color: #10b981; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
                                 <div class="pulse-card-title">💰 Finance</div>
                                 <div class="pulse-card-value" id="pulseFinStatus">0</div>
-                                <div class="pulse-card-desc">Pending approvals</div>
+                                <div class="pulse-card-desc">Outstanding approvals</div>
                             </div>
                             <div class="pulse-card" onclick="openPulseModal('procurement')" style="border-left-color: #f59e0b; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
                                 <div class="pulse-card-title">🛒 Procurement</div>
@@ -1412,7 +1412,7 @@
                         </div>
 
                         <div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px;">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #0f1f3d; margin-bottom: 16px;">🏢 Departmental Activity (Pending Approvals)</h3>
+                            <h3 style="font-size: 15px; font-weight: 800; color: #0f1f3d; margin-bottom: 16px;">🏢 Departmental Activity (Outstanding Approvals)</h3>
                             <div style="height: 280px;">
                                 <canvas id="kpiDeptChart"></canvas>
                             </div>
@@ -1447,7 +1447,7 @@
                                     <option value="over">🔥 Over Performance</option>
                                     <option value="ontrack">🟡 On Track</option>
                                     <option value="below">❌ Below Target</option>
-                                    <option value="pending">⏳ Pending</option>
+                                    <option value="pending">⏳ Outstanding</option>
                                 </select>
                             </div>
                         </div>
@@ -1554,12 +1554,12 @@
             <div class="tab-content" id="tab-payments">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0288D1 0%, #0f2942 100%);">
-                        <h2>💸 Company Payment Approvals <span class="resp-count" id="pendingApprovalsCount">0 Pending</span></h2>
+                        <h2>💸 Company Payment Approvals <span class="resp-count" id="pendingApprovalsCount">0 Outstanding</span></h2>
                         <span class="status-badge">⚡ Review &amp; approve payments</span>
                     </div>
                     <div class="resp-body">
                         <div class="approval-filters" id="approvalFilters">
-                            <button class="approval-filter-btn active" data-filter="pending-ceo" onclick="filterApprovals('pending-ceo')">⏳ Pending <span class="filter-badge" id="filterPendingBadge">0</span></button>
+                            <button class="approval-filter-btn active" data-filter="pending-ceo" onclick="filterApprovals('pending-ceo')">⏳ Outstanding <span class="filter-badge" id="filterPendingBadge">0</span></button>
                             <button class="approval-filter-btn" data-filter="approved" onclick="filterApprovals('approved')">✅ Approved <span class="filter-badge" id="filterApprovedBadge">0</span></button>
                             <button class="approval-filter-btn" data-filter="rejected" onclick="filterApprovals('rejected')">❌ Rejected <span class="filter-badge" id="filterRejectedBadge">0</span></button>
                             <button class="approval-filter-btn" data-filter="completed" onclick="filterApprovals('completed')">💰 Completed <span class="filter-badge" id="filterCompletedBadge">0</span></button>
@@ -1574,7 +1574,7 @@
             <div class="tab-content" id="tab-payrolls">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0288D1 0%, #0f2942 100%);">
-                        <h2>💰 Payroll Approvals <span class="resp-count" id="ceoPayrollCountBadge">0 Pending</span></h2>
+                        <h2>💰 Payroll Approvals <span class="resp-count" id="ceoPayrollCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">✅ Review &amp; approve payrolls</span>
                     </div>
                     <div class="resp-body">
@@ -1596,7 +1596,7 @@
             <div class="tab-content" id="tab-transfers">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0288D1 0%, #0f2942 100%);">
-                        <h2>🏦 Fund Transfer Approvals <span class="resp-count" id="ceoFundTransferCountBadge">0 Pending</span></h2>
+                        <h2>🏦 Fund Transfer Approvals <span class="resp-count" id="ceoFundTransferCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">✅ Review &amp; approve transfers</span>
                     </div>
                     <div class="resp-body">
@@ -1618,7 +1618,7 @@
             <div class="tab-content" id="tab-accounts">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0288D1 0%, #0f2942 100%);">
-                        <h2>🏛️ Company Accounts Approval <span class="resp-count" id="ceoAccountsCountBadge">0 Pending</span></h2>
+                        <h2>🏛️ Company Accounts Approval <span class="resp-count" id="ceoAccountsCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">✅ Review &amp; approve accounts</span>
                     </div>
                     <div class="resp-body">
@@ -1941,7 +1941,7 @@
             <div class="tab-content" id="tab-procurement-approvals">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0288D1 0%, #0f2942 100%);">
-                        <h2>📋 Procurement Approvals <span class="resp-count" id="ceoProcurementCountBadge">0 Pending</span></h2>
+                        <h2>📋 Procurement Approvals <span class="resp-count" id="ceoProcurementCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">⚡ Final approval required</span>
                     </div>
                     <div class="resp-body">
@@ -1956,7 +1956,7 @@
                         </div>
 
                         <div class="approval-filters" id="ceoProcurementFilters" style="margin-bottom:18px;">
-                            <button class="approval-filter-btn active" data-filter="pending-ceo" onclick="filterCEOProcurement('pending-ceo')">⏳ Pending <span class="filter-badge" id="ceoProcPendingCount">0</span></button>
+                            <button class="approval-filter-btn active" data-filter="pending-ceo" onclick="filterCEOProcurement('pending-ceo')">⏳ Outstanding <span class="filter-badge" id="ceoProcPendingCount">0</span></button>
                             <button class="approval-filter-btn" data-filter="approved" onclick="filterCEOProcurement('approved')">✅ Approved <span class="filter-badge" id="ceoProcApprovedCount">0</span></button>
                             <button class="approval-filter-btn" data-filter="rejected" onclick="filterCEOProcurement('rejected')">❌ Rejected <span class="filter-badge" id="ceoProcRejectedCount">0</span></button>
                             <button class="approval-filter-btn" data-filter="all" onclick="filterCEOProcurement('all')">📋 All</button>
@@ -1999,7 +1999,7 @@
             <div class="tab-content" id="tab-budget">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0f1f3d 0%, #0288D1 100%);">
-                        <h2>💰 Master Budget Approvals <span class="resp-count" id="ceoBudgetCountBadge">0 Pending</span></h2>
+                        <h2>💰 Master Budget Approvals <span class="resp-count" id="ceoBudgetCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">⚡ Final approval required</span>
                     </div>
                     <div class="resp-body">
@@ -2047,7 +2047,7 @@
                         ⭐ Starred
                     </button>
                     <button onclick="switchMailBox('pending')" id="mail-nav-pending" class="mhn-item">
-                        ⏳ Pending <span id="pendingBadge" class="mhn-badge gold">0</span>
+                        ⏳ Outstanding <span id="pendingBadge" class="mhn-badge gold">0</span>
                     </button>
                     <button onclick="switchMailBox('minutes')" id="mail-nav-minutes" class="mhn-item">
                         📝 Minutes <span id="minutesBadge" class="mhn-badge purple">0</span>
@@ -2124,7 +2124,7 @@
                     <div class="sp-kpi-card sp-kpi-total">
                         <div class="sp-kpi-icon">💼</div>
                         <div class="sp-kpi-body">
-                            <div class="sp-kpi-label">Pending Plans</div>
+                            <div class="sp-kpi-label">Outstanding Plans</div>
                             <div class="sp-kpi-value" id="ceoBpStatPending">0</div>
                             <div class="sp-kpi-foot">Awaiting your review</div>
                         </div>
@@ -2151,7 +2151,7 @@
             <div class="tab-content" id="tab-strategic-plans">
                 <div class="responsibilities-section">
                     <div class="resp-header" style="background: linear-gradient(135deg, #0f1f3d 0%, #0288D1 100%);">
-                        <h2>🧭 Strategic Plans <span class="resp-count" id="ceoStrategicCountBadge">0 Pending</span></h2>
+                        <h2>🧭 Strategic Plans <span class="resp-count" id="ceoStrategicCountBadge">0 Outstanding</span></h2>
                         <span class="status-badge">⚡ Review &amp; approve plans</span>
                     </div>
                     <div class="resp-body">
@@ -2713,6 +2713,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="assets/js/dashboards/ceo.js"></script>
     <script src="assets/js/dashboards/ceo-activity-feed.js"></script>
+    <script src="assets/js/dashboards/ceo-live-report.js"></script>
 
     <script src="assets/js/ui/mak-ui.js"></script>
 </body>

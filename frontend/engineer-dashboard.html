@@ -1960,7 +1960,7 @@
                                 <option value="achieved">✅ Achieved</option>
                                 <option value="ontrack">🟡 On Track</option>
                                 <option value="below">❌ Below Target</option>
-                                <option value="pending">⏳ Pending</option>
+                                <option value="pending">⏳ Outstanding</option>
                             </select>
                         </div>>
                         <!-- Table Container -->
@@ -2266,7 +2266,7 @@
                         <span class="stat-icon">⏳</span>
                         <div>
                             <div class="stat-number" id="releasePendingBatches">0</div>
-                            <div class="stat-label">Batches Pending</div>
+                            <div class="stat-label">Batches Outstanding</div>
                         </div>
                     </div>
                     <div class="stat-card" style="border-left: 4px solid var(--blue);">
@@ -2293,7 +2293,7 @@
                         </div>
                         
                         <div style="display:flex; gap:4px; background:var(--gray-100); padding:4px; border-radius:8px;">
-                            <button id="btnTabPending" class="btn-action" style="background:white; color:var(--gray-800); padding:6px 16px; font-size:12px; box-shadow:0 2px 4px rgba(0,0,0,0.05);" onclick="switchReleaseTab('pending')">⏳ Pending</button>
+                            <button id="btnTabPending" class="btn-action" style="background:white; color:var(--gray-800); padding:6px 16px; font-size:12px; box-shadow:0 2px 4px rgba(0,0,0,0.05);" onclick="switchReleaseTab('pending')">⏳ Outstanding</button>
                             <button id="btnTabReleased" class="btn-action" style="background:transparent; color:var(--gray-500); padding:6px 16px; font-size:12px;" onclick="switchReleaseTab('released')">✓ Released</button>
                         </div>
                     </div>
@@ -2353,7 +2353,7 @@
                             <span class="color-bar" style="background:var(--orange);"></span>
                             <h3>🔍 Quality Assuarance</h3>
                         </div>
-                        <span class="badge">Pending Quality Confirmation</span>
+                        <span class="badge">Outstanding Quality Confirmation</span>
                     </div>
                     <div class="section-body">
                         <p style="font-size:12px; color:var(--gray-500); margin-bottom:16px; background:rgba(245, 158, 11, 0.1); padding:10px; border-radius:6px; border-left:3px solid var(--orange);">
@@ -2655,7 +2655,7 @@
                             ⭐ Starred
                         </button>
                         <button onclick="switchMailBox('pending')" id="mail-nav-pending" class="mhn-item">
-                            ⏳ Pending <span id="pendingBadge" class="mhn-badge gold">0</span>
+                            ⏳ Outstanding <span id="pendingBadge" class="mhn-badge gold">0</span>
                         </button>
                         <button onclick="switchMailBox('minutes')" id="mail-nav-minutes" class="mhn-item">
                             📝 Minutes <span id="minutesBadge" class="mhn-badge purple">0</span>

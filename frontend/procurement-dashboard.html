@@ -778,7 +778,7 @@
                     <a onclick="switchSidebarTab('sub-all-requests', event)">📋 All Requests</a>
                     <a onclick="switchSidebarTab('sub-incoming', event)">📥 Incoming Requests</a>
                     <a onclick="switchSidebarTab('sub-remedial', event)">🔄 Remedial Requests</a>
-                    <a onclick="switchSidebarTab('sub-pending', event)">⏳ Pending Requests</a>
+                    <a onclick="switchSidebarTab('sub-pending', event)">⏳ Outstanding Requests</a>
                     <a onclick="switchSidebarTab('sub-approved', event)">✅ Approved Requests</a>
                     <a onclick="switchSidebarTab('sub-paid', event)">💰 Paid Procurements</a>
                     <a onclick="openCreateRequestModal()">➕ Create Your Request</a>
@@ -922,14 +922,14 @@
                             <div class="hero-sub" id="dashDate">—</div>
                         </div>
                         <div class="hero-widget">
-                            <div class="hero-widget-label">Pending Requests</div>
+                            <div class="hero-widget-label">Outstanding Requests</div>
                             <div class="hero-widget-value" id="dashHeroPending">0</div>
                         </div>
                     </div>
                 </div>
                 <div class="kpi-grid">
                     <div class="kpi-card" style="border-left-color: #f59e0b;">
-                        <div class="kpi-header"><div class="kpi-label">Pending Requests</div><div class="kpi-icon" style="background:rgba(245,158,11,0.1); color:#d97706;">⏳</div></div>
+                        <div class="kpi-header"><div class="kpi-label">Outstanding Requests</div><div class="kpi-icon" style="background:rgba(245,158,11,0.1); color:#d97706;">⏳</div></div>
                         <div class="kpi-value" id="kpiPending">0</div>
                         <div class="kpi-sub">Awaiting Manager/CEO</div>
                     </div>
@@ -1036,13 +1036,13 @@
             <!-- ===== SUB-TAB: PENDING REQUESTS ===== -->
             <div class="tab-content" id="sub-pending">
                 <div class="section-card">
-                    <div class="section-header"><h2>⏳ Pending Requests <span class="badge" id="pendingRequestsCount">0</span></h2></div>
+                    <div class="section-header"><h2>⏳ Outstanding Requests <span class="badge" id="pendingRequestsCount">0</span></h2></div>
                     <div class="section-body">
                         <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
                             <button class="action-btn blue" onclick="filterPendingByStage('manager')">👔 Manager</button>
                             <button class="action-btn blue" onclick="filterPendingByStage('ceo')">🏢 CEO</button>
                             <button class="action-btn blue" onclick="filterPendingByStage('finance')">💰 Finance</button>
-                            <button class="action-btn teal" onclick="filterPendingByStage('')">📊 All Pending</button>
+                            <button class="action-btn teal" onclick="filterPendingByStage('')">📊 All Outstanding</button>
                         </div>
                         <table class="data-table">
                             <thead><tr><th>Request #</th><th>Department</th><th>Requested By</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
@@ -1492,7 +1492,7 @@
                                 <option value="achieved">✅ Achieved</option>
                                 <option value="ontrack">🟡 On Track</option>
                                 <option value="below">❌ Below Target</option>
-                                <option value="pending">⏳ Pending</option>
+                                <option value="pending">⏳ Outstanding</option>
                             </select>
                         </div>
 
@@ -1539,7 +1539,7 @@
                             ⭐ Starred
                         </button>
                         <button onclick="switchMailBox('pending')" id="mail-nav-pending" class="mhn-item">
-                            ⏳ Pending <span id="pendingBadge" class="mhn-badge gold">0</span>
+                            ⏳ Outstanding <span id="pendingBadge" class="mhn-badge gold">0</span>
                         </button>
                         <button onclick="switchMailBox('minutes')" id="mail-nav-minutes" class="mhn-item">
                             📝 Minutes <span id="minutesBadge" class="mhn-badge purple">0</span>
@@ -2039,7 +2039,7 @@
                 <div style="background:var(--gray-50);padding:14px;border-radius:10px;margin-bottom:14px;border-left:4px solid var(--orange);"><div style="font-size:10px;font-weight:800;color:var(--gray-500);text-transform:uppercase;margin-bottom:2px;">Asset</div><div id="mt_assetName" style="font-weight:800;font-size:15px;color:var(--gray-800);">—</div></div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
                     <div><label style="font-size:12px;font-weight:700;">Maintenance Type</label><select id="mt_type" style="width:100%;padding:10px;border:1.5px solid var(--gray-200);border-radius:8px;"><option value="routine">Routine Checkup</option><option value="repair">Repair / Fix</option><option value="replacement">Parts Replacement</option><option value="inspection">Inspection</option></select></div>
-                    <div><label style="font-size:12px;font-weight:700;">Status</label><select id="mt_status" style="width:100%;padding:10px;border:1.5px solid var(--gray-200);border-radius:8px;"><option value="pending">Pending (Scheduled)</option><option value="in-progress">In Progress</option><option value="completed">Completed</option></select></div>
+                    <div><label style="font-size:12px;font-weight:700;">Status</label><select id="mt_status" style="width:100%;padding:10px;border:1.5px solid var(--gray-200);border-radius:8px;"><option value="pending">Outstanding (Scheduled)</option><option value="in-progress">In Progress</option><option value="completed">Completed</option></select></div>
                 </div>
                 <div style="margin-bottom:14px;"><label style="font-size:12px;font-weight:700;">Description *</label><textarea id="mt_desc" placeholder="Eleza tatizo au kazi inayofanyika..." style="width:100%;padding:10px;border:1.5px solid var(--gray-200);border-radius:8px;min-height:60px;"></textarea></div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">

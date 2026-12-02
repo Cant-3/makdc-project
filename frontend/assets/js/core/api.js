@@ -259,6 +259,7 @@ const API = {
     getSystemUsageTrend(days = 7) { return this.get(`/analytics/system-usage?days=${days}`); },
     getModuleActivity(days = 7) { return this.get(`/analytics/module-activity?days=${days}`); },
     getActivityFeed(params = {}) { const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString(); return this.get(`/activity-feed${q ? '?' + q : ''}`); },
+    getLiveReport(params = {}) { const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString(); return this.get(`/reports/live${q ? '?' + q : ''}`); },
 
     // PROCUREMENT
     getProcurementRequests(endpoint = '/all') { return this.get(`/procurement${endpoint}`); },

@@ -2803,8 +2803,8 @@
                     <span class="nav-arrow">▼</span>
                 </div>
                 <div class="sidebar-submenu">
-                    <a onclick="switchSidebarTab('sub-pending-delivery', event)" data-tooltip="Pending Delivery">
-                        <span>📦</span> Pending Delivery
+                    <a onclick="switchSidebarTab('sub-pending-delivery', event)" data-tooltip="Outstanding Delivery">
+                        <span>📦</span> Outstanding Delivery
                         <span class="sub-count" id="navPendingDeliveryBadge">0</span>
                     </a>
                     <a onclick="switchSidebarTab('sub-in-transit', event)" data-tooltip="In Transit">
@@ -3047,7 +3047,7 @@
                         <div class="dash-strip-item" style="padding: 24px 26px; border-right: 1px solid var(--gray-100); display: flex; align-items: center; gap: 14px;">
                             <div class="dash-strip-icon orange" style="width: 46px; height: 46px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0;">⏳</div>
                             <div style="display: flex; flex-direction: column; gap: 3px;">
-                                <div style="font-size: 10.5px; font-weight: 800; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.8px;">Pending Review</div>
+                                <div style="font-size: 10.5px; font-weight: 800; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.8px;">Outstanding Review</div>
                                 <div style="font-size: 22px; font-weight: 900; color: var(--gray-800); font-family: 'Courier New', monospace;" id="dashStatPending">0</div>
                             </div>
                         </div>
@@ -3815,7 +3815,7 @@
                                     <option value="achieved">✅ Achieved</option>
                                     <option value="ontrack">🟡 On Track</option>
                                     <option value="below">❌ Below Target</option>
-                                    <option value="pending">⏳ Pending</option>
+                                    <option value="pending">⏳ Outstanding</option>
                                 </select>
                             </div>
 
@@ -3859,7 +3859,7 @@
                                 ⭐ Starred
                             </button>
                             <button onclick="switchMailBox('pending')" id="mail-nav-pending" class="mhn-item">
-                                ⏳ Pending <span id="pendingBadge" class="mhn-badge gold">0</span>
+                                ⏳ Outstanding <span id="pendingBadge" class="mhn-badge gold">0</span>
                             </button>
                             <button onclick="switchMailBox('minutes')" id="mail-nav-minutes" class="mhn-item">
                                 📝 Minutes <span id="minutesBadge" class="mhn-badge purple">0</span>
