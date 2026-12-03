@@ -9,7 +9,7 @@ const { prisma } = require('../config/database');
 
 // Jina la field ya Order inayoshikilia mkataba (kwenye DB ni column `contract_record_id`).
 // Kama kwenye schema.prisma yako ni tofauti, badilisha hapa tu.
-const ORDER_FK = 'contractRecordId';
+const ORDER_FK = 'contractId';
 
 class HttpError extends Error {
     constructor(status, message) { super(message); this.status = status; }
