@@ -4,7 +4,7 @@
 //   <script src="assets/js/dashboards/finance.js"></script>
 //   <script src="assets/js/dashboards/finance-contracts.js"></script>
 // Inajiweka yenyewe: menu "Post-paid Contracts", tab, modals,
-// na inabadilisha Setup Payment (Postpaid) kuhitaji mkataba ulioidhinishwa.
+// na kwenye Setup Payment → Postpaid inaongeza sehemu ya kupakia mkataba (→ Legal → Manager → CEO).
 // ================================================================
 (function () {
     'use strict';
@@ -74,7 +74,17 @@
     .fc-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.fc-row span:first-child{color:#64748b}.fc-row span:last-child{font-weight:700;text-align:right}
     .fc-title{font-size:12px;font-weight:800;text-transform:uppercase;color:#0f766e;margin:16px 0 6px}
     .fc-tl{border-left:2px solid #e2e8f0;margin-left:5px;padding-left:14px}.fc-tl div{margin-bottom:11px;font-size:12.5px}.fc-tl small{color:#64748b;display:block}
-    #setupPostpaidHint{display:none;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:10px;padding:10px 14px;font-size:12px;margin-bottom:16px}`;
+    #fcSetupBox{display:none;margin-bottom:16px;border:1.5px solid #c7d2fe;background:#f5f7ff;border-radius:12px;padding:16px}
+    #fcSetupBox h4{margin:0 0 4px;font-size:13px;color:#3730a3}
+    #fcSetupBox .fcs-sub{font-size:12px;color:#475569;margin-bottom:10px}
+    #fcSetupBox label{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#334155;margin:10px 0 4px}
+    #fcSetupBox input,#fcSetupBox select,#fcSetupBox textarea{width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:13px;box-sizing:border-box;background:#fff}
+    #fcSetupBox textarea{min-height:70px;resize:vertical}
+    .fcs-info{font-size:13px;color:#334155}.fcs-info.err{color:#b91c1c}
+    .fcs-card{border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:6px}
+    .fcs-card.ok{background:#ecfdf5;border:1px solid #86efac;color:#166534}.fcs-card.wait{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a}
+    .fcs-card.bad{background:#fff7ed;border:1px solid #fdba74;color:#9a3412}.fcs-card.use{background:#fff;border:1px dashed #6366f1;color:#3730a3;margin-bottom:12px}
+    .fcs-drop{border:2px dashed #94a3b8;border-radius:10px;padding:14px;text-align:center;background:#fff}`;
 
     function inject() {
         if ($('fcTab')) return;
@@ -145,12 +155,11 @@
             <div class="modal-footer"><button class="fc-btn line" onclick="closeModal('fcViewModal')">Close</button></div></div></div>`;
         document.body.appendChild(m);
 
-        // hint ndani ya Setup Payment modal
+        // kisanduku cha mkataba ndani ya Setup Payment modal (kinaonekana ukichagua Postpaid)
         const typeSel = $('setupPaymentType');
-        if (typeSel && !$('setupPostpaidHint')) {
-            const hint = document.createElement('div'); hint.id = 'setupPostpaidHint';
-            hint.innerHTML = '📑 <b>Post-paid inahitaji mkataba ulioidhinishwa.</b> Ukibonyeza Confirm, mfumo utakagua mkataba wa oda hii — kama haupo utaweza kuuandaa hapa hapa.';
-            typeSel.closest('div').after(hint);
+        if (typeSel && !$('fcSetupBox')) {
+            const box = document.createElement('div'); box.id = 'fcSetupBox';
+            typeSel.closest('div').after(box);
         }
     }
 
@@ -366,8 +375,124 @@
     }
 
     // ------------------------------------------------------------
-    // 6) HOOKS kwenye finance.js
+    // 6) SETUP PAYMENT DIALOG — mkataba unapakiwa hapa hapa ukichagua Postpaid
     // ------------------------------------------------------------
+    const SETUP = { state: null, info: null, files: [], orderId: null };
+    const IN_PROGRESS = ['pending-review', 'in-review', 'pending-manager', 'pending-ceo'];
+
+    function setSaveLabel(html) {
+        const btn = document.querySelector('#setupPaymentModal [onclick*="confirmSetupPayment"]');
+        if (!btn) return;
+        if (!btn.dataset.orig) btn.dataset.orig = btn.innerHTML;
+        btn.innerHTML = html || btn.dataset.orig;
+    }
+
+    function formHtml(order, existing, expired) {
+        return `
+        <h4>📑 Mkataba wa Post-paid</h4>
+        <div class="fcs-sub">${expired ? 'Mkataba wa awali umeisha muda — pakia mpya. ' : ''}Pakia mkataba na maelezo yake. Ukibonyeza <b>Send contract to Legal</b> utaenda kwa Legal → Manager → CEO, kisha utarudi kwako kuendelea na oda.</div>
+        ${existing ? `<div class="fcs-card use">✔ <b>${e(order.customerName)}</b> tayari ana mkataba ulioidhinishwa <b>${e(existing.contractId)}</b> (hadi ${dt(existing.endDate)}, credit ${money(existing.creditLimit)}).
+            <div style="margin-top:8px;"><button type="button" class="fc-btn pri" onclick="fcsUseExisting(${existing.id})">Tumia mkataba huu kwa oda hii</button></div></div>` : ''}
+        <div class="fc-g2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div><label>Aina ya mkataba *</label><select id="fcsType">
+                <option>Post-paid Supply Agreement</option><option>Customer Supply Contract</option>
+                <option>Service Agreement</option><option>Distribution / Agency Agreement</option></select></div>
+            <div><label>Credit limit (TSh) *</label><input type="number" id="fcsCredit" min="0" value="${order.totalAmount ? Number(order.totalAmount) : ''}"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div><label>Siku za kulipa baada ya delivery *</label><input type="number" id="fcsTerms" min="1" placeholder="mf. 30"></div>
+            <div><label>Mwanzo</label><input type="date" id="fcsStart"></div>
+            <div><label>Mwisho</label><input type="date" id="fcsEnd"></div>
+        </div>
+        <label>Masharti / maelezo</label><textarea id="fcsDetails" placeholder="Adhabu ya kuchelewa kulipa, dhamana, ratiba ya delivery…"></textarea>
+        <label>Pakia mkataba * <span style="text-transform:none;font-weight:500;">(PDF, Word au picha — hadi faili 5, kila moja 5 MB)</span></label>
+        <div class="fcs-drop"><input type="file" id="fcsFiles" multiple accept=".pdf,.doc,.docx,image/*" onchange="fcsPick(event)"><div id="fcsFileList" style="margin-top:6px;"></div></div>`;
+    }
+
+    async function loadSetupBox() {
+        const box = $('fcSetupBox'); if (!box) return;
+        const type = $('setupPaymentType')?.value;
+        if (type !== 'postpaid') { box.style.display = 'none'; box.innerHTML = ''; SETUP.state = null; setSaveLabel(null); return; }
+        const orderId = (typeof currentSetupOrderId !== 'undefined') ? currentSetupOrderId : null;
+        if (!orderId) return;
+        SETUP.orderId = orderId; SETUP.files = []; SETUP.state = null;
+        box.style.display = 'block'; box.innerHTML = '<div class="fcs-info">⏳ Inakagua mkataba wa oda hii…</div>';
+        try {
+            const info = await API.get('/contracts/by-order/' + encodeURIComponent(orderId));
+            if ($('setupPaymentType').value !== 'postpaid') return;   // mtumiaji alibadilisha tena
+            SETUP.info = info;
+            const c = info.contract;
+            if (info.canProceed) {
+                SETUP.state = 'approved';
+                box.innerHTML = `<div class="fcs-card ok">✅ <b>Mkataba ${e(c.contractId)} umeidhinishwa na CEO.</b><br>Credit limit ${money(c.creditLimit)} · siku ${c.paymentTermsDays || '—'} baada ya delivery · hadi ${dt(c.endDate)}.<br>Bonyeza <b>Complete &amp; release order</b> kuachilia oda — Sales atajulishwa.</div>`;
+                setSaveLabel('✅ Complete &amp; release order'); return;
+            }
+            if (c && !c.isExpired && IN_PROGRESS.includes(c.status)) {
+                SETUP.state = 'progress';
+                box.innerHTML = `<div class="fcs-card wait">⏳ <b>Mkataba ${e(c.contractId)}</b> uko kwa <b>${e((STATUS[c.status] || [c.status])[2])}</b> (${e((STATUS[c.status] || [c.status])[0])}). Subiri kuidhinishwa — utajulishwa.</div>`;
+                setSaveLabel('OK'); return;
+            }
+            if (c && ['changes-requested', 'rejected'].includes(c.status)) {
+                SETUP.state = 'returned';
+                box.innerHTML = `<div class="fcs-card bad">${c.status === 'rejected' ? '❌ <b>Mkataba umekataliwa</b>' : '↩️ <b>Mkataba unahitaji marekebisho</b>'} (${e(c.contractId)})<br>${e(c.returnedBy || '')}: ${e(c.returnReason || '—')}<br>Bonyeza <b>Edit &amp; resubmit</b> kurekebisha na kutuma upya.</div>`;
+                setSaveLabel('✏️ Edit &amp; resubmit'); return;
+            }
+            // hakuna mkataba (au umeisha / umefutwa) -> fomu
+            SETUP.state = 'form';
+            const cust = (info.order.customerName || '').trim();
+            let existing = null;
+            if (cust) {
+                const usable = (await API.get('/contracts/usable?party=' + encodeURIComponent(cust))) || [];
+                existing = usable.find(u => u.party.trim().toLowerCase() === cust.toLowerCase()) || null;
+            }
+            if ($('setupPaymentType').value !== 'postpaid') return;
+            box.innerHTML = formHtml(info.order, existing, !!(c && c.isExpired));
+            setSaveLabel('📤 Send contract to Legal');
+        } catch (err) { SETUP.state = null; box.innerHTML = `<div class="fcs-info err">⚠ ${e(err.message)}</div>`; }
+    }
+
+    function setupPick(ev) {
+        const files = [...ev.target.files]; SETUP.files = []; $('fcsFileList').innerHTML = '';
+        if (files.length > 5) { toast('Limit', 'Maximum 5 files', 'warning'); ev.target.value = ''; return; }
+        files.forEach(f => {
+            if (f.size > 5 * 1024 * 1024) { toast('Too large', `${f.name} is larger than 5 MB`, 'warning'); return; }
+            const r = new FileReader();
+            r.onload = (x) => { SETUP.files.push({ name: f.name, type: f.type, size: f.size, data: x.target.result });
+                $('fcsFileList').innerHTML += `<span class="fc-file">📎 ${e(f.name)}</span>`; };
+            r.readAsDataURL(f);
+        });
+    }
+
+    async function submitSetupContract() {
+        const o = SETUP.info.order;
+        const credit = $('fcsCredit').value, terms = $('fcsTerms').value, s = $('fcsStart').value, en = $('fcsEnd').value;
+        if (!credit || Number(credit) <= 0) return toast('Required', 'Weka credit limit.', 'warning');
+        if (Number(credit) < Number(o.totalAmount)) return toast('Invalid', 'Credit limit haiwezi kuwa chini ya jumla ya oda.', 'warning');
+        if (!terms || Number(terms) <= 0) return toast('Required', 'Weka siku za kulipa baada ya delivery.', 'warning');
+        if (s && en && en < s) return toast('Invalid', 'Tarehe ya mwisho iwe baada ya ya mwanzo.', 'warning');
+        if (!SETUP.files.length) return toast('Required', 'Pakia faili la mkataba (PDF, Word au picha).', 'warning');
+        const btn = document.querySelector('#setupPaymentModal [onclick*="confirmSetupPayment"]'); if (btn) btn.disabled = true;
+        try {
+            await API.post('/contracts', {
+                orderId: SETUP.orderId, type: $('fcsType').value, category: 'postpaid',
+                party: o.customerName, value: o.totalAmount, creditLimit: credit, paymentTermsDays: terms,
+                startDate: s || null, endDate: en || null, details: $('fcsDetails').value.trim(), attachments: SETUP.files
+            });
+            closeModal('setupPaymentModal');
+            toast('✅ Mkataba umetumwa', 'Umeenda kwa Legal. Utajulishwa ukiidhinishwa na CEO.');
+            await load();
+        } catch (err) { toast('Failed', err.message, 'error'); }
+        finally { if (btn) btn.disabled = false; }
+    }
+
+    async function useExisting(contractId) {
+        try {
+            await API.put(`/contracts/${contractId}/attach-order`, { orderId: SETUP.orderId });
+            toast('✅ Imeunganishwa', 'Mkataba uliopo umeunganishwa na oda hii.');
+            await loadSetupBox();
+        } catch (err) { toast('Failed', err.message, 'error'); }
+    }
+
     function hook() {
         if (typeof window.switchTab === 'function' && !window.switchTab.__fc) {
             const orig = window.switchTab;
@@ -376,48 +501,22 @@
         }
         if (typeof window.togglePaymentFields === 'function' && !window.togglePaymentFields.__fc) {
             const orig = window.togglePaymentFields;
-            window.togglePaymentFields = function () {
-                const r = orig.apply(this, arguments);
-                const h = $('setupPostpaidHint'), t = $('setupPaymentType');
-                if (h && t) h.style.display = t.value === 'postpaid' ? 'block' : 'none';
-                return r;
-            };
+            window.togglePaymentFields = function () { const r = orig.apply(this, arguments); loadSetupBox(); return r; };
             window.togglePaymentFields.__fc = true;
         }
         if (typeof window.confirmSetupPayment === 'function' && !window.confirmSetupPayment.__fc) {
             const orig = window.confirmSetupPayment;
             window.confirmSetupPayment = async function () {
-                const type = $('setupPaymentType')?.value;
-                if (type !== 'postpaid') return orig.apply(this, arguments);
-                const orderId = (typeof currentSetupOrderId !== 'undefined') ? currentSetupOrderId : null;
-                if (!orderId) return orig.apply(this, arguments);
-                try {
-                    const info = await API.get('/contracts/by-order/' + encodeURIComponent(orderId));
-                    const c = info.contract;
-                    if (info.canProceed) {
-                        const done = await proceed(c.id, orderId, c.contractId, c.paymentTermsDays);
-                        if (done) closeModal('setupPaymentModal');
-                        return;
-                    }
-                    if (!c || c.status === 'cancelled' || c.isExpired) {
-                        // mteja ana mkataba mwingine ulioidhinishwa?
-                        const cust = (info.order.customerName || '').trim().toLowerCase();
-                        const usable = cust ? ((await API.get('/contracts/usable?party=' + encodeURIComponent(info.order.customerName))) || []) : [];
-                        const match = usable.find(u => u.party.trim().toLowerCase() === cust);
-                        if (match && await confirmAsk(`${info.order.customerName} tayari ana mkataba ulioidhinishwa ${match.contractId} (hadi ${dt(match.endDate)}). Utumie kwa oda ${orderId}?`, 'Existing contract')) {
-                            await API.put(`/contracts/${match.id}/attach-order`, { orderId });
-                            const done = await proceed(match.id, orderId, match.contractId, match.paymentTermsDays);
-                            if (done) closeModal('setupPaymentModal');
-                            return;
-                        }
-                        closeModal('setupPaymentModal');
-                        return openRequest(orderId);
-                    }
-                    closeModal('setupPaymentModal');
-                    const label = (STATUS[c.status] || [c.status])[0];
-                    toast('Contract in progress', `${c.contractId}: ${label}.`, 'warning');
-                    switchTab('tab-contracts');
-                } catch (err) { toast('Failed', err.message, 'error'); }
+                if ($('setupPaymentType')?.value !== 'postpaid') return orig.apply(this, arguments);
+                if (!SETUP.state) await loadSetupBox();
+                const c = SETUP.info?.contract;
+                switch (SETUP.state) {
+                    case 'approved': { const done = await proceed(c.id, SETUP.orderId, c.contractId, c.paymentTermsDays); if (done) closeModal('setupPaymentModal'); break; }
+                    case 'form': await submitSetupContract(); break;
+                    case 'progress': closeModal('setupPaymentModal'); switchTab('tab-contracts'); break;
+                    case 'returned': closeModal('setupPaymentModal'); edit(c.id); break;
+                    default: toast('Subiri', 'Mfumo unakagua mkataba wa oda hii…', 'warning');
+                }
             };
             window.confirmSetupPayment.__fc = true;
         }
@@ -430,6 +529,7 @@
     window.fcFilter = (k) => { FC.filter = k; render(); };
     window.fcView = view; window.fcEdit = edit; window.fcCancel = cancel; window.fcSave = save;
     window.fcPickFiles = pickFiles; window.fcProceed = proceedFromList; window.fcOpenRequest = openRequest;
+    window.fcsPick = setupPick; window.fcsUseExisting = useExisting;
 
     function start() { inject(); hook(); load(true); setInterval(() => load(true), 120000); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
