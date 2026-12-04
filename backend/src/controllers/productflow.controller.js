@@ -1,9 +1,17 @@
 // ================================================================
-// MAK DC INVESTMENT — PRODUCT FLOW CONTROLLER
+// MAK DC INVESTMENT — PRODUCT FLOW CONTROLLER (FINAL)
 // Sales → Procurement (materials) → Production → Procurement (pokea)
 //       → Sales (kubali) → index.html
+//
 // Kila hatua inalindwa na "stage check" ndani ya transaction, kwa hiyo
 // double-click au request mbili kwa wakati mmoja haziwezi kurudia hatua.
+//
+// Marekebisho ya toleo hili:
+//  • Product.flowStage sasa inaendana na hatua ya flow kila wakati
+//  • Jina la bidhaa iliyoghairiwa linaweza kutumika tena
+//  • Production akizalisha 0 nzuri, Procurement anaweza kufunga (cancel)
+//  • Kughairi baada ya "return" kunarekodi bidhaa kama hasara (damagedStock)
+//  • GET /:id inarudisha historia KAMILI
 // ================================================================
 
 const { prisma } = require('../config/database');
@@ -59,9 +67,15 @@ async function genBatchNo(tx) {
 /**
  * Hamisha stage kwa usalama: inafanya kazi tu kama stage ya sasa iko kwenye `from`.
  * Ikiwa request ya pili inafika (double click), count = 0 → inakataliwa.
+ * Pia inasawazisha Product.flowStage na kuandika history.
  */
 async function moveStage(tx, flowId, from, to, data, req, note) {
     const fromList = Array.isArray(from) ? from : [from];
+    const current = await tx.productFlow.findUnique({
+        where: { id: flowId }, select: { stage: true, productId: true }
+    });
+    if (!current) throw new FlowError('Mchakato wa bidhaa haujapatikana.', 404);
+
     const r = await tx.productFlow.updateMany({
         where: { id: flowId, stage: { in: fromList } },
         data: { stage: to, ...data }
@@ -69,9 +83,12 @@ async function moveStage(tx, flowId, from, to, data, req, note) {
     if (r.count === 0) {
         throw new FlowError('Hatua hii tayari imeshafanyika au hairuhusiwi kwa hali ya sasa. Refresh ukurasa.', 409);
     }
+
+    await tx.product.update({ where: { id: current.productId }, data: { flowStage: to } });
+
     await tx.productFlowHistory.create({
         data: {
-            flowId, fromStage: fromList.length === 1 ? fromList[0] : null, toStage: to,
+            flowId, fromStage: current.stage, toStage: to,
             actorId: uidOf(req) || 0, actorName: nameOf(req), actorRole: roleOf(req),
             note: note || null
         }
@@ -79,7 +96,7 @@ async function moveStage(tx, flowId, from, to, data, req, note) {
 }
 
 const FLOW_INCLUDE = {
-    product: { select: { id: true, name: true, description: true, price: true, unit: true, category: true, tag: true, image: true, isActive: true, flowStage: true } },
+    product: { select: { id: true, name: true, description: true, price: true, unit: true, category: true, tag: true, image: true, isActive: true, flowStage: true, stock: true } },
     materials: { include: { material: { select: { id: true, name: true, unit: true, currentStock: true } } } },
     history: { orderBy: { createdAt: 'desc' }, take: 12 }
 };
@@ -99,6 +116,16 @@ async function allocatedOpen(tx, materialId) {
         }
     });
     return rows.reduce((s, r) => s + Math.max(0, r.quantityIssued - r.quantityUsed - r.quantityReturned), 0);
+}
+
+// Funga monitoring ya materials: kilichobaki kinarudishwa kwenye stock inayopatikana
+async function closeMaterials(tx, flow) {
+    for (const m of flow.materials) {
+        const left = Math.max(0, m.quantityIssued - m.quantityUsed - m.quantityReturned);
+        if (left > 0) {
+            await tx.productFlowMaterial.update({ where: { id: m.id }, data: { quantityReturned: { increment: left } } });
+        }
+    }
 }
 
 // ================================================================
@@ -146,6 +173,18 @@ async function listMaterials(req, res) {
     } catch (err) { fail(res, err, 'materials'); }
 }
 
+// GET /api/product-flow/:id → flow moja na historia KAMILI
+async function getFlow(req, res) {
+    try {
+        const flow = await prisma.productFlow.findUnique({
+            where: { id: parseInt(req.params.id) },
+            include: { ...FLOW_INCLUDE, history: { orderBy: { createdAt: 'desc' } } }
+        });
+        if (!flow) throw new FlowError('Mchakato wa bidhaa haujapatikana.', 404);
+        res.json(flow);
+    } catch (err) { fail(res, err, 'get'); }
+}
+
 // ================================================================
 // 1. SALES: anaanzisha bidhaa → inaenda kwa Procurement
 // POST /api/product-flow
@@ -153,21 +192,31 @@ async function listMaterials(req, res) {
 async function createFlow(req, res) {
     try {
         const { name, description, price, unit, category, tag, image, targetQty, notes } = req.body;
-        if (!name || !String(name).trim()) throw new FlowError('Jina la bidhaa ni lazima.');
+        const cleanName = String(name || '').trim();
+        if (!cleanName) throw new FlowError('Jina la bidhaa ni lazima.');
         if (!(num(price) > 0)) throw new FlowError('Bei lazima iwe zaidi ya 0.');
         if (!(num(targetQty) > 0)) throw new FlowError('Kiasi kinachotakiwa kuzalishwa ni lazima.');
 
         const result = await prisma.$transaction(async (tx) => {
-            const exists = await tx.product.findUnique({ where: { name: String(name).trim() } });
-            if (exists) throw new FlowError('Jina la bidhaa hili tayari lipo.');
+            const exists = await tx.product.findUnique({ where: { name: cleanName } });
+            let product;
+            const productData = {
+                description: description || null, price: num(price),
+                unit: unit || 'per piece', category: category || null, tag: tag || null, image: image || null,
+                stock: 0, isActive: false, availableForSale: false, flowStage: STAGES.AWAITING_PROCUREMENT
+            };
 
-            const product = await tx.product.create({
-                data: {
-                    name: String(name).trim(), description: description || null, price: num(price),
-                    unit: unit || 'per piece', category: category || null, tag: tag || null, image: image || null,
-                    stock: 0, isActive: false, availableForSale: false, flowStage: STAGES.AWAITING_PROCUREMENT
+            if (exists) {
+                // Jina lililoghairiwa (na lisilo na stock) linaweza kutumika tena
+                if (exists.flowStage === STAGES.CANCELLED && !exists.isActive && (exists.stock || 0) === 0) {
+                    product = await tx.product.update({ where: { id: exists.id }, data: productData });
+                } else {
+                    throw new FlowError('Jina la bidhaa hili tayari lipo.');
                 }
-            });
+            } else {
+                product = await tx.product.create({ data: { name: cleanName, ...productData } });
+            }
+
             const flowNo = await genFlowNo(tx);
             const flow = await tx.productFlow.create({
                 data: {
@@ -204,7 +253,7 @@ async function dispatchToProduction(req, res) {
         const flowId = parseInt(req.params.id);
         await prisma.$transaction(async (tx) => {
             const flow = await loadFlow(tx, flowId);
-            if (![STAGES.AWAITING_PROCUREMENT].includes(flow.stage)) {
+            if (flow.stage !== STAGES.AWAITING_PROCUREMENT) {
                 throw new FlowError('Mchakato huu hauko kwenye hatua ya Procurement.', 409);
             }
             const merged = new Map();
@@ -249,7 +298,7 @@ async function dispatchToProduction(req, res) {
                 const mat = await tx.rawMaterial.findUnique({ where: { id: materialId } });
                 const alloc = await allocatedOpen(tx, materialId);
                 const available = mat.currentStock - alloc;
-                if (qty > available) {
+                if (qty > available + 1e-9) {
                     throw new FlowError(`Stock ya ${mat.name} haitoshi. Inayopatikana: ${available} ${mat.unit}, uliyoomba: ${qty}.`);
                 }
                 await tx.productFlowMaterial.upsert({
@@ -293,7 +342,7 @@ async function completeProduction(req, res) {
         const { quantityGood, quantityDamaged, damagedReason, shift, workersCount, machineUsed, usages, notes } = req.body;
         const good = num(quantityGood), damaged = num(quantityDamaged);
         if (good < 0 || damaged < 0 || good + damaged <= 0) throw new FlowError('Weka kiasi kilichozalishwa (nzuri au kilichoharibika).');
-        if (damaged > 0 && !damagedReason) throw new FlowError('Andika sababu ya bidhaa zilizoharibika.');
+        if (damaged > 0 && !String(damagedReason || '').trim()) throw new FlowError('Andika sababu ya bidhaa zilizoharibika.');
 
         await prisma.$transaction(async (tx) => {
             const flow = await loadFlow(tx, flowId);
@@ -303,11 +352,18 @@ async function completeProduction(req, res) {
             const used = Array.isArray(usages) ? usages : [];
             const issuedMap = new Map(flow.materials.map(m => [m.materialId, m]));
 
+            // Jumlisha matumizi ya material moja iliyoandikwa mara mbili
+            const usedByMaterial = new Map();
             for (const u of used) {
                 const q = num(u.quantityUsed);
                 if (q < 0) throw new FlowError('Matumizi hayawezi kuwa hasi.');
-                const row = issuedMap.get(parseInt(u.materialId));
+                const mid = parseInt(u.materialId);
+                const row = issuedMap.get(mid);
                 if (!row) throw new FlowError('Material uliyotumia haikupewa mchakato huu.');
+                usedByMaterial.set(mid, (usedByMaterial.get(mid) || 0) + q);
+            }
+            for (const [mid, q] of usedByMaterial) {
+                const row = issuedMap.get(mid);
                 const remaining = row.quantityIssued - row.quantityUsed;
                 if (q > remaining + 1e-9) {
                     throw new FlowError(`${row.material.name}: umetumia ${q} lakini zilizobaki ni ${remaining} ${row.material.unit}.`);
@@ -327,10 +383,8 @@ async function completeProduction(req, res) {
                 }
             });
 
-            for (const u of used) {
-                const q = num(u.quantityUsed);
+            for (const [materialId, q] of usedByMaterial) {
                 if (q <= 0) continue;
-                const materialId = parseInt(u.materialId);
                 await tx.productionUsage.create({ data: { batchId: batch.id, materialId, quantityUsed: q } });
                 await tx.rawMaterial.update({ where: { id: materialId }, data: { currentStock: { decrement: q } } });
                 await tx.productFlowMaterial.update({
@@ -363,18 +417,18 @@ async function receiveFromProduction(req, res) {
         const { quantityReceived, notes } = req.body;
         await prisma.$transaction(async (tx) => {
             const flow = await loadFlow(tx, flowId);
+            if (flow.stage !== STAGES.READY_FOR_PROCUREMENT) {
+                throw new FlowError('Bidhaa hii haijawa tayari kupokelewa au tayari imepokelewa. Refresh ukurasa.', 409);
+            }
+            if (!(flow.quantityGood > 0)) {
+                throw new FlowError('Production hawakuzalisha bidhaa nzuri hata moja. Ghairi mchakato huu.');
+            }
             const qty = quantityReceived === undefined || quantityReceived === '' ? flow.quantityGood : num(quantityReceived);
             if (!(qty > 0)) throw new FlowError('Kiasi kilichopokelewa lazima kiwe zaidi ya 0.');
             if (qty > flow.quantityGood + 1e-9) {
                 throw new FlowError(`Huwezi kupokea zaidi ya kilichozalishwa vizuri (${flow.quantityGood}).`);
             }
-            // Funga monitoring ya materials: kilichobaki kinarudishwa
-            for (const m of flow.materials) {
-                const left = Math.max(0, m.quantityIssued - m.quantityUsed - m.quantityReturned);
-                if (left > 0) {
-                    await tx.productFlowMaterial.update({ where: { id: m.id }, data: { quantityReturned: { increment: left } } });
-                }
-            }
+            await closeMaterials(tx, flow);
             await moveStage(tx, flowId, STAGES.READY_FOR_PROCUREMENT, STAGES.RECEIVED,
                 { quantityReceived: qty }, req, notes || `Imepokelewa: ${qty}`);
         }, { timeout: 30000, maxWait: 10000 });
@@ -409,16 +463,17 @@ async function acceptFlow(req, res) {
         const { price, notes } = req.body;
         await prisma.$transaction(async (tx) => {
             const flow = await loadFlow(tx, flowId);
-            if (price !== undefined && price !== '' && !(num(price) > 0)) throw new FlowError('Bei si sahihi.');
+            if (price !== undefined && price !== '' && price !== null && !(num(price) > 0)) throw new FlowError('Bei si sahihi.');
 
             await moveStage(tx, flowId, STAGES.RELEASED_TO_SALES, STAGES.LISTED, {}, req, notes || 'Imekubaliwa na Sales — iko sokoni');
 
+            const hasPrice = price !== undefined && price !== '' && price !== null;
             await tx.product.update({
                 where: { id: flow.productId },
                 data: {
                     isActive: true, availableForSale: true, flowStage: STAGES.LISTED,
                     stock: { increment: Math.floor(flow.quantityReceived) },
-                    ...(price !== undefined && price !== '' && { price: num(price) })
+                    ...(hasPrice && { price: num(price) })
                 }
             });
             await tx.productionBatch.updateMany({
@@ -446,23 +501,46 @@ async function returnFlow(req, res) {
     } catch (err) { fail(res, err, 'return'); }
 }
 
-// Kufuta/kughairi kabla ya uzalishaji kuanza (Sales au Procurement)
+// ================================================================
+// Kughairi (Sales au Procurement)
 // PUT /api/product-flow/:id/cancel   body: { reason }
+//  • AWAITING_PROCUREMENT        → hakuna kilichotumika, inafungwa tu
+//  • RETURNED_TO_PROCUREMENT     → bidhaa zilizopokelewa zinarekodiwa kama hasara
+//  • READY_FOR_PROCUREMENT       → ikiwa Production hakuzalisha bidhaa nzuri (good = 0)
+// ================================================================
 async function cancelFlow(req, res) {
     try {
         const flowId = parseInt(req.params.id);
         const reason = String(req.body.reason || '').trim() || 'Imeghairiwa';
         await prisma.$transaction(async (tx) => {
-            await loadFlow(tx, flowId);
-            await moveStage(tx, flowId, [STAGES.AWAITING_PROCUREMENT, STAGES.RETURNED_TO_PROCUREMENT], STAGES.CANCELLED,
-                { rejectReason: reason }, req, reason);
-        });
-        res.json({ message: 'Mchakato umeghairiwa.' });
+            const flow = await loadFlow(tx, flowId);
+
+            if (flow.stage === STAGES.READY_FOR_PROCUREMENT && flow.quantityGood > 0) {
+                throw new FlowError('Bidhaa nzuri zipo. Zipokee badala ya kughairi.');
+            }
+            if (![STAGES.AWAITING_PROCUREMENT, STAGES.RETURNED_TO_PROCUREMENT, STAGES.READY_FOR_PROCUREMENT].includes(flow.stage)) {
+                throw new FlowError('Mchakato huu hauwezi kughairiwa kwa hatua iliyopo.', 409);
+            }
+
+            if (flow.stage === STAGES.RETURNED_TO_PROCUREMENT && flow.quantityReceived > 0) {
+                await tx.product.update({
+                    where: { id: flow.productId },
+                    data: { damagedStock: { increment: Math.floor(flow.quantityReceived) } }
+                });
+            }
+            if (flow.stage === STAGES.READY_FOR_PROCUREMENT) {
+                await closeMaterials(tx, flow);
+            }
+
+            await moveStage(tx, flowId, [STAGES.AWAITING_PROCUREMENT, STAGES.RETURNED_TO_PROCUREMENT, STAGES.READY_FOR_PROCUREMENT],
+                STAGES.CANCELLED, { rejectReason: reason }, req, reason);
+        }, { timeout: 30000, maxWait: 10000 });
+        res.json({ message: 'Mchakato umeghairiwa.', flow: await loadFlow(prisma, flowId) });
     } catch (err) { fail(res, err, 'cancel'); }
 }
 
 module.exports = {
-    STAGES, listFlows, summary, listMaterials, createFlow, dispatchToProduction,
+    STAGES, listFlows, summary, listMaterials, getFlow, createFlow, dispatchToProduction,
     startProduction, completeProduction, receiveFromProduction, releaseToSales,
     acceptFlow, returnFlow, cancelFlow
 };

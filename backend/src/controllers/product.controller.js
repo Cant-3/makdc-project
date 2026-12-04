@@ -189,6 +189,14 @@ async function deleteProduct(req, res) {
     try {
         const { id } = req.params;
 
+        // 🆕 Bidhaa iliyo katikati ya Product Flow haifutwi
+        const activeFlows = await prisma.productFlow.count({
+            where: { productId: parseInt(id), stage: { notIn: ['LISTED', 'CANCELLED'] } }
+        });
+        if (activeFlows > 0) {
+            return res.status(400).json({ error: 'Bidhaa hii bado iko kwenye Product Flow. Ighairi kwanza kupitia Product Flow.' });
+        }
+
         const product = await prisma.product.delete({
             where: { id: parseInt(id) }
         });
@@ -211,6 +219,9 @@ async function deleteProduct(req, res) {
         console.error('❌ Delete product error:', err);
         if (err.code === 'P2025') {
             return res.status(404).json({ error: 'Product not found.' });
+        }
+        if (err.code === 'P2003') {
+            return res.status(400).json({ error: 'Bidhaa hii ina historia (production/orders) kwa hiyo haiwezi kufutwa. Iweke INACTIVE badala yake.' });
         }
         res.status(500).json({ error: 'Failed to delete product.' });
     }

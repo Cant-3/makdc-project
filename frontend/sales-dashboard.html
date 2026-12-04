@@ -2835,6 +2835,10 @@
                     <a onclick="ProductFlow.openNew()" data-tooltip="Add Product">
                         <span>➕</span> Add Product
                     </a>
+                    <a onclick="ProductFlow.open(event)" data-tooltip="Product Flow">
+                        <span>🔄</span> Product Flow
+                        <span class="sub-count" id="pfNavBadge" style="display:none">0</span>
+                    </a>
                 </div>
             </div>
 
@@ -3397,11 +3401,17 @@
                     </div>
                 </div>
 
+                <!-- 🔄 PRODUCT FLOW TAB -->
+            <div class="tab-content" id="tab-product-flow"><div id="pfRoot"></div></div>
+
                 <div class="tab-content" id="tab4">
                     <div class="section-card">
                         <div class="section-header" style="background:linear-gradient(135deg,#01579B 0%,#0288D1 100%);">
                             <h3 style="color:white;">📦 Product Management</h3>
-                            <button onclick="ProductFlow.openNew()" style="padding:8px 18px;background:var(--gold);color:var(--primary-dark);border:none;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">➕ Add New Product</button>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <button onclick="ProductFlow.open(event)" style="padding:8px 18px;background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.4);border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">🔄 Product Flow <span data-pf-badge style="display:none;background:#ef4444;color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-left:4px;">0</span></button>
+                                <button onclick="ProductFlow.openNew()" style="padding:8px 18px;background:var(--gold);color:var(--primary-dark);border:none;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">➕ Add New Product</button>
+                            </div>
                         </div>
                         <div class="section-body">
                             <div id="salesProductListContainer">

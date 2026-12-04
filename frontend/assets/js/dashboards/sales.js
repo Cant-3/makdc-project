@@ -3008,6 +3008,19 @@ async function submitTransportCounter() {
 let currentSalesProductId = null;
 let salesProductPhoto = '';
 
+// Hatua za Product Flow (kwa orodha ya bidhaa)
+const SALES_FLOW_LABELS = {
+    AWAITING_PROCUREMENT:    { label: '🛒 Procurement',        bg: 'rgba(245,158,11,0.15)', color: '#b45309' },
+    AT_PRODUCTION:           { label: '🏭 Production',         bg: 'rgba(59,130,246,0.15)', color: '#1d4ed8' },
+    IN_PRODUCTION:          { label: '⚙️ Inazalishwa',        bg: 'rgba(139,92,246,0.15)', color: '#6d28d9' },
+    READY_FOR_PROCUREMENT:   { label: '📥 Inapokelewa',        bg: 'rgba(20,184,166,0.15)', color: '#0f766e' },
+    RECEIVED:                { label: '📦 Procurement',        bg: 'rgba(14,165,233,0.15)', color: '#0369a1' },
+    RELEASED_TO_SALES:       { label: '🧾 Subiri kukubali',    bg: 'rgba(249,115,22,0.2)',  color: '#c2410c' },
+    RETURNED_TO_PROCUREMENT: { label: '↩️ Imerudishwa',        bg: 'rgba(239,68,68,0.15)',  color: '#b91c1c' },
+    LISTED:                  { label: '✅ Sokoni',             bg: 'rgba(34,197,94,0.15)',  color: '#16a34a' },
+    CANCELLED:               { label: '🚫 Imeghairiwa',        bg: 'rgba(100,116,139,0.15)', color: '#475569' }
+};
+
 async function loadSalesProducts() {
     const container = document.getElementById('salesProductListContainer');
     if (!container) return;
@@ -3032,12 +3045,17 @@ async function loadSalesProducts() {
                         <th>Price</th>
                         <th>Stock</th>
                         <th>Status</th> 
-                        <th>Sales Ready</th>
+                        <th>Product Flow</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    ${products.map((p, index) => `
+                    ${products.map((p, index) => {
+                        const stage = p.flowStage || 'LISTED';
+                        const fm = SALES_FLOW_LABELS[stage] || { label: stage, bg: 'rgba(100,116,139,0.15)', color: '#475569' };
+                        const isListed = stage === 'LISTED';
+                        const isCancelled = stage === 'CANCELLED';
+                        return `
                         <tr>
                             <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
                             <td>
@@ -3061,16 +3079,22 @@ async function loadSalesProducts() {
                                 </span>
                             </td>
                             <td>
-                                <span style="padding:3px 10px;border-radius:12px;font-size:10px;font-weight:700;background:${p.availableForSale ? 'rgba(34,197,94,0.15)' : 'rgba(245,158,11,0.15)'};color:${p.availableForSale ? '#22c55e' : '#f59e0b'};">
-                                    ${p.availableForSale ? '✅ READY' : '⏳ PENDING'}
+                                <span style="padding:3px 10px;border-radius:12px;font-size:10px;font-weight:700;background:${fm.bg};color:${fm.color};white-space:nowrap;">
+                                    ${fm.label}
                                 </span>
                             </td>
-                            <td>
-                                <button onclick="openSalesEditProductModal(${p.id})" style="padding:5px 10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;margin-right:4px;">🖋️</button>
-                                <button onclick="deleteSalesProduct(${p.id}, '${esc(p.name)}')" style="padding:5px 10px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🗑️</button>
+                            <td style="white-space:nowrap;">
+                                ${isListed ? `
+                                    <button onclick="openSalesEditProductModal(${p.id})" title="Edit" style="padding:5px 10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;margin-right:4px;">🖋️</button>
+                                    <button onclick="deleteSalesProduct(${p.id}, this.dataset.name)" data-name="${esc(p.name)}" title="Delete" style="padding:5px 10px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🗑️</button>
+                                ` : isCancelled ? `
+                                    <button onclick="deleteSalesProduct(${p.id}, this.dataset.name)" data-name="${esc(p.name)}" title="Delete" style="padding:5px 10px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🗑️</button>
+                                ` : `
+                                    <button onclick="ProductFlow.focusProduct(this.dataset.name)" data-name="${esc(p.name)}" title="Fuatilia kwenye Product Flow" style="padding:5px 10px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🔄 Fuatilia</button>
+                                `}
                             </td>
                         </tr>
-                    `).join('')}
+                    `;}).join('')}
                 </tbody>
             </table>
         `;
@@ -3081,6 +3105,8 @@ async function loadSalesProducts() {
 }
 
 function openSalesProductModal() {
+    // Bidhaa mpya sasa inapitia Product Flow (Procurement → Production → Sales)
+    if (typeof ProductFlow !== 'undefined') { ProductFlow.openNew(); return; }
     currentSalesProductId = null;
     salesProductPhoto = '';
 
@@ -3199,16 +3225,18 @@ async function saveSalesProduct() {
         return;
     }
 
+    if (!currentSalesProductId) {
+        statusDiv.className = 'status-msg error';
+        statusDiv.textContent = '⚠ Bidhaa mpya inaongezwa kupitia Product Flow.';
+        if (typeof ProductFlow !== 'undefined') { closeModal('salesProductModal'); ProductFlow.openNew(); }
+        return;
+    }
+
     const original = setButtonLoading(saveBtn, '⏳ Saving...');
 
     try {
-        if (currentSalesProductId) {
-            await API.updateProduct(currentSalesProductId, data);
-            showToast('✅ Product updated!', 'success');
-        } else {
-            await API.createProduct(data);
-            showToast('✅ Product created!', 'success');
-        }
+        await API.updateProduct(currentSalesProductId, data);
+        showToast('✅ Product updated!', 'success');
 
         statusDiv.className = 'status-msg success';
         statusDiv.textContent = '✓ Saved successfully!';
@@ -3226,7 +3254,7 @@ async function saveSalesProduct() {
 }
 
 async function deleteSalesProduct(id, name) {
-    const confirmed = confirm(`Delete product "${name}"? This cannot be undone.`);
+    const confirmed = confirm(`Delete product "${name || ''}"? This cannot be undone.`);
     if (!confirmed) return;
     
     try {

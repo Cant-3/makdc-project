@@ -464,6 +464,20 @@ exports.submitQC = async (req, res) => {
                 await tx.product.update({
                     where: { id: batch.productId }, data: { damagedStock: { increment: batch.quantityGood } }
                 });
+                // 🆕 Batch ya Product Flow: punguza bidhaa nzuri za flow ili Procurement asipokee zilizofeli QC
+                if (batch.flowId) {
+                    const flow = await tx.productFlow.findUnique({ where: { id: batch.flowId } });
+                    if (flow) {
+                        if (!['READY_FOR_PROCUREMENT', 'AT_PRODUCTION', 'IN_PRODUCTION'].includes(flow.stage)) {
+                            throw new Error('Flow hii tayari imepokelewa na Procurement; QC haiwezi kubadilishwa sasa.');
+                        }
+                        const dec = Math.min(batch.quantityGood, flow.quantityGood);
+                        await tx.productFlow.update({
+                            where: { id: flow.id },
+                            data: { quantityGood: { decrement: dec }, quantityDamaged: { increment: dec } }
+                        });
+                    }
+                }
                 return updatedBatch;
             }
         }, { timeout: 30000, maxWait: 10000 });

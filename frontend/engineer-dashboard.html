@@ -1657,6 +1657,12 @@
                 <span class="nav-num"></span>
             </a>
 
+            <!-- 🔄 PRODUCT FLOW -->
+            <a href="#" onclick="ProductFlow.open(event); return false;" data-tooltip="Product Flow">
+                <span style="font-size:18px;">🔄</span><span class="nav-text">Product Flow</span>
+                <span class="pf-badge-nav" id="pfNavBadge">0</span>
+            </a>
+
             <!-- 2. RAW MATERIALS -->
             <a href="#" class="has-submenu" onclick="toggleSubmenu(event, 'sub-raw')" data-tooltip="Raw Materials">
                 <div style="display:flex; align-items:center; gap:10px;">
@@ -2197,6 +2203,9 @@
                     </div>
                 </div>
             </div>
+            <!-- 🔄 PRODUCT FLOW TAB -->
+            <div class="tab-content" id="tab-product-flow"><div id="pfRoot"></div></div>
+
             <!-- ===== TAB 4: STOCK ===== -->
             <div class="tab-content" id="tab4">
                 <div class="dashboard-stats compact-stats" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 16px;">
