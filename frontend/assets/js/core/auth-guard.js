@@ -1,10 +1,4 @@
-// ================================================================
-// MAK DC INVESTMENT — AUTH GUARD
-// ================================================================
 
-// ================================================================
-// 🆕 CACHE CONTROL + BACK BUTTON PROTECTION
-// ================================================================
 if (typeof window !== 'undefined' && window.history) {
     // Futa cache ya "Back" kwenye kila page load
     window.history.pushState(null, '', window.location.href);
@@ -21,9 +15,6 @@ if (typeof window !== 'undefined' && window.history) {
     });
 }
 
-// ================================================================
-// 🆕 PROTECT PAGE — Check token expiry + role
-// ================================================================
 function protectPage(...allowedRoles) {
     // 1. Check token expired kwanza
     if (Auth.isTokenExpired()) {
