@@ -248,7 +248,293 @@ async function loadFinanceDashboard() {
         cpToast('Error', 'Failed to load orders: ' + err.message, 'error');
     }
 }
+// ================================================================
+// MODERN CASH INFLOW RENDERERS (BLUE EXECUTIVE UI)
+// ================================================================
+let allFinanceOrdersCache = [];
+let allOrdersSearchQuery = '';
+let allOrdersStatusFilter = '';
 
+function buildCashInflowHero(eyebrow, title, subtitle, countText = '') {
+    return `
+        <div style="background:linear-gradient(135deg,#01579B 0%,#0288D1 100%);border-radius:16px;padding:22px 26px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;border-bottom:3px solid #d4af37;box-shadow:0 8px 24px rgba(2,136,209,.18);">
+            <div>
+                <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#fde68a;">${eyebrow}</div>
+                <h2 style="font-size:21px;margin:3px 0 4px;color:#fff;font-weight:900;">${title}</h2>
+                <p style="margin:0;color:rgba(255,255,255,.85);font-size:13px;">${subtitle}</p>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                ${countText ? `<span style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:7px 14px;border-radius:99px;font-size:12px;font-weight:800;">${countText}</span>` : ''}
+                <button type="button" onclick="refreshAll()" style="border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 15px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 Refresh</button>
+            </div>
+        </div>`;
+}
+
+function getOrderStatusBadge(status) {
+    const map = {
+        'pending':           ['⏳ Pending (Sales)',    '#fffbeb', '#b45309'],
+        'ready-for-finance': ['📤 Ready for Finance',  '#e0f2fe', '#0369a1'],
+        'awaiting-payment':  ['⏳ Awaiting Payment',   '#ffedd5', '#c2410c'],
+        'postpaid-approved': ['🚚 Postpaid (Delivery)','#e0e7ff', '#4338ca'],
+        'paid':              ['✅ Paid',               '#dcfce7', '#15803d'],
+        'delivered':         ['📦 Delivered',          '#dbeafe', '#1d4ed8'],
+        'completed':         ['🎉 Completed',          '#dcfce7', '#15803d'],
+        'rejected':          ['❌ Rejected',           '#fee2e2', '#b91c1c']
+    };
+    const [label, bg, color] = map[status] || [(status || '—').toUpperCase(), '#f1f5f9', '#475569'];
+    return `<span style="display:inline-block;padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:800;background:${bg};color:${color};white-space:nowrap;">${label}</span>`;
+}
+
+function getOrderActionsHtml(order) {
+    const btns = [`<button onclick="viewFinanceOrder('${esc(order.orderId)}')" title="View Details" style="padding:7px 12px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">👁 View</button>`];
+
+    if (order.status === 'ready-for-finance') {
+        btns.push(`<button onclick="openSetupPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup</button>`);
+    } else if (order.status === 'awaiting-payment') {
+        btns.push(`<button onclick="openVerifyPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>`);
+    } else if (order.status === 'postpaid-approved') {
+        btns.push(`<span style="padding:6px 10px;background:#eef2ff;color:#4338ca;border-radius:8px;font-size:11px;font-weight:700;">🚚 With Sales</span>`);
+    } else if (order.status === 'delivered' && order.paymentType === 'postpaid' && !order.receiptNumber) {
+        btns.push(`<button onclick="openVerifyPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Record Payment</button>`);
+    }
+
+    if (order.receiptNumber) {
+        btns.push(`<button onclick="viewOrderReceipt('${esc(order.orderId)}')" style="padding:7px 13px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">🧾 Receipt</button>`);
+    }
+
+    return `<div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap;">${btns.join('')}</div>`;
+}
+
+function renderModernOrderTable(orders, emptyIcon, emptyTitle, emptySub) {
+    if (!orders.length) {
+        return `
+            <div style="text-align:center;padding:54px 20px;color:#64748b;">
+                <div style="font-size:44px;margin-bottom:10px;">${emptyIcon}</div>
+                <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">${emptyTitle}</div>
+                <div style="font-size:13px;">${emptySub}</div>
+            </div>`;
+    }
+
+    return `
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Order ID &amp; Date</th>
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Customer</th>
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Type / Receipt</th>
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Amount</th>
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Status</th>
+                        <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${orders.map(o => {
+                        const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+                        const payType = o.paymentType === 'postpaid'
+                            ? '<span style="font-size:11px;font-weight:800;color:#4338ca;">📅 Post-paid Credit</span>'
+                            : o.paymentType === 'prepaid'
+                                ? '<span style="font-size:11px;font-weight:700;color:#0288D1;">💵 Prepaid</span>'
+                                : '<span style="font-size:11px;color:#94a3b8;">Not set</span>';
+                        return `
+                            <tr style="border-bottom:1px solid #f1f5f9;transition:background .15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
+                                <td style="padding:13px 14px;">
+                                    <div style="font-family:monospace;font-weight:800;color:#0288D1;font-size:13.5px;">${esc(o.orderId)}</div>
+                                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${dateStr}</div>
+                                </td>
+                                <td style="padding:13px 14px;">
+                                    <div style="font-weight:700;color:#0f172a;">${esc(o.customerName || '—')}</div>
+                                    <div style="font-size:11.5px;color:#64748b;">${esc(o.phone || '—')}</div>
+                                </td>
+                                <td style="padding:13px 14px;">
+                                    ${payType}
+                                    ${o.receiptNumber ? `<div style="font-family:monospace;font-size:11px;color:#16a34a;font-weight:800;margin-top:2px;">🧾 ${esc(o.receiptNumber)}</div>` : ''}
+                                </td>
+                                <td style="padding:13px 14px;">
+                                    <strong style="font-size:14px;color:#0f172a;">TSh ${Number(o.grandTotal || o.totalAmount || 0).toLocaleString()}</strong>
+                                </td>
+                                <td style="padding:13px 14px;">${getOrderStatusBadge(o.status)}</td>
+                                <td style="padding:13px 14px;text-align:right;">${getOrderActionsHtml(o)}</td>
+                            </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>`;
+}
+
+// 1. ALL ORDERS
+function renderAllOrders(orders) {
+    const container = document.getElementById('allOrdersContainer');
+    if (!container) return;
+
+    allFinanceOrdersCache = Array.isArray(orders) ? orders : [];
+    prefetchOrders(allFinanceOrdersCache);
+
+    const oldHead = container.closest('.orders-section')?.querySelector('.orders-header');
+    if (oldHead) oldHead.style.display = 'none';
+
+    const filtered = allFinanceOrdersCache.filter(o => {
+        if (allOrdersStatusFilter && o.status !== allOrdersStatusFilter) return false;
+        if (allOrdersSearchQuery) {
+            const hay = `${o.orderId} ${o.customerName} ${o.phone} ${o.receiptNumber || ''}`.toLowerCase();
+            if (!hay.includes(allOrdersSearchQuery)) return false;
+        }
+        return true;
+    });
+
+    container.innerHTML = `
+        ${buildCashInflowHero('💰 Cash Inflow · Master Ledger', '📦 All Customer Orders', 'Orodha kamili ya oda zote za kampuni, hali za malipo, na risiti zilizotolewa.', `${allFinanceOrdersCache.length} Total`)}
+        
+        <div style="background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04);">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:center;justify-content:space-between;">
+                <input type="text" id="allOrdersSearch" value="${esc(allOrdersSearchQuery)}" oninput="allOrdersSearchQuery = this.value.toLowerCase(); renderAllOrders(allFinanceOrdersCache);" placeholder="🔍 Tafuta Order ID, Mteja, Simu, au Risiti..." style="flex:1;min-width:260px;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;background:#f8fafc;">
+                <select id="allOrdersStatusFilter" onchange="allOrdersStatusFilter = this.value; renderAllOrders(allFinanceOrdersCache);" style="padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;background:#f8fafc;font-weight:700;color:#334155;">
+                    <option value="">All Statuses</option>
+                    <option value="ready-for-finance" ${allOrdersStatusFilter === 'ready-for-finance' ? 'selected' : ''}>📤 Ready for Finance</option>
+                    <option value="awaiting-payment" ${allOrdersStatusFilter === 'awaiting-payment' ? 'selected' : ''}>⏳ Awaiting Payment</option>
+                    <option value="postpaid-approved" ${allOrdersStatusFilter === 'postpaid-approved' ? 'selected' : ''}>🚚 Postpaid Approved</option>
+                    <option value="paid" ${allOrdersStatusFilter === 'paid' ? 'selected' : ''}>✅ Paid</option>
+                    <option value="delivered" ${allOrdersStatusFilter === 'delivered' ? 'selected' : ''}>📦 Delivered</option>
+                    <option value="completed" ${allOrdersStatusFilter === 'completed' ? 'selected' : ''}>🎉 Completed</option>
+                    <option value="pending" ${allOrdersStatusFilter === 'pending' ? 'selected' : ''}>⏳ Pending (Sales)</option>
+                </select>
+            </div>
+            
+            ${renderModernOrderTable(filtered, '📭', 'No Orders Found', 'Hakuna oda inayolingana na vichujio ulivyochagua.')}
+        </div>
+    `;
+}
+
+// 2. PENDING PAYMENT (READY FOR FINANCE)
+function renderPendingOrders(orders) {
+    const container = document.getElementById('pendingOrdersContainer');
+    if (!container) return;
+
+    const safeOrders = Array.isArray(orders) ? orders : [];
+    prefetchOrders(safeOrders);
+
+    const oldHead = container.closest('.orders-section')?.querySelector('.orders-header');
+    if (oldHead) oldHead.style.display = 'none';
+
+    container.innerHTML = `
+        ${buildCashInflowHero('💰 Cash Inflow · Payment Setup Queue', '💳 Pending Payment Setup', 'Oda zilizokamilika Sales na zinazosubiri uweke utaratibu wa malipo (Cash, Bank/Mobile, au Post-paid Contract).', `${safeOrders.length} Pending`)} 
+        <div style="background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04);"> 
+            ${renderModernOrderTable(safeOrders, '✅', 'All Caught Up!', 'Hakuna oda mpya inayongoja kuwekewa utaratibu wa malipo.')} 
+        </div>`;
+}
+
+// 3. AWAITING PAYMENT (VERIFICATION QUEUE)
+function renderAwaitingOrders(orders) {
+    const container = document.getElementById('awaitingOrdersContainer');
+    if (!container) return;
+
+    const safeOrders = Array.isArray(orders) ? orders : [];
+    prefetchOrders(safeOrders);
+
+    const oldHead = container.closest('.orders-section')?.querySelector('.orders-header');
+    if (oldHead) oldHead.style.display = 'none';
+
+    container.innerHTML = `
+        ${buildCashInflowHero('💰 Cash Inflow · Verification Queue', '⏳ Awaiting Payment Verification', 'Oda zilizopewa maelekezo ya malipo — thibitisha malipo yakipokelewa na pakia nakala ya risiti.', `${safeOrders.length} Awaiting`)} 
+        <div style="background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04);"> 
+            ${renderModernOrderTable(safeOrders, '📭', 'No Awaiting Payments', 'Hakuna oda inayosubiri uthibitisho wa malipo kwa sasa.')} 
+        </div>`;
+}
+
+// 4. PAID ORDERS
+function renderPaidOrders(orders) {
+    const container = document.getElementById('paidOrdersContainer');
+    if (!container) return;
+
+    const safeOrders = Array.isArray(orders) ? orders : [];
+    prefetchOrders(safeOrders);
+
+    const oldHead = container.closest('.orders-section')?.querySelector('.orders-header');
+    if (oldHead) oldHead.style.display = 'none';
+
+    const totalPaidVal = safeOrders.reduce((s, o) => s + Number(o.grandTotal || o.totalAmount || 0), 0);
+
+    container.innerHTML = `
+        ${buildCashInflowHero('💰 Cash Inflow · Confirmed Collections', '✅ Paid & Settled Orders', 'Oda zote ambazo malipo yake yamethibitishwa na risiti zimetolewa.', `TSh ${totalPaidVal.toLocaleString()}`)} 
+        <div style="background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04);"> 
+            ${renderModernOrderTable(safeOrders, '💵', 'No Paid Orders Yet', 'Oda zilizolipiwa zitaonekana hapa.')} 
+        </div>`;
+}
+
+// 5. RECEIPTS LIST
+function renderReceiptsList() {
+    const container = document.getElementById('receiptsContainer');
+    if (!container) return;
+
+    const oldHead = container.closest('.orders-section')?.querySelector('.orders-header');
+    if (oldHead) oldHead.style.display = 'none';
+
+    let filtered = allReceipts;
+    if (currentReceiptFilter) {
+        filtered = allReceipts.filter(r =>
+            (r.receiptNumber || '').toLowerCase().includes(currentReceiptFilter) ||
+            (r.orderId || '').toLowerCase().includes(currentReceiptFilter) ||
+            (r.customerName || '').toLowerCase().includes(currentReceiptFilter) ||
+            (r.phone || '').toLowerCase().includes(currentReceiptFilter)
+        );
+    }
+
+    container.innerHTML = `
+        ${buildCashInflowHero('💰 Cash Inflow · Official Tax & Payment Receipts', '🧾 Issued Receipts Register', 'Kumbukumbu ya risiti zote rasmi zilizotolewa kwa wateja baada ya uthibitisho wa malipo.', `${allReceipts.length} Receipts`)} 
+        <div style="background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04);"> 
+            <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;"> 
+                <input type="text" id="receiptSearchInput" value="${esc(currentReceiptFilter)}" oninput="filterReceipts()" placeholder="🔍 Tafuta namba ya risiti (RCPT-...), Order ID, au mteja..." style="width:100%;max-width:420px;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;background:#f8fafc;"> 
+            </div>
+            
+            ${!filtered.length ? `
+                <div style="text-align:center;padding:54px 20px;color:#64748b;">
+                    <div style="font-size:44px;margin-bottom:10px;">🧾</div>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">${currentReceiptFilter ? 'No Matching Receipts' : 'No Receipts Issued Yet'}</div>
+                    <div style="font-size:13px;">Risiti zitatokea hapa mara baada ya malipo kuthibitishwa.</div>
+                </div>
+            ` : `
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead>
+                            <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Receipt No.</th>
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Order ID</th>
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Customer</th>
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Amount Paid</th>
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;">Issued Date</th>
+                                <th style="padding:12px 14px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.4px;text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filtered.map(o => `
+                                <tr style="border-bottom:1px solid #f1f5f9;transition:background .15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
+                                    <td style="padding:13px 14px; font-family:monospace; font-weight:800; color:#16a34a;">
+                                        🧾 ${esc(o.receiptNumber)}
+                                    </td>
+                                    <td style="padding:13px 14px; font-family:monospace; color:#0288D1;">
+                                        ${esc(o.orderId)}
+                                    </td>
+                                    <td style="padding:13px 14px;">
+                                        <b>${esc(o.customerName || '—')}</b><br>
+                                        <small style="color:#64748b;">${esc(o.phone || '—')}</small>
+                                    </td>
+                                    <td style="padding:13px 14px; font-weight:800; color:#0f172a;">
+                                        TSh ${Number(o.grandTotal || o.totalAmount || 0).toLocaleString()}
+                                    </td>
+                                    <td style="padding:13px 14px; color:#475569; font-size:12px;">
+                                        ${o.receiptIssuedAt ? new Date(o.receiptIssuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                                    </td>
+                                    <td style="padding:13px 14px; text-align:right;">
+                                        <button onclick="viewOrderReceipt('${esc(o.orderId)}')" style="padding:7px 12px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">👁 View</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `} 
+        </div>`;
+}
 function prefetchOrders(orders) {
     if (!Array.isArray(orders)) return;
     orders.slice(0, 10).forEach(o => {
@@ -259,149 +545,6 @@ function prefetchOrders(orders) {
     });
 }
 
-function renderAllOrders(orders) {
-    const container = document.getElementById('allOrdersContainer');
-    if (!container) return;
-
-    const safeOrders = Array.isArray(orders) ? orders : [];
-    prefetchOrders(safeOrders);
-
-    if (safeOrders.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:50px;color:var(--gray-400);"><span style="font-size:50px;display:block;margin-bottom:12px;">📭</span><div style="font-size:16px;font-weight:700;">No Orders Found</div></div>`;
-        return;
-    }
-
-    const statusColors = {
-        'pending':              { bg: 'rgba(245,158,11,0.15)',  color: '#f59e0b', icon: '⏳', label: 'PENDING' },
-        'ready-for-finance':    { bg: 'rgba(20,184,166,0.15)',  color: '#14b8a6', icon: '📤', label: 'READY FOR FINANCE' },
-        'awaiting-payment':     { bg: 'rgba(245,158,11,0.15)',  color: '#f59e0b', icon: '⏳', label: 'AWAITING PAYMENT' },
-        'postpaid-approved':    { bg: 'rgba(79,70,229,0.15)',   color: '#4f46e5', icon: '📅', label: 'POSTPAID APPROVED' },
-        'paid':                 { bg: 'rgba(34,197,94,0.15)',   color: '#22c55e', icon: '✅', label: 'PAID' },
-        'delivered':            { bg: 'rgba(34,197,94,0.15)',   color: '#22c55e', icon: '🚚', label: 'DELIVERED' },
-        'completed':            { bg: 'rgba(22,163,74,0.15)',   color: '#16a34a', icon: '✅', label: 'COMPLETED' },
-        'rejected':             { bg: 'rgba(239,68,68,0.15)',   color: '#ef4444', icon: '❌', label: 'REJECTED' }
-    };
-
-    container.innerHTML = `<div style="background:white;border-radius:12px;overflow:hidden;border:1px solid var(--gray-200);">
-        ${safeOrders.map(order => {
-            const sc = statusColors[order.status] || { bg: 'rgba(148,163,184,0.15)', color: '#64748b', icon: '📋', label: (order.status || 'unknown').toUpperCase() };
-            return `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--gray-100);gap:12px;flex-wrap:wrap;">
-                    <div style="flex:1;min-width:220px;">
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-                            <span style="font-family:monospace;font-weight:700;color:var(--primary);">${esc(order.orderId)}</span>
-                            <span style="font-size:9px;font-weight:800;padding:3px 8px;border-radius:10px;background:${sc.bg};color:${sc.color};text-transform:uppercase;letter-spacing:0.5px;">${sc.icon} ${sc.label}</span>
-                        </div>
-                        <div style="font-size:13px;font-weight:600;">${esc(order.customerName || '—')}</div>
-                        <div style="font-size:12px;color:var(--gray-500);">${esc(order.phone || '—')}</div>
-                        ${order.receiptNumber ? `<div style="font-size:11px;color:#16a34a;font-weight:700;margin-top:2px;">🧾 ${esc(order.receiptNumber)}</div>` : ''}
-                    </div>
-                    <span style="font-weight:800;color:var(--primary);">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-                    <div style="display:flex;gap:6px;">
-                        <button onclick="viewFinanceOrder('${order.orderId}')" title="View Order" style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">👁</button>
-                        ${order.status === 'ready-for-finance' ? `<button onclick="openSetupPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup</button>` : ''}
-                        ${(order.status === 'awaiting-payment' || order.status === 'postpaid-approved') ? `<button onclick="openVerifyPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>` : ''}
-                        ${order.receiptNumber ? `<button onclick="viewOrderReceipt('${order.orderId}')" style="padding:8px 14px;background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;">🧾 Receipt</button>` : ''}
-                    </div>
-                </div>
-            `;
-        }).join('')}
-    </div>`;
-}
-
-function renderPendingOrders(orders) {
-    const container = document.getElementById('pendingOrdersContainer');
-    if (!container) return;
-    const safeOrders = Array.isArray(orders) ? orders : [];
-    prefetchOrders(safeOrders);
-
-    if (safeOrders.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:50px;color:var(--gray-400);"><span style="font-size:50px;display:block;margin-bottom:12px;">✅</span><div style="font-size:16px;font-weight:700;">No Orders Pending</div></div>`;
-        return;
-    }
-    container.innerHTML = `<div style="background:white;border-radius:12px;overflow:hidden;border:1px solid var(--gray-200);">
-        ${safeOrders.map(order => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--gray-100);gap:12px;flex-wrap:wrap;">
-                <div style="flex:1;min-width:200px;">
-                    <div style="font-family:monospace;font-weight:700;color:var(--primary);">${esc(order.orderId)}</div>
-                    <div style="font-size:13px;font-weight:600;">${esc(order.customerName || '—')}</div>
-                    <div style="font-size:12px;color:var(--gray-500);">${esc(order.phone || '—')}</div>
-                </div>
-                <span style="font-weight:800;color:var(--primary);">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-                <div style="display:flex;gap:6px;">
-                    <button onclick="viewFinanceOrder('${order.orderId}')" title="View Order" style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">👁</button>
-                    <button onclick="openSetupPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup Payment</button>
-                </div>
-            </div>
-        `).join('')}
-    </div>`;
-}
-
-function renderAwaitingOrders(orders) {
-    const container = document.getElementById('awaitingOrdersContainer');
-    if (!container) return;
-    const safeOrders = Array.isArray(orders) ? orders : [];
-    prefetchOrders(safeOrders);
-
-    if (safeOrders.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:50px;color:var(--gray-400);"><span style="font-size:50px;display:block;margin-bottom:12px;">📭</span><div style="font-size:16px;font-weight:700;">No Awaiting Payments</div></div>`;
-        return;
-    }
-    container.innerHTML = `<div style="background:white;border-radius:12px;overflow:hidden;border:1px solid var(--gray-200);">
-        ${safeOrders.map(order => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--gray-100);gap:12px;flex-wrap:wrap;">
-                <div style="flex:1;min-width:200px;">
-                    <div style="font-family:monospace;font-weight:700;color:var(--primary);">${esc(order.orderId)}</div>
-                    <div style="font-size:13px;font-weight:600;">${esc(order.customerName || '—')}</div>
-                </div>
-                <span style="font-weight:800;color:var(--primary);">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-                <div style="display:flex;gap:6px;">
-                    <button onclick="viewFinanceOrder('${order.orderId}')" title="View Order" style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">👁</button>
-                    <button onclick="openVerifyPaymentModal('${order.orderId}')" style="padding:8px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>
-                </div>
-            </div>
-        `).join('')}
-    </div>`;
-}
-
-function renderPaidOrders(orders) {
-    const container = document.getElementById('paidOrdersContainer');
-    if (!container) return;
-    const safeOrders = Array.isArray(orders) ? orders : [];
-    prefetchOrders(safeOrders);
-
-    if (safeOrders.length === 0) {
-        container.innerHTML = `
-            <div style="text-align:center;padding:50px;color:var(--gray-400);">
-                <span style="font-size:50px;display:block;margin-bottom:12px;">💵</span>
-                <div style="font-size:16px;font-weight:700;">No Paid Orders Yet</div>
-                <div style="font-size:13px;margin-top:6px;">Orders with confirmed payments will appear here.</div>
-            </div>
-        `;
-        return;
-    }
-
-    container.innerHTML = `<div style="background:white;border-radius:12px;overflow:hidden;border:1px solid var(--gray-200);">
-        ${safeOrders.map(order => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--gray-100);gap:12px;flex-wrap:wrap;border-left:4px solid #22c55e;background:linear-gradient(90deg, rgba(34,197,94,0.04), transparent);">
-                <div style="flex:1;min-width:220px;">
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-                        <span style="font-family:monospace;font-weight:700;color:var(--primary);">${esc(order.orderId)}</span>
-                        <span style="font-size:9px;font-weight:800;padding:3px 10px;border-radius:10px;background:rgba(34,197,94,0.15);color:#22c55e;text-transform:uppercase;letter-spacing:0.5px;">✅ PAID</span>
-                    </div>
-                    <div style="font-size:13px;font-weight:600;">${esc(order.customerName || '—')}</div>
-                    <div style="font-size:12px;color:var(--gray-500);">${esc(order.phone || '—')}</div>
-                    ${order.receiptNumber ? `<div style="font-size:11px;color:#16a34a;font-weight:700;margin-top:2px;">🧾 ${esc(order.receiptNumber)}</div>` : ''}
-                </div>
-                <span style="font-weight:800;color:#22c55e;font-size:16px;">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-                <div style="display:flex;gap:6px;">
-                    <button onclick="viewFinanceOrder('${order.orderId}')" title="View Order" style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">👁</button>
-                    ${order.receiptNumber ? `<button onclick="viewOrderReceipt('${order.orderId}')" style="padding:8px 14px;background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;">🧾 Receipt</button>` : ''}
-                </div>
-            </div>
-        `).join('')}
-    </div>`;
-}
 async function viewFinanceOrder(orderId) {
     const modal = document.getElementById('viewOrderModal');
     const body = document.getElementById('viewOrderBody');
@@ -512,59 +655,7 @@ async function financeMarkPaid(id) {
         showToast('❌ ' + err.message, 'error');
     }
 }
-function renderFinanceOrderView(order) {
-    const body = document.getElementById('viewOrderBody');
-    const statusPill = document.getElementById('viewOrderStatusPill');
-    if (!body) return;
 
-    if (statusPill) {
-        statusPill.textContent = (order.status || 'pending').toUpperCase();
-        const colors = {
-            'pending': 'background:#f59e0b;color:white;',
-            'ready-for-finance': 'background:#14b8a6;color:white;',
-            'awaiting-payment': 'background:#f59e0b;color:white;',
-            'postpaid-approved': 'background:#4f46e5;color:white;',
-            'paid': 'background:#22c55e;color:white;',
-            'delivered': 'background:#22c55e;color:white;',
-            'completed': 'background:#16a34a;color:white;',
-            'rejected': 'background:#ef4444;color:white;'
-        };
-        statusPill.style.cssText = colors[order.status] || 'background:#f59e0b;color:white;';
-    }
-
-    const itemsHtml = (order.items || []).map(item => `
-        <div class="order-item-row">
-            <span class="item-name"><span class="item-qty">${item.quantity}×</span>${esc(item.productName)}</span>
-            <span class="item-price">TSh ${Number(item.subtotal || 0).toLocaleString()}</span>
-        </div>
-    `).join('') || '<div style="padding:10px;color:#94a3b8;text-align:center;">No items</div>';
-
-    body.innerHTML = `
-        <div style="background:rgba(20,184,166,0.06); border-left:4px solid #14b8a6; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
-            <div style="font-size:10px;color:#0f766e;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:4px;">Order ID</div>
-            <div style="font-family:monospace;font-size:15px;font-weight:800;color:#134e4a;">${esc(order.orderId)}</div>
-        </div>
-
-        <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--gray-100);">👤 Customer Information</div>
-        <div class="info-row"><span class="label">Name</span><span class="value">${esc(order.customerName || '—')}</span></div>
-        <div class="info-row"><span class="label">Phone</span><span class="value">${esc(order.phone || '—')}</span></div>
-        <div class="info-row"><span class="label">Email</span><span class="value">${esc(order.email || '—')}</span></div>
-        <div class="info-row"><span class="label">Location</span><span class="value">${esc(order.district || '—')}, ${esc(order.region || '—')}</span></div>
-        <div class="info-row"><span class="label">Payment Type</span><span class="value">${esc(order.paymentType || '—')}</span></div>
-        ${order.receiptNumber ? `<div class="info-row"><span class="label">Receipt #</span><span class="value" style="font-family:monospace;color:#16a34a;">${esc(order.receiptNumber)}</span></div>` : ''}
-
-        <div style="margin-top:16px; padding-top:12px; border-top:2px solid #e5e7eb;">
-            <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;">🛒 Items Purchased</div>
-            <div style="background:var(--gray-50);border-radius:10px;padding:12px 16px;border:1px solid var(--gray-200);">${itemsHtml}</div>
-            <div class="info-row" style="margin-top:10px; padding-top:12px; border-top:2px solid var(--gold); font-size:15px;">
-                <span class="label" style="font-weight:800;">GRAND TOTAL</span>
-                <span class="value" style="color:var(--gold); font-size:18px; font-weight:900;">TSh ${Number(order.totalAmount || 0).toLocaleString()}</span>
-            </div>
-        </div>
-
-        ${order.notes ? `<div style="margin-top:16px;padding:12px 16px;background:rgba(245,158,11,0.06);border-left:3px solid #f59e0b;border-radius:8px;font-size:12px;color:#78350f;line-height:1.6;"><strong style="display:block;margin-bottom:4px;text-transform:uppercase;font-size:10px;letter-spacing:1px;">📝 Notes</strong>${esc(order.notes)}</div>` : ''}
-    `;
-}
 let currentSetupOrderId = null;
 async function getOperationsAccounts() {
     try {
@@ -685,84 +776,7 @@ async function confirmSetupPayment() {
         cpToast('Failed', err.message, 'error');
     }
 }
-let currentVerifyOrderId = null;
-async function openVerifyPaymentModal(orderId) {
-    currentVerifyOrderId = orderId;
 
-    try {
-        const order = await API.getOrder(orderId);
-        if (!order) { cpToast('Not Found', 'Order not found', 'error'); return; }
-
-        let modal = document.getElementById('verifyPaymentModal');
-        if (!modal) {
-            const html = `
-                <div class="modal-overlay" id="verifyPaymentModal">
-                    <div class="modal-box" style="max-width:560px;padding:0;overflow:hidden;max-height:92vh;display:flex;flex-direction:column;">
-                        <div style="background:linear-gradient(135deg,#22c55e 0%,#16a34a 100%);padding:20px 26px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
-                            <div style="display:flex;align-items:center;gap:14px;">
-                                <div style="width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:24px;">✅</div>
-                                <div>
-                                    <h3 style="font-size:18px;font-weight:800;color:white;margin:0 0 2px 0;">Verify Payment</h3>
-                                    <p style="font-size:12px;color:rgba(255,255,255,0.85);margin:0;">Confirm payment received & issue receipt</p>
-                                </div>
-                            </div>
-                            <button onclick="closeModal('verifyPaymentModal')" style="background:rgba(255,255,255,0.2);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;">✕</button>
-                        </div>
-                        <div style="padding:22px 26px;overflow-y:auto;flex:1;">
-                            <div style="background:rgba(34,197,94,0.06);border-left:4px solid #22c55e;border-radius:10px;padding:14px 18px;margin-bottom:18px;">
-                                <div style="font-size:10px;color:#166534;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:4px;">Order</div>
-                                <div style="font-family:monospace;font-size:15px;font-weight:800;color:#14532d;" id="verifyOrderIdDisplay">—</div>
-                                <div style="font-size:12px;color:#475569;margin-top:6px;" id="verifyCustomerName">—</div>
-                                <div style="font-size:16px;font-weight:900;color:#16a34a;margin-top:8px;" id="verifyAmount">TSh 0</div>
-                            </div>
-
-                            <div class="cp-form-group">
-                                <label>Payment Reference / Receipt No. <span class="req">*</span></label>
-                                <input type="text" id="verifyPaymentRef" placeholder="e.g., CRDB-REF-12345 / M-Pesa Code">
-                            </div>
-
-                            <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-left:4px solid #f59e0b;border-radius:8px;padding:12px 16px;font-size:12px;color:#78350f;line-height:1.6;">
-                                ⚠️ <strong>Verify Payment:</strong> Confirm that the payment has been received and all transaction details are <strong>accurate</strong>.
-                            </div>
-                        </div>
-                        <div style="padding:14px 26px;background:#f8fafc;border-top:1px solid #e5e7eb;display:flex;gap:12px;justify-content:flex-end;">
-                            <button onclick="closeModal('verifyPaymentModal')" style="padding:11px 24px;background:#e5e7eb;color:#475569;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Cancel</button>
-                            <button onclick="confirmVerifyPayment()" style="padding:11px 24px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">✅ Verify & Issue Receipt</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', html);
-        }
-
-        document.getElementById('verifyOrderIdDisplay').textContent = order.orderId;
-        document.getElementById('verifyCustomerName').textContent = `${order.customerName || '—'} • ${order.phone || '—'}`;
-        document.getElementById('verifyAmount').textContent = 'TSh ' + Number(order.totalAmount || 0).toLocaleString();
-        document.getElementById('verifyPaymentRef').value = order.paymentReference || '';
-
-        document.getElementById('verifyPaymentModal').classList.add('show');
-
-    } catch (err) {
-        cpToast('Failed', err.message, 'error');
-    }
-}
-async function confirmVerifyPayment() {
-    const ref = document.getElementById('verifyPaymentRef').value.trim();
-    if (!ref) {
-        cpToast('Required', 'Payment reference is required.', 'warning');
-        return;
-    }
-
-    try {
-        const result = await API.verifyPayment(currentVerifyOrderId, ref);
-        closeModal('verifyPaymentModal');
-        cpToast('✅ Verified', `Payment verified! Receipt: ${result.receiptNumber || '—'}`, 'success');
-        sessionStorage.removeItem(`order_cache_${currentVerifyOrderId}`);
-        loadFinanceDashboard();
-    } catch (err) {
-        cpToast('Failed', err.message, 'error');
-    }
-}
 async function loadReceipts() {
     const container = document.getElementById('receiptsContainer');
     if (!container) return;
@@ -782,42 +796,7 @@ function filterReceipts() {
     currentReceiptFilter = (document.getElementById('receiptSearchInput')?.value || '').toLowerCase().trim();
     renderReceiptsList();
 }
-function renderReceiptsList() {
-    const container = document.getElementById('receiptsContainer');
-    if (!container) return;
-    let filtered = allReceipts;
-    if (currentReceiptFilter) {
-        filtered = allReceipts.filter(r =>
-            (r.receiptNumber || '').toLowerCase().includes(currentReceiptFilter) ||
-            (r.orderId || '').toLowerCase().includes(currentReceiptFilter) ||
-            (r.customerName || '').toLowerCase().includes(currentReceiptFilter) ||
-            (r.phone || '').toLowerCase().includes(currentReceiptFilter)
-        );
-    }
-    if (filtered.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:50px;color:var(--gray-400);"><span style="font-size:50px;display:block;margin-bottom:12px;">🧾</span><div style="font-size:16px;font-weight:700;">${currentReceiptFilter ? 'No Match' : 'No Receipts Yet'}</div></div>`;
-        return;
-    }
-    container.innerHTML = `<div style="background:white;border-radius:12px;overflow:hidden;border:1px solid var(--gray-200);">
-        ${filtered.map(order => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--gray-100);gap:12px;flex-wrap:wrap;">
-                <div style="flex:1;min-width:220px;">
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                        <span style="font-family:monospace;font-weight:800;color:#0f766e;font-size:14px;">🧾 ${esc(order.receiptNumber)}</span>
-                    </div>
-                    <div style="font-size:14px;font-weight:700;color:#334155;">${esc(order.customerName || '—')}</div>
-                    <div style="font-size:12px;color:#64748b;">📞 ${esc(order.phone || '—')}</div>
-                </div>
-                <div style="text-align:right;">
-                    <div style="font-weight:900;color:#0f766e;font-size:18px;">TSh ${Number(order.totalAmount || 0).toLocaleString()}</div>
-                </div>
-                <div style="display:flex;gap:6px;">
-                    <button onclick="viewOrderReceipt('${order.orderId}')" style="padding:9px 16px;background:linear-gradient(135deg,#0f766e,#134e4a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">🧾 View</button>
-                </div>
-            </div>
-        `).join('')}
-    </div>`;
-}
+
 async function viewOrderReceipt(orderId) {
     try {
         const order = await API.getOrder(orderId);
@@ -13101,30 +13080,274 @@ async function submitFinanceReportToCEO(btn) {
         btn.disabled = false;
     }
 }
-// ================================================================
-// 🆕 TOGGLE PAYMENT FIELDS
-// ================================================================
+// 1. VERIFY PAYMENT MODAL (BLUE THEME + UPLOAD RECEIPT ATTACHMENT)
+let currentVerifyReceiptFile = null;
+
+async function openVerifyPaymentModal(orderId) {
+    currentVerifyOrderId = orderId;
+    currentVerifyReceiptFile = null;
+
+    try {
+        const order = await API.getOrder(orderId);
+        if (!order) { cpToast('Not Found', 'Order not found', 'error'); return; }
+
+        let modal = document.getElementById('verifyPaymentModal');
+        if (modal) modal.remove();
+
+        const html = `
+            <div class="modal-overlay" id="verifyPaymentModal">
+                <div class="modal-box" style="max-width:560px;padding:0;overflow:hidden;max-height:92vh;display:flex;flex-direction:column;">
+                    <div style="background:linear-gradient(135deg,#0288D1 0%,#01579B 100%);padding:20px 26px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;border-bottom:3px solid #d4af37;">
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <div style="width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:24px;">✅</div>
+                            <div>
+                                <h3 style="font-size:18px;font-weight:800;color:white;margin:0 0 2px 0;">Verify Payment</h3>
+                                <p style="font-size:12px;color:rgba(255,255,255,0.85);margin:0;">Confirm payment received &amp; attach receipt slip</p>
+                            </div>
+                        </div>
+                        <button onclick="closeModal('verifyPaymentModal')" style="background:rgba(255,255,255,0.2);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;">✕</button>
+                    </div>
+                    <div style="padding:22px 26px;overflow-y:auto;flex:1;">
+                        <div style="background:rgba(2,136,209,0.06);border-left:4px solid #0288D1;border-radius:10px;padding:14px 18px;margin-bottom:18px;">
+                            <div style="font-size:10px;color:#01579B;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin-bottom:4px;">Order</div>
+                            <div style="font-family:monospace;font-size:15px;font-weight:800;color:#0f172a;" id="verifyOrderIdDisplay">${esc(order.orderId)}</div>
+                            <div style="font-size:12px;color:#475569;margin-top:6px;" id="verifyCustomerName">${esc(order.customerName || '—')} • ${esc(order.phone || '—')}</div>
+                            <div style="font-size:16px;font-weight:900;color:#0288D1;margin-top:8px;" id="verifyAmount">TSh ${Number(order.grandTotal || order.totalAmount || 0).toLocaleString()}</div>
+                        </div>
+
+                        <div class="cp-form-group">
+                            <label>Payment Reference / Receipt No. <span class="req">*</span></label>
+                            <input type="text" id="verifyPaymentRef" value="${esc(order.paymentReference || (!order.paymentAccountId ? 'CASH-' + order.orderId.slice(-6) : ''))}" placeholder="e.g., CASH-001 / CRDB-REF-12345 / M-Pesa Code">
+                        </div>
+
+                        <div class="cp-form-group">
+                            <label>📎 Attach Receipt / Payment Slip (Image or PDF — Max 5MB)</label>
+                            <div style="border:2px dashed #93c5fd;border-radius:10px;padding:14px;text-align:center;background:#f0f9ff;">
+                                <input type="file" id="verifyReceiptFile" accept="image/*,.pdf" onchange="handleVerifyReceiptPick(event)" style="width:100%;">
+                                <div id="verifyReceiptPreview" style="font-size:12px;color:#0288D1;font-weight:700;margin-top:6px;"></div>
+                            </div>
+                        </div>
+
+                        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-left:4px solid #f59e0b;border-radius:8px;padding:12px 16px;font-size:12px;color:#78350f;line-height:1.6;">
+                            ⚠️ <strong>Verify Payment:</strong> Confirm that the payment has been received and any attached receipt is accurate.
+                        </div>
+                    </div>
+                    <div style="padding:14px 26px;background:#f8fafc;border-top:1px solid #e5e7eb;display:flex;gap:12px;justify-content:flex-end;">
+                        <button onclick="closeModal('verifyPaymentModal')" style="padding:11px 24px;background:#e5e7eb;color:#475569;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Cancel</button>
+                        <button onclick="confirmVerifyPayment()" style="padding:11px 24px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">✅ Verify &amp; Issue Receipt</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', html);
+        document.getElementById('verifyPaymentModal').classList.add('show');
+    } catch (err) {
+        cpToast('Failed', err.message, 'error');
+    }
+}
+
+function handleVerifyReceiptPick(ev) {
+    const file = ev.target.files?.[0];
+    const pv = document.getElementById('verifyReceiptPreview');
+    currentVerifyReceiptFile = null;
+    if (!file) { if (pv) pv.textContent = ''; return; }
+    if (file.size > 5 * 1024 * 1024) {
+        cpToast('Too Large', 'File must be under 5MB.', 'warning');
+        ev.target.value = '';
+        return;
+    }
+    const r = new FileReader();
+    r.onload = (e) => {
+        currentVerifyReceiptFile = { name: file.name, type: file.type, size: file.size, data: e.target.result };
+        if (pv) pv.textContent = `📎 Attached: ${file.name}`;
+    };
+    r.readAsDataURL(file);
+}
+
+async function confirmVerifyPayment() {
+    const ref = document.getElementById('verifyPaymentRef').value.trim();
+    if (!ref) {
+        cpToast('Required', 'Payment reference is required.', 'warning');
+        return;
+    }
+
+    try {
+        const result = await API.put(`/orders/${encodeURIComponent(currentVerifyOrderId)}/verify-payment`, {
+            paymentReference: ref,
+            receiptAttachment: currentVerifyReceiptFile
+        });
+        closeModal('verifyPaymentModal');
+        cpToast('✅ Verified', `Payment verified! Receipt: ${result.receiptNumber || '—'}`, 'success');
+        sessionStorage.removeItem(`order_cache_${currentVerifyOrderId}`);
+        loadFinanceDashboard();
+        if (typeof fcLoad === 'function') fcLoad();
+    } catch (err) {
+        cpToast('Failed', err.message, 'error');
+    }
+}
+
+// 2. RENDER ORDER VIEW — Onyesha pia kiambatanisho cha risiti kilichopakiwa
+function renderFinanceOrderView(order) {
+    const body = document.getElementById('viewOrderBody');
+    const statusPill = document.getElementById('viewOrderStatusPill');
+    if (!body) return;
+
+    if (statusPill) {
+        statusPill.textContent = (order.status || 'pending').toUpperCase();
+        const colors = {
+            'pending': 'background:#f59e0b;color:white;',
+            'ready-for-finance': 'background:#0288D1;color:white;',
+            'awaiting-payment': 'background:#f59e0b;color:white;',
+            'postpaid-approved': 'background:#4f46e5;color:white;',
+            'paid': 'background:#22c55e;color:white;',
+            'delivered': 'background:#22c55e;color:white;',
+            'completed': 'background:#16a34a;color:white;',
+            'rejected': 'background:#ef4444;color:white;'
+        };
+        statusPill.style.cssText = colors[order.status] || 'background:#f59e0b;color:white;';
+    }
+
+    const itemsHtml = (order.items || []).map(item => `
+        <div class="order-item-row">
+            <span class="item-name"><span class="item-qty">${item.quantity}×</span>${esc(item.productName)}</span>
+            <span class="item-price">TSh ${Number(item.subtotal || 0).toLocaleString()}</span>
+        </div>
+    `).join('') || '<div style="padding:10px;color:#94a3b8;text-align:center;">No items</div>';
+
+    // Tafuta risiti iliyoambatanishwa kwenye payments
+    const slipAttachments = [];
+    (order.payments || []).forEach(p => {
+        if (p.receiptUrl) {
+            try {
+                const parsed = JSON.parse(p.receiptUrl);
+                if (parsed && parsed.data) slipAttachments.push(parsed);
+            } catch (_) {}
+        }
+    });
+
+    const slipsHtml = slipAttachments.length ? `
+        <div style="margin-top:16px;padding:12px 16px;background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #0288D1;border-radius:10px;">
+            <div style="font-size:11px;font-weight:800;color:#01579B;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">📎 Uploaded Payment Receipt / Slip</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${slipAttachments.map(att => `
+                    <a href="${esc(att.data)}" download="${esc(att.name)}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#0288D1;color:#fff;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;">
+                        ⬇ ${esc(att.name)}
+                    </a>`).join('')}
+            </div>
+        </div>` : '';
+
+    body.innerHTML = `
+        <div class="info-row">
+            <span class="label">Order ID</span>
+            <span class="value" style="font-family:monospace;">${esc(order.orderId)}</span>
+        </div>
+        
+        <div style="margin-top:18px;">
+            <h4 style="font-size:13px;font-weight:800;text-transform:uppercase;color:#0288D1;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+                👤 Customer Information
+            </h4>
+            <div class="info-row"><span class="label">Name</span><span class="value">${esc(order.customerName || '—')}</span></div>
+            <div class="info-row"><span class="label">Phone</span><span class="value">${esc(order.phone || '—')}</span></div>
+            <div class="info-row"><span class="label">Email</span><span class="value">${esc(order.email || '—')}</span></div>
+            <div class="info-row"><span class="label">Location</span><span class="value">${esc(order.district || '—')}, ${esc(order.region || '—')}</span></div>
+            <div class="info-row"><span class="label">Payment Type</span><span class="value">${esc(order.paymentType || '—')}</span></div>
+            ${order.receiptNumber ? `<div class="info-row"><span class="label">Receipt #</span><span class="value" style="font-family:monospace;color:#16a34a;">${esc(order.receiptNumber)}</span></div>` : ''}
+        </div>
+
+        ${slipsHtml}
+
+        <div style="margin-top:18px;">
+            <h4 style="font-size:13px;font-weight:800;text-transform:uppercase;color:#0288D1;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+                🛒 Items Purchased
+            </h4>
+            ${itemsHtml}
+            <div class="info-row" style="margin-top:10px; padding-top:12px; border-top:2px solid #d4af37; font-size:15px;">
+                <span class="label" style="font-weight:900; color:#0f172a;">GRAND TOTAL</span>
+                <span class="value" style="font-weight:900; color:#0288D1;">TSh ${Number(order.grandTotal || order.totalAmount || 0).toLocaleString()}</span>
+            </div>
+        </div>
+
+        ${order.notes ? `
+            <div style="margin-top:16px;padding:12px 16px;background:rgba(245,158,11,0.06);border-left:3px solid #f59e0b;border-radius:8px;font-size:12px;color:#78350f;line-height:1.6;">
+                <strong style="display:block;margin-bottom:4px;text-transform:uppercase;font-size:10px;letter-spacing:1px;">📝 Notes</strong>
+                ${esc(order.notes)}
+            </div>` : ''}
+    `;
+}
+
+// 3. CONFIRM SETUP PAYMENT — Kama ni Cash, fungua Verify Payment moja kwa moja
+async function confirmSetupPayment() {
+    const paymentType = document.getElementById('setupPaymentType').value;
+    const paymentMethod = document.getElementById('setupPaymentMethod').value;
+    const paymentAccountId = document.getElementById('setupPaymentAccount').value;
+    const paymentInstructions = document.getElementById('setupPaymentInstructions').value.trim() || null;
+    const paymentDeadline = document.getElementById('setupPaymentDeadline').value || null;
+
+    if (paymentType === 'prepaid') {
+        if (!paymentMethod) {
+            cpToast('Required', 'Please select a payment method.', 'warning');
+            return;
+        }
+        if (paymentMethod !== 'cash' && !paymentAccountId) {
+            cpToast('Required', 'Please select a collection account.', 'warning');
+            return;
+        }
+    }
+
+    const orderId = currentSetupOrderId;
+    const isCash = paymentType === 'prepaid' && paymentMethod === 'cash';
+
+    try {
+        await API.setupPayment(orderId, {
+            paymentType,
+            paymentMethod,
+            paymentAccountId: (!isCash && paymentAccountId) ? parseInt(paymentAccountId) : null,
+            paymentInstructions: isCash ? null : paymentInstructions,
+            paymentDeadline: isCash ? null : paymentDeadline
+        });
+
+        closeModal('setupPaymentModal');
+        sessionStorage.removeItem(`order_cache_${orderId}`);
+        await loadFinanceDashboard();
+
+        if (isCash) {
+            cpToast('💵 Cash Payment', 'Please verify cash received and attach receipt.', 'info');
+            openVerifyPaymentModal(orderId);
+        } else {
+            cpToast('✅ Setup Complete', 'Payment instructions sent to customer.', 'success');
+        }
+    } catch (err) {
+        cpToast('Failed', err.message, 'error');
+    }
+}
+
+// 4. TOGGLE PAYMENT FIELDS — Ficha masharti yote ukichagua Cash
 function togglePaymentFields() {
     const type = document.getElementById('setupPaymentType').value;
     const methodGroup = document.getElementById('setupPaymentMethodGroup');
     const accountGroup = document.getElementById('setupPaymentAccountGroup');
+    const deadlineGroup = document.getElementById('setupPaymentDeadline')?.closest('div');
+    const instrGroup = document.getElementById('setupPaymentInstructions')?.closest('div');
 
     if (type === 'postpaid') {
-        methodGroup.style.display = 'none';
-        accountGroup.style.display = 'none';
+        if (methodGroup) methodGroup.style.display = 'none';
+        if (accountGroup) accountGroup.style.display = 'none';
+        if (deadlineGroup) deadlineGroup.style.display = 'none';
+        if (instrGroup) instrGroup.style.display = 'none';
     } else {
-        methodGroup.style.display = 'block';
-        accountGroup.style.display = 'block';
+        if (methodGroup) methodGroup.style.display = 'block';
+        toggleAccountField();
     }
 }
 
 function toggleAccountField() {
     const method = document.getElementById('setupPaymentMethod').value;
     const accountGroup = document.getElementById('setupPaymentAccountGroup');
+    const deadlineGroup = document.getElementById('setupPaymentDeadline')?.closest('div');
+    const instrGroup = document.getElementById('setupPaymentInstructions')?.closest('div');
+    const isCash = method === 'cash';
 
-    if (method === 'cash') {
-        accountGroup.style.display = 'none';
-    } else {
-        accountGroup.style.display = 'block';
-    }
+    if (accountGroup) accountGroup.style.display = isCash ? 'none' : 'block';
+    if (deadlineGroup) deadlineGroup.style.display = isCash ? 'none' : 'block';
+    if (instrGroup) instrGroup.style.display = isCash ? 'none' : 'block';
 }

@@ -66,7 +66,7 @@
                 <img src="assets/makdc-logo.jpg" alt="MAK DC Logo">
                 <div>
                     <h1>MAK DC INVESTMENT COMPANY LTD</h1>
-                    <span>Makete District Council SPV · Customer Care &amp; Legal Desk</span>
+                    <span>Makete District Council Special Purpose Vehicle </span>
                 </div>
             </a>
             <a href="index.html" class="back-link">← Rudi Nyumbani</a>
@@ -200,8 +200,17 @@
         © 2026 MAK DC Investment Company Limited — Makete District Council SPV. All rights reserved.
     </footer>
 
+       <script src="assets/js/config.js"></script>
+    <script src="assets/js/api.js"></script>
     <script>
         let currentType = 'complaint';
+
+        function getApiBase() {
+            if (typeof API !== 'undefined' && API.baseURL) return API.baseURL;
+            if (typeof CONFIG !== 'undefined' && CONFIG.API_URL) return CONFIG.API_URL;
+            if (typeof API_URL !== 'undefined') return API_URL;
+            return location.port === '5500' ? 'http://localhost:5000/api' : '/api';
+        }
 
         function switchMode(m) {
             document.getElementById('writePane').style.display = m === 'write' ? 'block' : 'none';
@@ -219,8 +228,9 @@
             const box = document.getElementById('typeNotice');
             box.className = 'notice-box ' + t;
             box.innerHTML = isComp
-                ? '⚖️ <b>Ujumbe wako unashughulikiwa kwa makini.</b> Timu yetu itaupokea mara moja na utapewa <b>Namba ya Kumbukumbu (Claim Reference)</b> ili uweze kufuatilia maendeleo yake.'
-                : '🌟 <b>Asante kwa pongezi zako!</b> Timu yetu itazipokea na kuzishughulikia kwa makini kabla ya kuzichapisha kwenye tovuti yetu.';
+                ? '⚖️ <b>Ulinzi wa Kisheria:</b> Lalamiko lako litasajiliwa mara moja kwenye daftari la Mwanasheria wa kampuni na utapewa <b>Namba ya Kumbukumbu (Claim Reference)</b>.'
+                : '🌟 <b>Uhakiki wa Uongozi:</b> Pongezi zako zitapokelewa na uongozi (Super Admin) na zikishahakikiwa zitachapishwa kwenye sehemu ya maoni ya wateja.';
+
             document.getElementById('complaintExtra').style.display = isComp ? 'block' : 'none';
             document.getElementById('orderFieldWrap').style.display = isComp ? 'block' : 'none';
             document.getElementById('complimentExtra').style.display = !isComp ? 'block' : 'none';
@@ -257,21 +267,20 @@
             btn.textContent = '⏳ Inatuma...';
 
             try {
-                const base = (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : '/api';
-                const res = await fetch(`${base}/legal/public/feedback`, {
+                const res = await fetch(`${getApiBase()}/legal/public/feedback`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Imeshindwa kutuma ujumbe.');
+                const raw = await res.text();
+                let data = {};
+                try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+                if (!res.ok) throw new Error(data.error || `Hitilafu ya server (${res.status}) — hakikisha backend imewashwa.`);
 
                 document.getElementById('formSection').style.display = 'none';
                 document.getElementById('resultSection').style.display = 'block';
                 document.getElementById('resIcon').textContent = currentType === 'complaint' ? '⚖️' : '🌟';
-                document.getElementById('resTitle').textContent = currentType === 'complaint'
-                    ? 'Lalamiko Limesajiliwa Rasmi'
-                    : 'Asante Sana kwa Pongezi Zako!';
+                document.getElementById('resTitle').textContent = currentType === 'complaint' ? 'Lalamiko Limesajiliwa Rasmi' : 'Asante Sana kwa Pongezi Zako!';
                 document.getElementById('resRef').textContent = data.reference;
                 document.getElementById('resMsg').textContent = data.message;
             } catch (err) {
@@ -291,7 +300,6 @@
 
             const caseNo = document.getElementById('trCaseNo').value.trim();
             const phone = document.getElementById('trPhone').value.trim();
-
             if (!caseNo || !phone) {
                 errEl.textContent = '⚠ Tafadhali weka namba ya lalamiko na namba ya simu.';
                 errEl.style.display = 'block';
@@ -300,12 +308,12 @@
 
             btn.disabled = true;
             btn.textContent = '⏳ Inatafuta...';
-
             try {
-                const base = (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : '/api';
-                const res = await fetch(`${base}/legal/public/track-claim?caseNumber=${encodeURIComponent(caseNo)}&phone=${encodeURIComponent(phone)}`);
-                const d = await res.json();
-                if (!res.ok) throw new Error(d.error || 'Haijapatikana.');
+                const res = await fetch(`${getApiBase()}/legal/public/track-claim?caseNumber=${encodeURIComponent(caseNo)}&phone=${encodeURIComponent(phone)}`);
+                const raw = await res.text();
+                let d = {};
+                try { d = raw ? JSON.parse(raw) : {}; } catch (_) {}
+                if (!res.ok) throw new Error(d.error || `Haijapatikana (${res.status}).`);
 
                 const statusMap = {
                     'open': '🟢 Limepokelewa — Linachambuliwa na Mwanasheria',
@@ -332,5 +340,7 @@
             }
         }
     </script>
+
+
 </body>
 </html>

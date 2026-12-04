@@ -883,17 +883,13 @@
             }, $('vmSave'), 'Saving…');
         };
     }
-
     // ================================================================
-    // 08: CASES, CLAIMS & LITIGATION RENDER & MODAL
+    // 08: CASES, CLAIMS & LITIGATION RENDER, DETAILS & UPDATE MODALS
     // ================================================================
     function renderCases() {
         const active = LX_EXT.cases.filter(c => c.status !== 'closed');
         const closed = LX_EXT.cases.filter(c => c.status === 'closed');
-        const upcoming = active.filter(c => {
-            const d = daysDiff(c.nextHearingDate);
-            return d !== null && d >= 0 && d <= 14;
-        });
+        const upcoming = active.filter(c => { const d = daysDiff(c.nextHearingDate); return d !== null && d >= 0 && d <= 14; });
         const exposure = active.reduce((s, c) => s + Number(c.claimAmount || 0), 0);
 
         const badge = $('navCaseBadge');
@@ -905,148 +901,108 @@
                 ['📅', 'Hearings ≤ 14 Days', upcoming.length, 'Upcoming court/CMA dates', upcoming.length ? 'orange' : 'gray'],
                 ['💰', 'Total Claim Exposure', money(exposure), 'Active financial claims', 'purple'],
                 ['✅', 'Closed / Resolved', closed.length, 'Concluded matters', 'green']
-            ].map(k => `
-                <div class="lx-kpi ${k[4]}">
-                    <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
-                    <div class="lx-kpi-num">${k[2]}</div>
-                    <div class="lx-kpi-sub">${E(k[3])}</div>
-                </div>`).join('');
+            ].map(k => `<div class="lx-kpi ${k[4]}"><div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div><div class="lx-kpi-num">${k[2]}</div><div class="lx-kpi-sub">${E(k[3])}</div></div>`).join('');
         }
 
         if ($('caseChips')) {
-            $('caseChips').innerHTML = [
-                ['active', `Active (${active.length})`],
-                ['closed', `Closed (${closed.length})`],
-                ['all', 'All Matters']
-            ].map(([k, l]) => `<button type="button" class="lx-chip ${LX_EXT.caseFilter === k ? 'active' : ''}" onclick="lxSetCaseFilter('${k}')">${l}</button>`).join('');
+            $('caseChips').innerHTML = [['active', `Active (${active.length})`], ['closed', `Closed (${closed.length})`], ['all', 'All Matters']]
+                .map(([k, l]) => `<button type="button" class="lx-chip ${LX_EXT.caseFilter === k ? 'active' : ''}" onclick="lxSetCaseFilter('${k}')">${l}</button>`).join('');
         }
 
         const q = ($('searchCases')?.value || '').trim().toLowerCase();
-        let rows = LX_EXT.cases.filter(c =>
-            !q || (c.caseNumber + ' ' + c.title + ' ' + c.opposingParty + ' ' + (c.courtOrForum || '')).toLowerCase().includes(q)
-        );
+        let rows = LX_EXT.cases.filter(c => !q || (c.caseNumber + ' ' + c.title + ' ' + c.opposingParty + ' ' + (c.courtOrForum || '') + ' ' + (c.orderId || '')).toLowerCase().includes(q));
         if (LX_EXT.caseFilter === 'active') rows = rows.filter(c => c.status !== 'closed');
         if (LX_EXT.caseFilter === 'closed') rows = rows.filter(c => c.status === 'closed');
 
         $('casesContainer').innerHTML = rows.length ? `
-            <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                <thead>
-                    <tr style="background:#f8fafc;text-align:left;">
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Case No.</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Matter / Opposing Party</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Forum / Counsel</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Claim Value</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Next Hearing</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Status</th>
-                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${rows.map(c => {
-                        const st = CASE_STATUS[c.status] || [c.status, 'gray'];
-                        const hd = daysDiff(c.nextHearingDate);
-                        return `
-                            <tr style="border-bottom:1px solid #f1f5f9;">
-                                <td style="padding:13px 12px;">
-                                    <b>${E(c.caseNumber)}</b><br>
-                                    <small class="lx-muted">${E(CASE_CAT[c.category] || c.category)}</small>
-                                </td>
-                                <td style="padding:13px 12px;">
-                                    <b>${E(c.title)}</b><br>
-                                    <small class="lx-muted">vs. ${E(c.opposingParty)}</small>
-                                    ${c.latestUpdate ? `<br><small style="color:#334155;"><i>Update: ${E(c.latestUpdate)}</i></small>` : ''}
-                                </td>
-                                <td style="padding:13px 12px;">
-                                    ${E(c.courtOrForum || '—')}<br>
-                                    <small class="lx-muted">${E(c.externalCounsel || 'In-house')}</small>
-                                </td>
-                                <td style="padding:13px 12px;">${money(c.claimAmount)}</td>
-                                <td style="padding:13px 12px;">
-                                    ${dt(c.nextHearingDate)}
-                                    ${hd !== null && hd >= 0 && hd <= 14 ? `<br><span class="lx-pill orange">In ${hd}d</span>` : ''}
-                                </td>
-                                <td style="padding:13px 12px;"><span class="lx-pill ${st[1]}">${E(st[0])}</span></td>
-                                <td style="padding:13px 12px;">
-                                    <button class="lx-chip" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>
-                                </td>
-                            </tr>`;
-                    }).join('')}
-                </tbody>
-            </table>` : '<div class="lx-empty">No cases or claims recorded.</div>';
+            <div class="lx-table-wrap"><table class="lx-table">
+                <thead><tr><th>Case No.</th><th>Matter / Opposing Party</th><th>Forum / Counsel</th><th>Claim Value</th><th>Next Hearing</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                <tbody>${rows.map(c => {
+                    const st = CASE_STATUS[c.status] || [c.status, 'gray'];
+                    const hd = daysDiff(c.nextHearingDate);
+                    const isWebClaim = (c.createdByName || '').includes('Customer Portal');
+                    return `<tr>
+                        <td>
+                            <b>${E(c.caseNumber)}</b>
+                            ${isWebClaim ? '<br><span class="lx-pill purple" style="font-size:10px;">🌐 Web Claim</span>' : ''}
+                            <br><small class="lx-muted">${E(CASE_CAT[c.category] || c.category)}</small>
+                        </td>
+                        <td>
+                            <b>${E(c.title)}</b>
+                            <br><small class="lx-muted">vs. ${E(c.opposingParty)}</small>
+                            ${c.orderId ? `<br><small style="color:#0288d1;font-weight:700;">📦 Order: ${E(c.orderId)}</small>` : ''}
+                            ${c.latestUpdate ? `<br><small style="color:#334155;"><i>Update: ${E(c.latestUpdate)}</i></small>` : ''}
+                        </td>
+                        <td>${E(c.courtOrForum || '—')}<br><small class="lx-muted">${E(c.externalCounsel || 'In-house')}</small></td>
+                        <td><b>${money(c.claimAmount)}</b></td>
+                        <td>${dt(c.nextHearingDate)}${hd !== null && hd >= 0 && hd <= 14 ? `<br><span class="lx-pill orange">In ${hd}d</span>` : ''}</td>
+                        <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button class="action-btn primary" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;margin-right:4px;" onclick="lxOpenCaseDetails(${c.id})">👁️ Read Details</button>
+                            <button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>
+                        </td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table></div>` : '<div class="lx-empty">No cases or claims recorded.</div>';
     }
 
-    function openCaseModal() {
+    function openCaseDetails(id) {
+        const c = LX_EXT.cases.find(x => x.id === id);
+        if (!c) return;
+        const st = CASE_STATUS[c.status] || [c.status, 'gray'];
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box" style="max-width:540px;">
-                <h3>⚖️ Register New Case / Legal Claim</h3>
-                <div style="display:grid;gap:10px;margin-top:12px;">
-                    <div class="lx-grid2">
-                        <div>
-                            <label class="lx-lbl">Category *</label>
-                            <select id="cmCat" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-                                ${Object.entries(CASE_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="lx-lbl">Claim Amount (TSh)</label>
-                            <input type="number" id="cmAmt" min="0" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-                        </div>
-                    </div>
+            <div class="lxd-box question" style="max-width:680px;width:95%;text-align:left;padding:0;overflow:hidden;">
+                <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
                     <div>
-                        <label class="lx-lbl">Case / Claim Title *</label>
-                        <input type="text" id="cmTitle" placeholder="e.g. Recovery of Unpaid Concrete Blocks Supply" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-                    </div>
-                    <div>
-                        <label class="lx-lbl">Opposing Party / Claimant *</label>
-                        <input type="text" id="cmParty" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-                    </div>
-                    <div class="lx-grid2">
-                        <div>
-                            <label class="lx-lbl">Court / Tribunal / Forum</label>
-                            <input type="text" id="cmCourt" placeholder="e.g. Makete District Court / CMA Njombe" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#93c5fd;">
+                            ${E(c.caseNumber)} · ${E(CASE_CAT[c.category] || c.category)}
                         </div>
-                        <div>
-                            <label class="lx-lbl">Next Hearing Date</label>
-                            <input type="date" id="cmDate" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
-                        </div>
+                        <h3 style="margin:4px 0 6px;font-size:19px;color:#fff;">${E(c.title)}</h3>
+                        <span class="lx-pill ${st[1]}">${st[0]}</span>
                     </div>
+                    <button type="button" id="cdCloseTop" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>
+                </div>
+
+                <div style="padding:22px 24px;max-height:72vh;overflow-y:auto;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:16px;font-size:13px;">
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Claimant / Opposing Party</span><b>${E(c.opposingParty)}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Claim Exposure</span><b style="color:#b91c1c;">${money(c.claimAmount)}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Linked Order ID</span><b>${E(c.orderId || 'None')}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Forum / Desk</span><b>${E(c.courtOrForum || '—')}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Submitted On</span><b>${dt(c.createdAt)}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Next Hearing / Mention</span><b>${dt(c.nextHearingDate)}</b></div>
+                    </div>
+
+                    <div style="margin-bottom:16px;">
+                        <label class="lx-lbl" style="margin-bottom:6px;display:block;">📄 Full Claim Statement / Particulars (Maelezo Kamili ya Mteja)</label>
+                        <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.7;color:#1e293b;white-space:pre-wrap;">${E(c.summary || 'Hakuna maelezo ya ziada yaliyoandikwa.')}</div>
+                    </div>
+
                     <div>
-                        <label class="lx-lbl">Summary &amp; Legal Strategy</label>
-                        <textarea id="cmSum" rows="3" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+                        <label class="lx-lbl" style="margin-bottom:6px;display:block;">⚖️ Current Legal Status &amp; Action Note (Inaonekana pia kwa mteja akifuatilia)</label>
+                        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;font-size:13px;color:#1e3a8a;white-space:pre-wrap;">${E(c.latestUpdate || 'Pending initial legal review.')}</div>
                     </div>
                 </div>
-                <div class="lxd-err" id="cmErr"></div>
-                <div class="lxd-actions">
-                    <button type="button" class="lxd-btn ghost" id="cmCancel">Cancel</button>
-                    <button type="button" class="lxd-btn success" id="cmSave">💾 Register Case</button>
+
+                <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <small class="lx-muted">Source: ${E(c.createdByName || 'Legal Department')}</small>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="lxd-btn ghost" id="cdClose">Close</button>
+                        <button type="button" class="lxd-btn info" id="cdUpdate">✏️ Record Action / Update</button>
+                    </div>
                 </div>
             </div>`;
         document.body.appendChild(ov);
-
-        $('cmCancel').onclick = () => ov.remove();
-        $('cmSave').onclick = async () => {
-            const title = $('cmTitle').value.trim(), opposingParty = $('cmParty').value.trim();
-            if (!title || !opposingParty) {
-                $('cmErr').textContent = '⚠ Title and Opposing Party are required.';
-                return;
-            }
-            await lxGuard('save-case', async () => {
-                await API.createLegalCase({
-                    category: $('cmCat').value,
-                    title, opposingParty,
-                    claimAmount: $('cmAmt').value || null,
-                    courtOrForum: $('cmCourt').value.trim(),
-                    nextHearingDate: $('cmDate').value || null,
-                    summary: $('cmSum').value.trim()
-                });
-                ov.remove();
-                lxToast('✅ Case registered', 'success');
-                await loadAllExtensions();
-            }, $('cmSave'), 'Saving…');
+        $('cdClose').onclick = () => ov.remove();
+        $('cdCloseTop').onclick = () => ov.remove();
+        $('cdUpdate').onclick = () => {
+            ov.remove();
+            openCaseUpdate(id);
         };
     }
+
 
     function openCaseUpdate(id) {
         const c = LX_EXT.cases.find(x => x.id === id);
@@ -1280,170 +1236,457 @@
         });
     }
 
-    // ================================================================
-    // 🚀 MODERN LEGAL COMMAND CENTER (OVERVIEW V2.0)
-    // ================================================================
-    function renderModernOverview() {
-        const ov = window.CT?.overview || { counts: {}, waiting: [], expiring: [], recentEvents: [], approvedValue: 0 };
-        const c = ov.counts || {};
+ // ================================================================
+// 🚀 MODERN LEGAL COMMAND CENTER (OVERVIEW V2.0)
+// ================================================================
+function renderModernOverview() {
+    const ov = window.CT?.overview || { counts: {}, waiting: [], expiring: [], recentEvents: [], approvedValue: 0 };
+    const c = ov.counts || {};
 
-        const licenses = LX_EXT.vault.filter(x => x.kind === 'license');
-        const governance = LX_EXT.vault.filter(x => x.kind === 'resolution');
-        const expiredLic = licenses.filter(l => { const d = daysDiff(l.expiryDate); return d !== null && d < 0; });
-        const expiringLic = licenses.filter(l => { const d = daysDiff(l.expiryDate); return d !== null && d >= 0 && d <= 30; });
+    // 1. Takwimu za moduli zote
+    const licenses = LX_EXT.vault.filter(x => x.kind === 'license');
+    const governance = LX_EXT.vault.filter(x => x.kind === 'resolution');
+    const expiredLic = licenses.filter(l => { const d = daysDiff(l.expiryDate); return d !== null && d < 0; });
+    const expiringLic = licenses.filter(l => { const d = daysDiff(l.expiryDate); return d !== null && d >= 0 && d <= 30; });
 
-        const overdueDebts = LX_EXT.debts.filter(d => d.debtStatus === 'overdue');
-        const overdueTotal = overdueDebts.reduce((s, d) => s + Number(d.balance || 0), 0);
+    const overdueDebts = LX_EXT.debts.filter(d => d.debtStatus === 'overdue');
+    const overdueTotal = overdueDebts.reduce((s, d) => s + Number(d.balance || 0), 0);
 
-        const activeCases = LX_EXT.cases.filter(x => x.status !== 'closed');
-        const upcomingHearings = activeCases.filter(x => { const d = daysDiff(x.nextHearingDate); return d !== null && d >= 0 && d <= 14; });
+    const activeCases = LX_EXT.cases.filter(x => x.status !== 'closed');
+    const upcomingHearings = activeCases.filter(x => {
+        const d = daysDiff(x.nextHearingDate);
+        return d !== null && d >= 0 && d <= 14;
+    });
 
-        let score = 100;
-        score -= expiredLic.length * 15;
-        score -= expiringLic.length * 5;
-        score -= overdueDebts.length * 6;
-        score -= (c.returnedToMe || 0) * 5;
-        score = Math.max(35, Math.min(100, score));
-        const scoreColor = score >= 85 ? '#22c55e' : score >= 65 ? '#f59e0b' : '#ef4444';
-        const scoreLabel = score >= 85 ? 'Strong Compliance' : score >= 65 ? 'Moderate Risk' : 'Action Required';
+    // 2. Legal Health Score (100% minus risk deductions)
+    let score = 100;
+    score -= expiredLic.length * 15;
+    score -= expiringLic.length * 5;
+    score -= overdueDebts.length * 6;
+    score -= (c.returnedToMe || 0) * 5;
+    score = Math.max(35, Math.min(100, score));
+    const scoreColor = score >= 85 ? '#22c55e' : score >= 65 ? '#f59e0b' : '#ef4444';
+    const scoreLabel = score >= 85 ? 'Strong Compliance' : score >= 65 ? 'Moderate Risk' : 'Action Required';
 
-        const kpiHost = $('lxKpis');
-        if (kpiHost) {
-            kpiHost.style.gridTemplateColumns = 'repeat(auto-fit, minmax(185px, 1fr))';
-            kpiHost.innerHTML = [
-                ['⏳', 'Awaiting Review', c.awaitingReview || 0, c.returnedToMe ? `${c.returnedToMe} returned for rework` : 'Contract review queue', (c.awaitingReview || 0) ? 'blue' : 'gray', "switchTab('tabQueue')"],
-                ['⚠️', 'Overdue Credit', overdueDebts.length, overdueDebts.length ? `Owed: ${money(overdueTotal)}` : 'No overdue post-paid', overdueDebts.length ? 'red' : 'green', "switchTab('tabDebts')"],
-                ['🏛️', 'Licenses & SPV', licenses.length, expiredLic.length ? `${expiredLic.length} expired!` : expiringLic.length ? `${expiringLic.length} expiring ≤30d` : `${governance.length} board docs`, expiredLic.length ? 'red' : expiringLic.length ? 'orange' : 'teal', "switchTab('tabVault')"],
-                ['⚖️', 'Active Cases & CMA', activeCases.length, upcomingHearings.length ? `${upcomingHearings.length} hearing(s) ≤14d` : 'Court & labor dockets', upcomingHearings.length ? 'orange' : 'purple', "switchTab('tabCases')"],
-                ['✅', 'Active Contracts', c.approved || 0, `Worth ${money(ov.approvedValue || 0)}`, 'green', "switchTab('tabApproved')"],
-                ['⏰', 'Expiring ≤ 30d', (c.expiringSoon || 0) + expiringLic.length, `${c.expiringSoon || 0} contracts · ${expiringLic.length} licenses`, ((c.expiringSoon || 0) + expiringLic.length) ? 'orange' : 'gray', "switchTab('tabApproved')"]
-            ].map(k => `
-                <div class="lx-kpi ${k[4]}" onclick="${k[5]}" style="cursor:pointer;transition:transform .15s;">
-                    <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
-                    <div class="lx-kpi-num">${k[2]}</div>
-                    <div class="lx-kpi-sub">${E(k[3])}</div>
+    // 3. Kadi 6 za KPI (Mikataba + Madeni + Leseni + Kesi)
+    const kpiHost = $('lxKpis');
+    if (kpiHost) {
+        kpiHost.style.gridTemplateColumns = 'repeat(auto-fit, minmax(185px, 1fr))';
+        kpiHost.innerHTML = [
+            ['⏳', 'Awaiting Review', c.awaitingReview || 0, c.returnedToMe ? `${c.returnedToMe} returned for rework` : 'Contract review queue', (c.awaitingReview || 0) ? 'blue' : 'gray', "switchTab('tabQueue')"],
+            ['⚠️', 'Overdue Credit', overdueDebts.length, overdueDebts.length ? `Owed: ${money(overdueTotal)}` : 'No overdue post-paid', overdueDebts.length ? 'red' : 'green', "switchTab('tabDebts')"],
+            ['🏛️', 'Licenses & SPV', licenses.length, expiredLic.length ? `${expiredLic.length} expired!` : expiringLic.length ? `${expiringLic.length} expiring ≤30d` : `${governance.length} board docs`, expiredLic.length ? 'red' : expiringLic.length ? 'orange' : 'teal', "switchTab('tabVault')"],
+            ['⚖️', 'Active Cases & CMA', activeCases.length, upcomingHearings.length ? `${upcomingHearings.length} hearing(s) ≤14d` : 'Court & labor dockets', upcomingHearings.length ? 'orange' : 'purple', "switchTab('tabCases')"],
+            ['✅', 'Active Contracts', c.approved || 0, `Worth ${money(ov.approvedValue || 0)}`, 'green', "switchTab('tabApproved')"],
+            ['⏰', 'Expiring ≤ 30d', (c.expiringSoon || 0) + expiringLic.length, `${c.expiringSoon || 0} contracts · ${expiringLic.length} licenses`, ((c.expiringSoon || 0) + expiringLic.length) ? 'orange' : 'gray', "switchTab('tabApproved')"]
+        ].map(k => `
+            <div class="lx-kpi ${k[4]}" onclick="${k[5]}" style="cursor:pointer;transition:transform .15s;">
+                <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
+                <div class="lx-kpi-num">${k[2]}</div>
+                <div class="lx-kpi-sub">${E(k[3])}</div>
+            </div>`).join('');
+    }
+
+    // 4. Hero Banner (Legal Health Score + Summary)
+    const heroText = $('lxHeroText');
+    if (heroText && heroText.parentElement) {
+        const summaryParts = [];
+        if (c.awaitingReview) summaryParts.push(`${c.awaitingReview} contract(s) to vet`);
+        if (overdueDebts.length) summaryParts.push(`${overdueDebts.length} overdue credit account(s)`);
+        if (expiredLic.length + expiringLic.length) summaryParts.push(`${expiredLic.length + expiringLic.length} license alert(s)`);
+        if (upcomingHearings.length) summaryParts.push(`${upcomingHearings.length} upcoming hearing(s)`);
+
+        heroText.innerHTML = summaryParts.length
+            ? `Priority items today: <b>${summaryParts.join(' · ')}</b>.`
+            : 'All clear across contracts, regulatory licenses, credit recovery, and court dockets.';
+
+        let healthBox = $('lxHealthScoreBox');
+        if (!healthBox) {
+            healthBox = document.createElement('div');
+            healthBox.id = 'lxHealthScoreBox';
+            healthBox.style.cssText = 'display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.14);backdrop-filter:blur(6px);padding:10px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.22);margin-top:12px;max-width:fit-content;';
+            heroText.after(healthBox);
+        }
+        healthBox.innerHTML = `
+            <div style="width:42px;height:42px;border-radius:50%;background:${scoreColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.2);">
+                ${score}%
+            </div>
+            <div>
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;opacity:.85;font-weight:700;">Legal Health Index</div>
+                <div style="font-size:13px;font-weight:800;">${scoreLabel} · <span style="font-weight:500;opacity:.9;">${LX_EXT.templates.length} active templates</span></div>
+            </div>`;
+    }
+
+    // 5. Quick Legal Actions Strip
+    let quickStrip = $('lxQuickActionsStrip');
+    if (!quickStrip && kpiHost) {
+        quickStrip = document.createElement('div');
+        quickStrip.id = 'lxQuickActionsStrip';
+        quickStrip.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;';
+        kpiHost.before(quickStrip);
+    }
+    if (quickStrip) {
+        quickStrip.innerHTML = `
+            <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('license')">📜 + Add License (BRELA/TBS/NEMC)</button>
+            <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('resolution')">🏛️ + Board / SPV Resolution</button>
+            <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenCaseModal()">⚖️ + Register Case / CMA</button>
+            <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenTemplateModal()">📄 + Upload Contract Template</button>
+            <button type="button" class="lx-chip" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border:none;font-weight:700;" onclick="lxOpenSystemGuide('workflow')">📖 Mwongozo &amp; Tour ya Mfumo</button>`;
+    }
+
+    // 6. Priority Attention (Contracts + Overdue Debts + Hearings)
+    const attBox = $('lxAttention');
+    if (attBox) {
+        const unified = [];
+        (ov.waiting || []).forEach(w => unified.push({
+            icon: '📄', title: `${w.party} · ${w.contractId}`,
+            sub: `Contract Review · ${money(w.value)}`,
+            pill: w.returnedTo === 'lawyer' ? '<span class="lx-pill orange">Returned</span>' : '<span class="lx-pill blue">To Vet</span>',
+            meta: `${w.waitingDays}d waiting`,
+            click: `openReview(${w.id})`
+        }));
+        overdueDebts.slice(0, 3).forEach(d => unified.push({
+            icon: '⚠️', title: `${d.customerName} · ${d.orderId}`,
+            sub: `Overdue Post-Paid · Balance ${money(d.balance)}`,
+            pill: `<span class="lx-pill red">${d.daysOverdue}d overdue</span>`,
+            meta: d.notices && d.notices.length ? `${d.notices.length} notice(s)` : 'No notice yet',
+            click: `switchTab('tabDebts')`
+        }));
+        upcomingHearings.slice(0, 3).forEach(cs => {
+            const hd = daysDiff(cs.nextHearingDate);
+            unified.push({
+                icon: '⚖️', title: `${cs.caseNumber} vs ${cs.opposingParty}`,
+                sub: `${cs.courtOrForum || 'Court/CMA'} · ${cs.title}`,
+                pill: `<span class="lx-pill orange">${hd === 0 ? 'TODAY' : 'In ' + hd + 'd'}</span>`,
+                meta: dt(cs.nextHearingDate),
+                click: `switchTab('tabCases')`
+            });
+        });
+
+        if (unified.length) {
+            attBox.innerHTML = unified.slice(0, 6).map(u => `
+                <div class="lx-row" onclick="${u.click}">
+                    <div class="lx-row-main">
+                        <div class="lx-row-title">${u.icon} ${E(u.title)}</div>
+                        <div class="lx-row-sub">${E(u.sub)}</div>
+                    </div>
+                    <div class="lx-row-side">
+                        ${u.pill}
+                        <small class="lx-muted">${E(u.meta)}</small>
+                    </div>
                 </div>`).join('');
         }
+    }
 
-        const heroText = $('lxHeroText');
-        if (heroText && heroText.parentElement) {
-            const summaryParts = [];
-            if (c.awaitingReview) summaryParts.push(`${c.awaitingReview} contract(s) to vet`);
-            if (overdueDebts.length) summaryParts.push(`${overdueDebts.length} overdue credit account(s)`);
-            if (expiredLic.length + expiringLic.length) summaryParts.push(`${expiredLic.length + expiringLic.length} license alert(s)`);
-            if (upcomingHearings.length) summaryParts.push(`${upcomingHearings.length} upcoming hearing(s)`);
+    // 7. Regulatory & Licenses Radar (Expiring Soon)
+    const expBox = $('lxExpiring');
+    if (expBox) {
+        const combinedExpiring = [];
 
-            heroText.innerHTML = summaryParts.length
-                ? `Priority items today: <b>${summaryParts.join(' · ')}</b>.`
-                : 'All clear across contracts, regulatory licenses, credit recovery, and court dockets.';
+        (ov.expiring || []).forEach(w => combinedExpiring.push({
+            title: `${w.party} · ${w.contractId}`,
+            sub: `Customer Contract · Ends ${dt(w.endDate)}`,
+            days: w.daysToExpiry,
+            click: `viewContract(${w.id})`
+        }));
 
-            let healthBox = $('lxHealthScoreBox');
-            if (!healthBox) {
-                healthBox = document.createElement('div');
-                healthBox.id = 'lxHealthScoreBox';
-                healthBox.style.cssText = 'display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.14);backdrop-filter:blur(6px);padding:10px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.22);margin-top:12px;max-width:fit-content;';
-                heroText.after(healthBox);
-            }
-            healthBox.innerHTML = `
-                <div style="width:42px;height:42px;border-radius:50%;background:${scoreColor};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.2);">
-                    ${score}%
-                </div>
-                <div>
-                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;opacity:.85;font-weight:700;">Legal Health Index</div>
-                    <div style="font-size:13px;font-weight:800;">${scoreLabel} · <span style="font-weight:500;opacity:.9;">${LX_EXT.templates.length} active templates</span></div>
-                </div>`;
-        }
+        [...expiredLic, ...expiringLic].forEach(l => combinedExpiring.push({
+            title: `${l.authority}: ${l.title}`,
+            sub: `Regulatory License · ${l.expiryDate ? 'Expiry ' + dt(l.expiryDate) : ''}`,
+            days: daysDiff(l.expiryDate),
+            click: `switchTab('tabVault')`
+        }));
 
-        let quickStrip = $('lxQuickActionsStrip');
-        if (!quickStrip && kpiHost) {
-            quickStrip = document.createElement('div');
-            quickStrip.id = 'lxQuickActionsStrip';
-            quickStrip.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;';
-            kpiHost.before(quickStrip);
-        }
-        if (quickStrip) {
-            quickStrip.innerHTML = `
-                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('license')">📜 + Add License (BRELA/TBS/NEMC)</button>
-                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('resolution')">🏛️ + Board / SPV Resolution</button>
-                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenCaseModal()">⚖️ + Register Case / CMA</button>
-                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenTemplateModal()">📄 + Upload Contract Template</button>`;
-        }
-
-        const attBox = $('lxAttention');
-        if (attBox) {
-            const unified = [];
-            (ov.waiting || []).forEach(w => unified.push({
-                icon: '📄', title: `${w.party} · ${w.contractId}`,
-                sub: `Contract Review · ${money(w.value)}`,
-                pill: w.returnedTo === 'lawyer' ? '<span class="lx-pill orange">Returned</span>' : '<span class="lx-pill blue">To Vet</span>',
-                meta: `${w.waitingDays}d waiting`,
-                click: `openReview(${w.id})`
-            }));
-            overdueDebts.slice(0, 3).forEach(d => unified.push({
-                icon: '⚠️', title: `${d.customerName} · ${d.orderId}`,
-                sub: `Overdue Post-Paid · Balance ${money(d.balance)}`,
-                pill: `<span class="lx-pill red">${d.daysOverdue}d overdue</span>`,
-                meta: d.notices && d.notices.length ? `${d.notices.length} notice(s)` : 'No notice yet',
-                click: `switchTab('tabDebts')`
-            }));
-            upcomingHearings.slice(0, 3).forEach(cs => {
-                const hd = daysDiff(cs.nextHearingDate);
-                unified.push({
-                    icon: '⚖️', title: `${cs.caseNumber} vs ${cs.opposingParty}`,
-                    sub: `${cs.courtOrForum || 'Court/CMA'} · ${cs.title}`,
-                    pill: `<span class="lx-pill orange">${hd === 0 ? 'TODAY' : 'In ' + hd + 'd'}</span>`,
-                    meta: dt(cs.nextHearingDate),
-                    click: `switchTab('tabCases')`
-                });
-            });
-
-            if (unified.length) {
-                attBox.innerHTML = unified.slice(0, 6).map(u => `
-                    <div class="lx-row" onclick="${u.click}">
-                        <div class="lx-row-main">
-                            <div class="lx-row-title">${u.icon} ${E(u.title)}</div>
-                            <div class="lx-row-sub">${E(u.sub)}</div>
-                        </div>
-                        <div class="lx-row-side">
-                            ${u.pill}
-                            <small class="lx-muted">${E(u.meta)}</small>
-                        </div>
-                    </div>`).join('');
-            }
-        }
-
-        const expBox = $('lxExpiring');
-        if (expBox) {
-            const combinedExpiring = [];
-            (ov.expiring || []).forEach(w => combinedExpiring.push({
-                title: `${w.party} · ${w.contractId}`,
-                sub: `Customer Contract · Ends ${dt(w.endDate)}`,
-                days: w.daysToExpiry,
-                click: `viewContract(${w.id})`
-            }));
-            [...expiredLic, ...expiringLic].forEach(l => combinedExpiring.push({
-                title: `${l.authority}: ${l.title}`,
-                sub: `Regulatory License · ${l.expiryDate ? 'Expiry ' + dt(l.expiryDate) : ''}`,
-                days: daysDiff(l.expiryDate),
-                click: `switchTab('tabVault')`
-            }));
-            if (combinedExpiring.length) {
-                combinedExpiring.sort((a, b) => a.days - b.days);
-                expBox.innerHTML = combinedExpiring.slice(0, 6).map(item => `
-                    <div class="lx-row" onclick="${item.click}">
-                        <div class="lx-row-main">
-                            <div class="lx-row-title">${E(item.title)}</div>
-                            <div class="lx-row-sub">${E(item.sub)}</div>
-                        </div>
-                        <div class="lx-row-side">
-                            <span class="lx-pill ${item.days < 0 ? 'red' : item.days <= 7 ? 'red' : 'orange'}">
-                                ${item.days < 0 ? Math.abs(item.days) + 'd expired' : item.days + 'd left'}
-                            </span>
-                        </div>
-                    </div>`).join('');
-            }
+        if (combinedExpiring.length) {
+            combinedExpiring.sort((a, b) => a.days - b.days);
+            expBox.innerHTML = combinedExpiring.slice(0, 6).map(item => `
+                <div class="lx-row" onclick="${item.click}">
+                    <div class="lx-row-main">
+                        <div class="lx-row-title">${E(item.title)}</div>
+                        <div class="lx-row-sub">${E(item.sub)}</div>
+                    </div>
+                    <div class="lx-row-side">
+                        <span class="lx-pill ${item.days < 0 ? 'red' : item.days <= 7 ? 'red' : 'orange'}">
+                            ${item.days < 0 ? Math.abs(item.days) + 'd expired' : item.days + 'd left'}
+                        </span>
+                    </div>
+                </div>`).join('');
         }
     }
+}
+    // ================================================================
+// 📖 INTERACTIVE SYSTEM GUIDE & SPOTLIGHT TOUR
+// ================================================================
+(function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+
+    // Fallback toast (kama dashboard haina toast yake)
+    function lxToast(message, type) {
+        if (typeof window.toast === 'function') {
+            try { return window.toast(message, type); } catch (_) { /* fall through */ }
+        }
+        let box = $('lxToasts');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'lxToasts';
+            box.style.cssText = 'position:fixed;top:84px;right:20px;z-index:100001;display:flex;flex-direction:column;gap:10px;pointer-events:none;';
+            document.body.appendChild(box);
+        }
+        const colors = { success: '#16a34a', error: '#dc2626', info: '#2563eb', warning: '#f59e0b' };
+        const t = document.createElement('div');
+        t.style.cssText = 'background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid ' + (colors[type] || colors.success) + ';opacity:0;transform:translateX(30px);transition:all .25s;max-width:360px;';
+        t.textContent = message;
+        box.appendChild(t);
+        requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'none'; });
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(30px)';
+            setTimeout(() => t.remove(), 250);
+        }, 3600);
+    }
+
+    const TOUR_STEPS = [
+        { tab: 'tabOverview',  sel: 'a[data-tab="tabOverview"]',  title: '01 · Overview (Legal Command Center)', text: 'Huu ni ukurasa mkuu unaopima afya ya kisheria ya kampuni (Legal Health Index), mikataba inayongoja, madeni yaliyochelewa, na leseni zinazokaribia kuisha.' },
+        { tab: 'tabQueue',     sel: 'a[data-tab="tabQueue"]',     title: '02 · Review Queue (Foleni ya Mikataba)', text: 'Mikataba mipya kutoka Finance hutua hapa. Fungua mkataba, angalia historia ya mteja, jaza Checklist ya kisheria, na utume maoni yako kwa Manager.' },
+        { tab: 'tabApproval',  sel: 'a[data-tab="tabApproval"]',  title: '03 · In Approval (Mchakato wa Idhini)', text: 'Fuatilia mikataba iliyoko mezani kwa Manager na CEO, au iliyorudishwa Finance kwa marekebisho.' },
+        { tab: 'tabApproved',  sel: 'a[data-tab="tabApproved"]',  title: '04 · Approved Register (Mikataba Hai)', text: 'Daftari la mikataba iliyoidhinishwa na CEO inayoruhusu wateja kupewa bidhaa za mkopo (Post-paid) pamoja na ufuatiliaji wa ukomo.' },
+        { tab: 'tabAll',       sel: 'a[data-tab="tabAll"]',       title: '05 · All Contracts (Kumbukumbu Kuu)', text: 'Hifadhi ya mikataba yote tangu kampuni ianze — tafuta mkataba wowote kwa jina la mteja au namba ya mkataba.' },
+        { tab: 'tabDebts',     sel: 'a[data-tab="tabDebts"]',     title: '06 · Debt Recovery (Madeni Sugu)', text: 'Huvuta oda za mkopo zilizopitisha muda wa kulipa. Unaweza kuchapisha Demand Notice au kusimamisha mkataba wa mteja anayedaiwa.' },
+        { tab: 'tabVault',     sel: 'a[data-tab="tabVault"]',     title: '07 · Regulatory & SPV Vault', text: 'Hifadhi leseni za BRELA, TBS, NEMC, OSHA na TRA (zenye tahadhari ya siku 30), pamoja na Board Resolutions na maagizo ya Makete DC.' },
+        { tab: 'tabCases',     sel: 'a[data-tab="tabCases"]',     title: '08 · Cases, Claims & CMA Tracker', text: 'Malalamiko ya wateja kutoka website huingia hapa moja kwa moja. Pia tunafuatilia kesi za mahakamani na CMA (Tume ya Usuluhishi).' },
+        { tab: 'tabTemplates', sel: 'a[data-tab="tabTemplates"]', title: '09 · Standard Legal Templates', text: 'Pakia sampuli rasmi za mikataba ambazo Finance na Sales wanaweza kuziona na kuzipakua moja kwa moja.' }
+    ];
+
+    function injectGuideTrigger() {
+        // 1. Ongeza kitufe kwenye Quick Actions za pembeni (Sidebar)
+        const quickBox = document.querySelector('.sidebar-quick, .quick-actions');
+        if (quickBox && !$('btnOpenSystemGuide')) {
+            const btn = document.createElement('button');
+            btn.id = 'btnOpenSystemGuide';
+            btn.type = 'button';
+            btn.style.cssText = 'width:100%;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit;';
+            btn.innerHTML = '📖 Jinsi Mfumo Unavyofanya Kazi';
+            btn.onclick = () => openSystemGuide('workflow');
+            quickBox.appendChild(btn);
+        }
+
+        // 2. Ongeza kitufe kwenye Quick Actions Strip ya Overview
+        const strip = $('lxQuickActionsStrip');
+        if (strip && !$('btnOverviewGuide')) {
+            const b = document.createElement('button');
+            b.id = 'btnOverviewGuide';
+            b.type = 'button';
+            b.className = 'lx-btn';
+            b.style.cssText = 'background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border:none;';
+            b.innerHTML = '📖 Mwongozo &amp; Tour ya Mfumo';
+            b.onclick = () => openSystemGuide('workflow');
+            strip.appendChild(b);
+        }
+    }
+
+    function openSystemGuide(defaultTab = 'workflow') {
+        $('lxGuideModal')?.remove();
+        const ov = document.createElement('div');
+        ov.id = 'lxGuideModal';
+        ov.className = 'lxd-overlay in';
+
+        const modulesHtml = TOUR_STEPS.map(st => `
+            <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;">
+                <div style="flex:1;min-width:0;">
+                    <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:3px;">${st.title}</div>
+                    <div style="font-size:12.5px;color:#475569;line-height:1.5;">${st.text}</div>
+                </div>
+                <button type="button" class="lx-gd-jump" data-jump-tab="${st.tab}" style="flex-shrink:0;padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#1d4ed8;font-weight:700;font-size:11.5px;cursor:pointer;font-family:inherit;white-space:nowrap;">Fungua →</button>
+            </div>`).join('');
+
+        const faqHtml = [
+            ['Nifanyeje mkataba ukiwa na mapungufu kutoka Finance?', 'Fungua mkataba kwenye 02 Review Queue, bonyeza "↩️ Request changes", kisha eleza nini kibadilishwe. Utarudi Finance na wakirekebisha utarudi kwako kama Revision 2.'],
+            ['Nitaonaje historia ya mteja kabla ya kupitisha mkataba?', 'Ukifungua mkataba wowote, mfumo huonyesha bango la "🔍 Party Due Diligence" juu ya ukurasa likionyesha mikataba ya zamani, madeni yasiyolipwa, na kesi za mteja huyo.'],
+            ['Mteja akifuatilia lalamiko lake kwenye website ataona nini?', 'Ataona hatua (Status) na ujumbe uliouandika kwenye sehemu ya "Proceeding Notes / Latest Outcome" unapobonyeza Update kwenye kesi yake.'],
+            ['Finance na Sales wanapata wapi sampuli za mikataba?', 'Sampuli zote unazopakia kwenye 09 Legal Templates zinaonekana moja kwa moja kwenye dashboard ya Finance na Sales chini ya menyu ya Legal Templates.']
+        ].map(q => `
+            <div style="margin-bottom:12px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+                <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;">❓ ${q[0]}</div>
+                <div style="font-size:12.5px;color:#475569;line-height:1.55;">${q[1]}</div>
+            </div>`).join('');
+
+        ov.innerHTML = `
+            <div class="lxd-box" style="max-width:820px;width:95%;padding:0;overflow:hidden;text-align:left;">
+                <div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#0284c7 100%);color:#fff;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+                    <div>
+                        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#93c5fd;">📖 Interactive System Manual</div>
+                        <h3 style="margin:4px 0 4px;font-size:20px;color:#fff;">Jinsi Legal Dashboard Inavyofanya Kazi</h3>
+                        <p style="margin:0;font-size:12.5px;color:rgba(255,255,255,.82);">Mwongozo wa vitendo wa mtiririko wa kazi za kisheria — MAK DC Investment Company LTD</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button type="button" id="gdStartTour" style="padding:9px 16px;border-radius:10px;border:none;background:#22c55e;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">🎯 Anza Ziara (Live Tour)</button>
+                        <button type="button" id="gdCloseTop" style="background:rgba(255,255,255,.16);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:6px;padding:12px 24px 0;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+                    <button type="button" class="lxp-tab active" data-gdtab="workflow" style="border:none;background:none;padding:10px 14px;font-weight:700;font-size:13px;color:#0f172a;cursor:pointer;font-family:inherit;border-bottom:3px solid #2563eb;margin-bottom:-1px;">🔄 Mtiririko wa Kazi</button>
+                    <button type="button" class="lxp-tab" data-gdtab="modules" style="border:none;background:none;padding:10px 14px;font-weight:700;font-size:13px;color:#64748b;cursor:pointer;font-family:inherit;border-bottom:3px solid transparent;margin-bottom:-1px;">🧭 Sehemu Zote (01–09)</button>
+                    <button type="button" class="lxp-tab" data-gdtab="faq" style="border:none;background:none;padding:10px 14px;font-weight:700;font-size:13px;color:#64748b;cursor:pointer;font-family:inherit;border-bottom:3px solid transparent;margin-bottom:-1px;">❓ Maswali ya Haraka</button>
+                </div>
+
+                <div style="padding:22px 26px;max-height:66vh;overflow-y:auto;background:#fff;">
+                    <!-- TAB 1: WORKFLOW -->
+                    <div data-gdpane="workflow">
+                        <div style="margin-bottom:18px;">
+                            <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;margin-bottom:8px;">1. Mzunguko wa Mkataba wa Mkopo (Post-Paid Contract Pipeline)</div>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:stretch;">
+                                ${[
+                                    ['1️⃣ Finance', 'Huandaa ombi la mkataba na kupakia nyaraka za mteja.', '#eff6ff', '#1d4ed8'],
+                                    ['2️⃣ Legal (Wewe)', 'Unapitia nyaraka, unapima hatari (Risk), na kuandika Legal Opinion.', '#f5f3ff', '#6d28d9'],
+                                    ['3️⃣ Manager', 'Anahakiki mkataba na maoni yako kabla ya kwenda juu.', '#f0fdfa', '#0f766e'],
+                                    ['4️⃣ CEO', 'Anatoa idhini ya mwisho. Mkataba unakuwa Active.', '#eef2ff', '#4338ca'],
+                                    ['5️⃣ Sales & Finance', 'Wanaachilia mzigo wa mkopo kwa mteja kulingana na Credit Limit.', '#f0fdf4', '#15803d']
+                                ].map(s => `
+                                    <div style="background:${s[2]};border:1px solid rgba(0,0,0,.06);border-radius:12px;padding:12px;">
+                                        <div style="font-weight:800;font-size:13px;color:${s[3]};margin-bottom:4px;">${s[0]}</div>
+                                        <div style="font-size:11.5px;color:#334155;line-height:1.45;">${s[1]}</div>
+                                    </div>`).join('')}
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+                            <div style="border:1.5px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:12px;padding:14px;">
+                                <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;">⚠️ Mteja Akichelewesha Malipo</div>
+                                <div style="font-size:12.5px;color:#475569;line-height:1.5;">Oda ikipitisha siku za mkataba, huonekana <b>06 Debt Recovery</b>. Unatoa <b>Demand Notice</b> na unaweza kusimamisha mkataba wake asikopeshwe tena.</div>
+                            </div>
+                            <div style="border:1.5px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:12px;padding:14px;">
+                                <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;">🏛️ Leseni &amp; Utawala wa SPV</div>
+                                <div style="font-size:12.5px;color:#475569;line-height:1.5;">Vyeti vya <b>BRELA, TBS, NEMC, OSHA</b> vinavyokaribia kuisha vinatoa tahadhari siku 30 kabla kwako, kwa Manager, na kwa CEO.</div>
+                            </div>
+                            <div style="border:1.5px solid #e2e8f0;border-left:4px solid #2563eb;border-radius:12px;padding:14px;">
+                                <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;">🌐 Malalamiko Kutoka Website</div>
+                                <div style="font-size:12.5px;color:#475569;line-height:1.5;">Mteja akijaza lalamiko kwenye <b>feedback.html</b>, linaingia <b>08 Cases &amp; Claims</b> likiwa na namba <code>CASE-2026-XXXX</code>.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: MODULES 01-09 -->
+                    <div data-gdpane="modules" style="display:none;">
+                        ${modulesHtml}
+                    </div>
+
+                    <!-- TAB 3: FAQ -->
+                    <div data-gdpane="faq" style="display:none;">
+                        ${faqHtml}
+                    </div>
+                </div>
+
+                <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div style="font-size:12px;color:#64748b;">MAK DC Investment Company LTD · Legal Portal v2.5</div>
+                    <button type="button" id="gdCloseBtn" style="padding:9px 18px;border-radius:10px;border:none;background:#0f172a;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">Funga Mwongozo</button>
+                </div>
+            </div>`;
+
+        document.body.appendChild(ov);
+
+        const switchGd = (t) => {
+            ov.querySelectorAll('[data-gdtab]').forEach(b => {
+                const active = b.dataset.gdtab === t;
+                b.classList.toggle('active', active);
+                b.style.color = active ? '#0f172a' : '#64748b';
+                b.style.borderBottomColor = active ? '#2563eb' : 'transparent';
+            });
+            ov.querySelectorAll('[data-gdpane]').forEach(p => {
+                p.style.display = p.dataset.gdpane === t ? 'block' : 'none';
+            });
+        };
+        ov.querySelectorAll('[data-gdtab]').forEach(b => b.onclick = () => switchGd(b.dataset.gdtab));
+        switchGd(defaultTab);
+
+        $('gdCloseTop').onclick = () => ov.remove();
+        $('gdCloseBtn').onclick = () => ov.remove();
+        $('gdStartTour').onclick = () => { ov.remove(); startInteractiveTour(0); };
+
+        // Fungua tab husika mtu anapobonyeza "Fungua →" kwenye modules
+        ov.querySelectorAll('[data-jump-tab]').forEach(btn => {
+            btn.onclick = () => {
+                const tab = btn.dataset.jumpTab;
+                ov.remove();
+                if (typeof window.switchTab === 'function') window.switchTab(tab);
+            };
+        });
+    }
+
+    function startInteractiveTour(idx) {
+        $('lxTourOverlay')?.remove();
+        document.querySelectorAll('.lx-tour-highlight').forEach(el => {
+            el.style.outline = '';
+            el.style.boxShadow = '';
+            el.classList.remove('lx-tour-highlight');
+        });
+
+        if (idx >= TOUR_STEPS.length) {
+            if (typeof window.switchTab === 'function') window.switchTab('tabOverview');
+            lxToast('🎉 Hongera! Umekamilisha ziara ya Legal Dashboard.', 'success');
+            return;
+        }
+
+        const step = TOUR_STEPS[idx];
+        if (typeof window.switchTab === 'function') window.switchTab(step.tab);
+
+        const target = document.querySelector(step.sel);
+        if (target) {
+            target.classList.add('lx-tour-highlight');
+            target.style.outline = '2px solid #f59e0b';
+            target.style.boxShadow = '0 0 0 4px rgba(245,158,11,.35)';
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        const card = document.createElement('div');
+        card.id = 'lxTourOverlay';
+        card.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:100005;max-width:390px;width:calc(100vw - 48px);background:#0f172a;color:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.18);';
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:.8px;">Hatua ${idx + 1} kati ya ${TOUR_STEPS.length}</span>
+                <button type="button" id="trStop" style="background:none;border:none;color:rgba(255,255,255,.65);cursor:pointer;font-size:12px;font-weight:700;">✕ Maliza</button>
+            </div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:6px;">${step.title}</div>
+            <div style="font-size:13px;color:rgba(255,255,255,.85);line-height:1.55;margin-bottom:16px;">${step.text}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+                <button type="button" id="trPrev" ${idx === 0 ? 'disabled' : ''} style="padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-weight:700;font-size:12px;cursor:pointer;opacity:${idx === 0 ? '.4' : '1'};">← Nyuma</button>
+                <button type="button" id="trNext" style="padding:8px 18px;border-radius:10px;border:none;background:#22c55e;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${idx === TOUR_STEPS.length - 1 ? '✅ Kamilisha' : 'Inayofuata →'}</button>
+            </div>`;
+        document.body.appendChild(card);
+
+        $('trStop').onclick = () => {
+            card.remove();
+            document.querySelectorAll('.lx-tour-highlight').forEach(el => {
+                el.style.outline = '';
+                el.style.boxShadow = '';
+                el.classList.remove('lx-tour-highlight');
+            });
+        };
+        $('trPrev').onclick = () => startInteractiveTour(idx - 1);
+        $('trNext').onclick = () => startInteractiveTour(idx + 1);
+    }
+
+    // Expose globally
+    window.lxOpenSystemGuide = openSystemGuide;
+    window.lxStartTour = () => startInteractiveTour(0);
+    window.lxInjectGuideTrigger = injectGuideTrigger;
+
+    // Auto-inject baada ya DOM kuwa tayari
+    function boot() {
+        // Subiri kidogo ili tabs nyingine ziwe zimewashwa
+        setTimeout(() => {
+            injectGuideTrigger();
+        }, 1200);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})();
     // ================================================================
     // ✨ MODERNIZE CORE CONTRACT TABS (02 Review Queue -> 05 All Contracts)
     // ================================================================
@@ -1601,7 +1844,7 @@
     };
     window.lxSetCaseFilter = (f) => { LX_EXT.caseFilter = f; renderCases(); };
     window.lxRenderCases = renderCases;
-    window.lxOpenCaseModal = openCaseModal;
+    window.lxOpenCaseDetails = openCaseDetails;
     window.lxOpenCaseUpdate = openCaseUpdate;
     window.lxRenderTemplates = renderTemplates;
     window.lxPreviewTemplate = previewTemplate;
@@ -1617,7 +1860,9 @@
     function boot() {
         injectExtensions();
         loadAllExtensions();
-        upgradeCoreContractTabs()
+        upgradeCoreContractTabs();
+        injectGuideTrigger();
+        loadAllExtensions();
     }
 
     if (document.readyState === 'loading') {

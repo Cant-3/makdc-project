@@ -1614,51 +1614,48 @@ function refreshInBackground() {
 }
 
 function renderSalesDashboard(orders) {
-        allOrders = orders;
+    allOrders = orders;
 
-        const pending = orders.filter(o => o.status === 'pending');
-        const readyForFinance = orders.filter(o => o.status === 'ready-for-finance');
-        const paid = orders.filter(o => o.status === 'paid' && !isSelfPickupOrder(o));
-        const delivered = orders.filter(o => (o.status === 'delivered' || o.status === 'completed') && !isSelfPickupOrder(o));
-        const rejected = orders.filter(o => o.status === 'rejected');
+    const pending = orders.filter(o => o.status === 'pending');
+    const readyForFinance = orders.filter(o => o.status === 'ready-for-finance');
+    const paid = orders.filter(o => (o.status === 'paid' || o.status === 'postpaid-approved') && !isSelfPickupOrder(o));
+    const delivered = orders.filter(o => (o.status === 'delivered' || o.status === 'completed') && !isSelfPickupOrder(o));
+    const rejected = orders.filter(o => o.status === 'rejected');
 
-        const customerOrders = orders.filter(o =>
-            o.source === 'Customer Portal' || o.source === 'customer-portal' || o.source === 'Customer'
-        );
+    const customerOrders = orders.filter(o =>
+        o.source === 'Customer Portal' || o.source === 'customer-portal' || o.source === 'Customer'
+    );
 
-        const selfPickupOrders = orders.filter(o => isSelfPickupOrder(o) && o.status !== 'rejected');
+    const selfPickupOrders = orders.filter(o => isSelfPickupOrder(o) && o.status !== 'rejected');
 
-        // Badges
-        setText('navAllOrdersBadge', orders.length);
-        setText('navCustomerOrdersBadge', customerOrders.length);
-        setText('navWaitingBadge', pending.length);
-        setText('navApprovedBadge', readyForFinance.length);
-        setText('navRejectedBadge', rejected.length);
-        setText('navPendingDeliveryBadge', paid.length);
-        setText('navInTransitBadge', 0);
-        setText('navDeliveredBadge', delivered.length);
-        setText('navSelfPickupBadge', selfPickupOrders.length);
+    // Badges
+    setText('navAllOrdersBadge', orders.length);
+    setText('navCustomerOrdersBadge', customerOrders.length);
+    setText('navWaitingBadge', pending.length);
+    setText('navApprovedBadge', readyForFinance.length);
+    setText('navRejectedBadge', rejected.length);
+    setText('navPendingDeliveryBadge', paid.length);
+    setText('navInTransitBadge', 0);
+    setText('navDeliveredBadge', delivered.length);
+    setText('navSelfPickupBadge', selfPickupOrders.length);
 
-        // Render
-        renderAllOrders(orders);
-        renderPendingOrders(pending);
-        renderReadyForFinanceOrders(readyForFinance);
-        renderRejectedOrders(rejected);
-        renderPaidOrdersForDelivery(paid);
-        renderDeliveredOrders(delivered);
-        renderCustomerOrders(customerOrders);
-        renderSelfPickupOrders(selfPickupOrders);
+    // Render
+    renderAllOrders(orders);
+    renderPendingOrders(pending);
+    renderReadyForFinanceOrders(readyForFinance);
+    renderRejectedOrders(rejected);
+    renderPaidOrdersForDelivery(paid);
+    renderDeliveredOrders(delivered);
+    renderCustomerOrders(customerOrders);
+    renderSelfPickupOrders(selfPickupOrders);
 
-        // Counts
-        setText('allOrdersCount', orders.length);
-        setText('waitingCount', pending.length);
-        setText('approvedCount', readyForFinance.length);
-        setText('rejectedCount', rejected.length);
+    // Counts
+    setText('allOrdersCount', orders.length);
+    setText('waitingCount', pending.length);
+    setText('approvedCount', readyForFinance.length);
+    setText('rejectedCount', rejected.length);
 }
 
-// ================================================================
-// ORDER RENDERERS
-// ================================================================
 function renderAllOrders(orders) {
     const tbody = document.getElementById('allOrdersTableBody');
     if (!tbody) return;
@@ -1673,7 +1670,7 @@ function renderAllOrders(orders) {
             'pending': 'rgba(245,158,11,0.15)|#f59e0b',
             'ready-for-finance': 'rgba(20,184,166,0.15)|#14b8a6',
             'awaiting-payment': 'rgba(245,158,11,0.15)|#f59e0b',
-            'postpaid-approved': 'rgba(79,70,229,0.15)|#4f46e5',
+            'postpaid-approved': 'rgba(2,136,209,0.15)|#0288D1',
             'paid': 'rgba(34,197,94,0.15)|#22c55e',
             'delivered': 'rgba(34,197,94,0.15)|#22c55e',
             'completed': 'rgba(34,197,94,0.15)|#22c55e',
@@ -1681,16 +1678,16 @@ function renderAllOrders(orders) {
         };
         const [bg, color] = (statusColors[order.status] || statusColors['pending']).split('|');
 
-        let actions = `<button onclick="viewOrder('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">👁 View</button>`;
+        let actions = `<button onclick="viewOrder('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">👁 View</button>`;
 
         if (order.status === 'pending') {
             actions += ` <button onclick="openEditOrderModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🖋️ Edit</button>`;
             if (!transportBlocksFinance(order)) {
-                actions += ` <button onclick="openSendToFinanceModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📤 Send</button>`;
+                actions += ` <button onclick="openSendToFinanceModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📤 Send</button>`;
             }
         }
-        if (order.status === 'paid' && !isSelfPickupOrder(order)) {
-            actions += ` <button onclick="openDeliveryModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🚚 Deliver</button>`;
+        if ((order.status === 'paid' || order.status === 'postpaid-approved') && !isSelfPickupOrder(order)) {
+            actions += ` <button onclick="openDeliveryModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🚚 Deliver</button>`;
         }
         if (order.receiptNumber) {
             actions += ` <span class="receipt-badge">🧾 ${order.receiptNumber}</span>`;
@@ -1712,7 +1709,6 @@ function renderAllOrders(orders) {
         `;
     }).join('');
 }
-
 
 // ================================================================
 // ORDER CARD (Waiting Orders + Customer Orders)
@@ -1824,11 +1820,14 @@ function renderReadyForFinanceOrders(orders) {
 
 function renderPaidOrdersForDelivery(orders) {
     renderOrderCards('pendingDeliveryContainer', orders, 'No Orders Ready for Delivery', {
-        emptyIcon: '📦', tone: 'brand', showAddress: true, extraTitle: 'Risiti',
-        extra: o => receiptCell(o, 'Delivery', o.deliveryDate || o.expectedDate),
+        emptyIcon: '📦', tone: 'brand', showAddress: true, extraTitle: 'Malipo / Risiti',
+        extra: o => o.status === 'postpaid-approved'
+            ? `<span class="ol-pill tone-blue">📅 Post-paid Credit</span><span class="ol-sub">${o.deliveryDate ? 'Delivery: ' + shortDate(o.deliveryDate) : 'Approved for credit delivery'}</span>`
+            : receiptCell(o, 'Delivery', o.deliveryDate || o.expectedDate),
         actions: o => `<button class="ol-btn ol-btn-primary" onclick="openDeliveryModal('${o.orderId}')">Set Delivery</button>`
     });
 }
+
 
 function renderDeliveredOrders(orders) {
     renderOrderCards('deliveredOrdersContainer', orders, 'No Delivered Orders', {
