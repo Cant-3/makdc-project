@@ -447,4 +447,7 @@ const API = {
     createLegalTemplate(data) { return this.post('/legal/templates', data); },
     updateLegalTemplate(id, data) { return this.put(`/legal/templates/${id}`, data); },
     deleteLegalTemplate(id) { return this.delete(`/legal/templates/${id}`); },
+    submitPublicFeedback(data) { return this.post('/legal/public/feedback', data); },
+    trackPublicClaim(caseNumber, phone) { return this.get(`/legal/public/track-claim?caseNumber=${encodeURIComponent(caseNumber)}&phone=${encodeURIComponent(phone)}`); },
+
 };

@@ -204,13 +204,14 @@
     <script>
         let currentType = 'complaint';
 
-        const PROD_API = 'https://makdcinvestments.co.tz';
+        const PROD_API = 'https://makdc-project.onrender.com/api';
         function getApiBase() {
             if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
                 return 'http://localhost:5000/api';
             }
-            return (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : PROD_API;
+            return PROD_API;   // usitegemee CONFIG hapa
         }
+
 
         function switchMode(m) {
             document.getElementById('writePane').style.display = m === 'write' ? 'block' : 'none';
