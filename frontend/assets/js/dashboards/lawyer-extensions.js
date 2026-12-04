@@ -939,7 +939,7 @@
                         <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
                         <td style="text-align:right;white-space:nowrap;">
                             <button class="action-btn primary" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;margin-right:4px;" onclick="lxOpenCaseDetails(${c.id})">👁️ Read Details</button>
-                            <button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>
+                            <button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">🖋️ Update</button>
                         </td>
                     </tr>`;
                 }).join('')}</tbody>
@@ -990,7 +990,7 @@
                     <small class="lx-muted">Source: ${E(c.createdByName || 'Legal Department')}</small>
                     <div style="display:flex;gap:8px;">
                         <button type="button" class="lxd-btn ghost" id="cdClose">Close</button>
-                        <button type="button" class="lxd-btn info" id="cdUpdate">✏️ Record Action / Update</button>
+                        <button type="button" class="lxd-btn info" id="cdUpdate">🖋️ Record Action / Update</button>
                     </div>
                 </div>
             </div>`;
@@ -1011,7 +1011,7 @@
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
             <div class="lxd-box" style="max-width:480px;">
-                <h3>✏️ Update Case: ${E(c.caseNumber)}</h3>
+                <h3>🖋️ Update Case: ${E(c.caseNumber)}</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
                     <div>
                         <label class="lx-lbl">Current Stage / Status</label>
@@ -1092,7 +1092,7 @@
                     <div class="tpl-actions">
                         <button type="button" class="tpl-btn" onclick="lxPreviewTemplate(${t.id})">👁 Preview</button>
                         <a class="tpl-btn pri" href="${E(url)}" download="${E(t.fileName || 'template')}">⬇ Download</a>
-                        <button type="button" class="tpl-btn" onclick="lxEditTemplate(${t.id})">✏️ Edit</button>
+                        <button type="button" class="tpl-btn" onclick="lxEditTemplate(${t.id})">🖋️ Edit</button>
                         <button type="button" class="tpl-btn del" onclick="lxDeleteTemplate(${t.id})">🗑️</button>
                     </div>
                 </div>`;
@@ -1143,7 +1143,7 @@
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
             <div class="lxd-box" style="max-width:500px;">
-                <h3>${isEdit ? '✏️ Edit Legal Template' : '📄 Upload Standard Legal Template'}</h3>
+                <h3>${isEdit ? '🖋️ Edit Legal Template' : '📄 Upload Standard Legal Template'}</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
                     <div>
                         <label class="lx-lbl">Template Title *</label>

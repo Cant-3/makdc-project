@@ -225,7 +225,7 @@
         const note = i.note
             ? `<div style="margin-top:6px;padding:6px 10px;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:4px;font-size:12px;color:#78350f;">💬 ${h(i.note)}</div>` : '';
         const changed = i.changed && i.changed.length
-            ? `<div style="margin-top:5px;font-size:11px;color:#64748b;">✏️ Changed: ${h(i.changed.join(', '))}</div>` : '';
+            ? `<div style="margin-top:5px;font-size:11px;color:#64748b;">🖋️ Changed: ${h(i.changed.join(', '))}</div>` : '';
         const countBadge = i.count > 1
             ? `<span style="font-size:10px;font-weight:800;background:#0f1f3d;color:#fff;border-radius:10px;padding:1px 7px;margin-left:6px;">×${i.count}</span>` : '';
         const who = showWho

@@ -3387,7 +3387,7 @@ async function loadMyBudget() {
 
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#d4af37,#f3d15e); color:#01579B; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3);">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#d4af37,#f3d15e); color:#01579B; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(201,162,39,0.3);">🖋️ Continue Draft</button>`;
         } 
         else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
@@ -4283,7 +4283,7 @@ function renderBudgetsList() {
                     } 
                     // Kama ni draft, weka kitufe cha Edit
                     else if (status === 'draft') {
-                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#f3d15e); color:#01579B; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
+                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#f3d15e); color:#01579B; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">🖋️ Edit</button>`;
                     }
                     // Rejection reason ikiwa ipo
                     const rejectionHtml = (status === 'rejected' && alloc.rejectionReason) ? `
@@ -4973,7 +4973,7 @@ function renderSalesKpiTable(kpis) {
                 <td style="padding: 16px; text-align: center;">
                     <button onclick="openUpdateSalesActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" 
                             style="padding: 6px 12px; background: rgba(2,136,209,0.1); color: ${PRIMARY}; border: 1px solid rgba(2,136,209,0.2); border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
-                        ✏️ Update
+                        🖋️ Update
                     </button>
                 </td>
             </tr>

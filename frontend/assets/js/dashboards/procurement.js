@@ -3944,7 +3944,7 @@ async function loadTenders() {
                         <div class="action-dropdown" id="dropdown-tender-${t.id}">
                             <button class="action-dropdown-btn" onclick="toggleActionDropdown(event, 'tender-${t.id}')">⋯</button>
                             <div class="action-dropdown-content">
-                                <button onclick="openTenderModal(${t.id})">✏️ Edit Tender</button>
+                                <button onclick="openTenderModal(${t.id})">🖋️ Edit Tender</button>
                                 ${t.status === 'won' ? `<button onclick="linkTenderToProcurement(${t.id})">🔗 Link to Procurement</button>` : ''}
                                 <button class="text-red" onclick="deleteTenderPrompt(${t.id})">🗑️ Delete</button>
                             </div>
@@ -3972,7 +3972,7 @@ function openTenderModal(id = null) {
     document.getElementById('tender_error').style.display = 'none';
 
     if (id) {
-        document.getElementById('tenderModalTitle').textContent = '✏️ Edit Tender';
+        document.getElementById('tenderModalTitle').textContent = '🖋️ Edit Tender';
         const tender = currentTenders.find(t => t.id == id);
         if (tender) {
             document.getElementById('tender_title').value = tender.title || '';
@@ -5713,7 +5713,7 @@ async function loadMyBudget() {
         // Ndani ya loadMyBudget(), badilisha sehemu ya buttonHtml iwe hivi:
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(245,158,11,0.3);">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🖋️ Continue Draft</button>`;
         } 
         else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
@@ -6485,7 +6485,7 @@ function renderBudgetsList() {
                     if (status === 'pending' || status === 'pending-department') {
                         btnAction += `<button data-id="${b.id}" data-status="${status}" onclick="openBudgetForDepartment(this.dataset.id, this.dataset.status)" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#0277BD); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">➕ Add</button>`;
                     } else if (status === 'draft') {
-                        btnAction += `<button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#d97706); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
+                        btnAction += `<button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#d97706); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">🖋️ Edit</button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         // HAPA NDIPO KITUFE CHA BOOK KINAPASWA KUWA KWA PROCUREMENT
                         btnAction = `
@@ -6776,7 +6776,7 @@ function renderBudgetsList() {
                     } else if (status === 'draft') {
                         btnAction += `
                             <button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#d97706); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">
-                                ✏️ Edit
+                                🖋️ Edit
                             </button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         // KITUFE CHA BOOK KINAONEKANA HAPA
@@ -7407,7 +7407,7 @@ function renderProcurementKpiTable(kpis) {
                 <td style="padding: 16px; text-align: center;">
                     <button onclick="openUpdateProcurementActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" 
                             style="padding: 6px 12px; background: rgba(1,87,155,0.1); color: ${PRIMARY}; border: 1px solid rgba(1,87,155,0.2); border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
-                        ✏️ Update
+                        🖋️ Update
                     </button>
                 </td>
             </tr>

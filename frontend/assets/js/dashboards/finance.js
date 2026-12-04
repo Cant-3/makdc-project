@@ -9617,7 +9617,7 @@ async function loadMyBudget() {
 
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="...">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="...">🖋️ Continue Draft</button>`;
         } 
         else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
@@ -10366,7 +10366,7 @@ function renderBudgetsList() {
                     } else if (status === 'draft') {
                         btnAction += `
                             <button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#0d9488); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">
-                                ✏️ Edit
+                                🖋️ Edit
                             </button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         // KITUFE CHA BOOK KINAONEKANA HAPA
@@ -10659,7 +10659,7 @@ function renderBudgetsList() {
                     } else if (status === 'draft') {
                         btnAction += `
                             <button data-id="${b.id}" onclick="openBudgetForDepartment(this.dataset.id, 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#0d9488); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">
-                                ✏️ Edit
+                                🖋️ Edit
                             </button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         btnAction = `
@@ -11357,7 +11357,7 @@ function renderFinanceKpiTable(kpis) {
                 <td style="padding: 16px; text-align: center;">
                     <button onclick="openUpdateFinanceActualModal(${kpi.id}, '${kpi.metricLabel}', '${kpi.metricUnit}', ${kpi.actualValue || 0}, ${kpi.targetValue || 0}, \`${(kpi.notes || '').replace(/`/g, '\\`')}\`)" 
                             style="padding: 6px 12px; background: rgba(15,118,110,0.1); color: ${PRIMARY}; border: 1px solid rgba(15,118,110,0.2); border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;">
-                        ✏️ Update
+                        🖋️ Update
                     </button>
                 </td>
             </tr>

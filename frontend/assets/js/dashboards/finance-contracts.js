@@ -362,8 +362,8 @@
                         const btns = [];
 
                         if (c.status === 'approved' && !c.isExpired && o && o.status === 'ready-for-finance') btns.push(`<button class="fc-btn go" onclick="fcProceed(${c.id},'${e(o.orderId)}')">▶ Release to Sales</button>`);
-                        if (['changes-requested', 'rejected'].includes(c.status)) btns.push(`<button class="fc-btn warn" onclick="fcEdit(${c.id})">✏️ Edit &amp; resubmit</button>`);
-                        if (c.status === 'pending-review') btns.push(`<button class="fc-btn pri" onclick="fcEdit(${c.id})">✏️ Edit</button>`);
+                        if (['changes-requested', 'rejected'].includes(c.status)) btns.push(`<button class="fc-btn warn" onclick="fcEdit(${c.id})">🖋️ Edit &amp; resubmit</button>`);
+                        if (c.status === 'pending-review') btns.push(`<button class="fc-btn pri" onclick="fcEdit(${c.id})">🖋️ Edit</button>`);
                         if (['pending-review', 'changes-requested', 'rejected'].includes(c.status)) btns.push(`<button class="fc-btn red" onclick="fcCancel(${c.id})">Cancel</button>`);
                         btns.push(`<button class="fc-btn line" onclick="fcView(${c.id})">👁 View</button>`);
 
@@ -416,7 +416,7 @@
             const returned = ['changes-requested', 'rejected'].includes(c.status);
             $('fcFiles').value = ''; $('fcFormMsg').textContent = '';
             $('fcFileList').innerHTML = (c.attachments || []).map(a => `<span class="fc-file">📎 ${e(a.name)}</span>`).join('');
-            $('fcFormTitle').textContent = `✏️ Edit ${c.contractId}${c.revision > 1 ? ' (Rev ' + c.revision + ')' : ''}`;
+            $('fcFormTitle').textContent = `🖋️ Edit ${c.contractId}${c.revision > 1 ? ' (Rev ' + c.revision + ')' : ''}`;
             const o = (c.orders || [])[0];
             $('fcOrderBox').innerHTML = o ? `<b>Order ${e(o.orderId)}</b> · ${e(o.customerName || '—')} · ${money(o.totalAmount)}` : '—';
             $('fcReturnAlert').innerHTML = returned && c.returnReason
@@ -589,7 +589,7 @@
             if (c && ['changes-requested', 'rejected'].includes(c.status)) {
                 SETUP.state = 'returned';
                 box.innerHTML = `<div class="fcs-card bad">↩️ <b>Mkataba unahitaji marekebisho</b> (${e(c.contractId)}): ${e(c.returnReason || '—')}</div>`;
-                setSaveLabel('✏️ Edit & resubmit'); return;
+                setSaveLabel('🖋️ Edit & resubmit'); return;
             }
 
             SETUP.state = 'form';

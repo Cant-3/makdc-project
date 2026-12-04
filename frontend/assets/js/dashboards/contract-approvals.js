@@ -964,7 +964,7 @@
                     </div>
                     <div class="cap-bar-btns">
                         <button type="button" class="ca-btn red" onclick="capDecide('reject', this)">✕ Reject</button>
-                        <button type="button" class="ca-btn orange" onclick="capDecide('changes', this)">✏️ Request changes (Finance)</button>
+                        <button type="button" class="ca-btn orange" onclick="capDecide('changes', this)">🖋️ Request changes (Finance)</button>
                         <button type="button" class="ca-btn warn" onclick="capDecide('return', this)">↩️ Return to Legal</button>
                         <button type="button" class="ca-btn go" onclick="capMain(this)">${MODE === 'ceo' ? '✅ Approve contract' : '✅ Verify & send to CEO'}</button>
                     </div>

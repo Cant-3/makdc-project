@@ -2990,7 +2990,7 @@ async function loadMyBudget() {
         const allocStatus = myAllocation.status;
         if (allocStatus === 'draft') {
             badgeText = '📝 Draft Saved';
-            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px;">✏️ Continue Draft</button>`;
+            buttonHtml = `<button onclick="openBudgetBreakdownPage()" style="padding:12px 24px; background:linear-gradient(135deg,#f59e0b,#d97706); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px;">🖋️ Continue Draft</button>`;
         } else if (allocStatus === 'submitted' || allocStatus === 'approved') {
             badgeText = '✅ Submitted';
             buttonHtml = `<button onclick="viewSubmittedBreakdown()" style="padding:12px 24px; background:linear-gradient(135deg,#0f1f3d,#1a3a6b); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px; border:1.5px solid #f59e0b;">👁️ View Details</button><span style="display:inline-flex; align-items:center; padding:0 16px; background:#f1f5f9; color:#94a3b8; border-radius:10px; font-weight:800; font-size:12px; margin-left:8px;">🔒 Locked</span>`;
@@ -3543,7 +3543,7 @@ function renderBudgetsList() {
                     if (status === 'pending' || status === 'pending-department') {
                         btnAction += `<button onclick="openBudgetForDepartment('${b.id}', '${status}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#1a3a6b); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">➕ Add</button>`;
                     } else if (status === 'draft') {
-                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#d97706); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">✏️ Edit</button>`;
+                        btnAction += `<button onclick="openBudgetForDepartment('${b.id}', 'draft')" style="padding:6px 12px; background:linear-gradient(135deg,${accent},#d97706); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; margin-left:4px;">🖋️ Edit</button>`;
                     } else if (status === 'submitted' || status === 'approved') {
                         btnAction = `<button onclick="viewBudgetDetailsFromAll('${b.id}')" style="padding:6px 12px; background:linear-gradient(135deg,${primary},#1a3a6b); color:white; border:none; border-radius:6px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; border:1.5px solid ${accent};">📋 Breakdown</button>`;
                     }
