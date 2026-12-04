@@ -1879,3 +1879,93 @@ model ProductFlowHistory {
   @@index([flowId])
   @@map("product_flow_history")
 }
+// ================================================================
+// ⚖️ LEGAL MODULE — Vault, Cases/Claims, Templates, Debt Notices
+// ================================================================
+
+model LegalVaultItem {
+  id            Int       @id @default(autoincrement())
+  kind          String    // "license" | "resolution"
+  authority     String?   // "BRELA" | "TBS" | "NEMC" | "OSHA" | "TRA" | "LG" | "OTHER"
+  category      String?   // "board-resolution" | "council-directive" | "incorporation" | "land-title"
+  title         String
+  referenceNo   String?   @map("reference_no")
+  issueDate     DateTime  @map("issue_date")
+  expiryDate    DateTime? @map("expiry_date")
+  notes         String?   @db.Text
+  fileName      String?   @map("file_name")
+  fileData      String?   @map("file_data") @db.Text
+  renewedFromId Int?      @map("renewed_from_id")
+  status        String    @default("active") // "active" | "renewed" | "archived"
+  createdBy     Int?      @map("created_by")
+  createdByName String?   @map("created_by_name")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([kind])
+  @@index([expiryDate])
+  @@map("legal_vault_items")
+}
+
+model LegalCase {
+  id              Int       @id @default(autoincrement())
+  caseNumber      String    @unique @map("case_number") // CASE-2026-0001
+  category        String    // "debt-suit" | "product-claim" | "cma-labor" | "land-quarry" | "commercial" | "other"
+  title           String
+  opposingParty   String    @map("opposing_party")
+  courtOrForum    String?   @map("court_or_forum") // e.g. "Makete District Court", "CMA Njombe", "Internal Mediation"
+  claimAmount     Decimal?  @map("claim_amount") @db.Decimal(15, 2)
+  externalCounsel String?   @map("external_counsel")
+  status          String    @default("open") // "open" | "hearing" | "mediation" | "judgment" | "closed"
+  nextHearingDate DateTime? @map("next_hearing_date")
+  summary         String?   @db.Text
+  latestUpdate    String?   @map("latest_update") @db.Text
+  orderId         String?   @map("order_id")    // Kama inahusiana na oda fulani
+  contractId      Int?      @map("contract_id") // Kama inahusiana na mkataba fulani
+  attachments     Json?     @default("[]")
+  createdBy       Int?      @map("created_by")
+  createdByName   String?   @map("created_by_name")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([nextHearingDate])
+  @@map("legal_cases")
+}
+
+model LegalTemplate {
+  id            Int      @id @default(autoincrement())
+  title         String
+  category      String   // "postpaid" | "cash-sale" | "supplier" | "employment" | "notice" | "other"
+  version       String   @default("v1.0")
+  description   String?  @db.Text
+  fileName      String   @map("file_name")
+  fileData      String   @map("file_data") @db.Text
+  isActive      Boolean  @default(true) @map("is_active")
+  uploadedBy    Int?     @map("uploaded_by")
+  uploadedByName String? @map("uploaded_by_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("legal_templates")
+}
+
+model DebtNotice {
+  id            Int       @id @default(autoincrement())
+  noticeNumber  String    @unique @map("notice_number") // DN-2026-0001
+  orderId       String    @map("order_id")
+  contractId    Int?      @map("contract_id")
+  customerName  String    @map("customer_name")
+  amountOwed    Decimal   @map("amount_owed") @db.Decimal(15, 2)
+  noticeType    String    // "demand-notice" | "final-warning" | "payment-plan" | "contract-suspended"
+  graceDays     Int       @default(7) @map("grace_days")
+  notes         String?   @db.Text
+  issuedBy      Int?      @map("issued_by")
+  issuedByName  String?   @map("issued_by_name")
+  issuedAt      DateTime  @default(now()) @map("issued_at")
+
+  @@index([orderId])
+  @@index([contractId])
+  @@map("debt_notices")
+}

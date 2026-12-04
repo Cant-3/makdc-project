@@ -433,4 +433,17 @@ const API = {
     customerNegotiateTransport(orderId, data) { return this.post(`/orders/${orderId}/transport/negotiate`, data); },
     customerAcceptTransport(orderId, phone) { return this.post(`/orders/${orderId}/transport/accept`, { phone }); },
     salesRespondTransport(orderId, data) { return this.put(`/orders/${orderId}/transport/respond`, data); },
+        // 🆕 LEGAL MODULE (Vault, Debt Recovery, Cases, Templates)
+    getPartyHistory(party) { return this.get(`/legal/party-history?party=${encodeURIComponent(party)}`); },
+    getPostpaidDebts() { return this.get('/legal/debts'); },
+    issueDebtNotice(orderId, data) { return this.post(`/legal/debts/${encodeURIComponent(orderId)}/notice`, data); },
+    getLegalVault() { return this.get('/legal/vault'); },
+    createLegalVaultItem(data) { return this.post('/legal/vault', data); },
+    deleteLegalVaultItem(id) { return this.delete(`/legal/vault/${id}`); },
+    getLegalCases() { return this.get('/legal/cases'); },
+    createLegalCase(data) { return this.post('/legal/cases', data); },
+    updateLegalCase(id, data) { return this.put(`/legal/cases/${id}`, data); },
+    getLegalTemplates() { return this.get('/legal/templates'); },
+    createLegalTemplate(data) { return this.post('/legal/templates', data); },
+    deleteLegalTemplate(id) { return this.delete(`/legal/templates/${id}`); },
 };

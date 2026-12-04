@@ -103,6 +103,7 @@ app.use(visitorTracker);
 app.use(activityLogger);
 app.use('/api/company-payments', companyPaymentRoutes);
 app.use('/api/contracts', require('./routes/contract.routes'));
+app.use('/api/legal', require('./routes/legal.routes'));
 app.use('/api/projects', projectRoutes);
 app.use('/api/hero', heroRoutes);
 app.use('/api/stats', statRoutes);

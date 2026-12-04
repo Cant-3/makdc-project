@@ -598,6 +598,78 @@
         .lx-check.ro { cursor:default; color:#b91c1c; } .lx-check.ro.ok { color:#15803d; }
         .lx-req { color:var(--red); font-size:10px; text-transform:none; } .lx-lbl { display:block; font-size:12px; font-weight:600; color:var(--gray-600); margin:10px 0 4px; }
         .lx-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .lx-grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } @media (max-width:640px){ .lx-grid2,.lx-grid3{grid-template-columns:1fr} }
+        /* ===== DIALOGS / TOASTS ===== */
+        .lxd-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100000;padding:20px;opacity:0;transition:opacity .18s}
+        .lxd-overlay.in{opacity:1}.lxd-overlay.out{opacity:0}
+        .lxd-box{background:#fff;border-radius:20px;max-width:460px;width:100%;padding:30px 28px 24px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.35);transform:translateY(14px) scale(.96);transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+        .lxd-overlay.in .lxd-box{transform:none}
+        .lxd-icon{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;background:#6366f1}
+        .lxd-icon.success{background:#16a34a}.lxd-icon.warn{background:#f59e0b}.lxd-icon.danger{background:#dc2626}.lxd-icon.info{background:#2563eb}.lxd-icon.question{background:#0288d1}
+        .lxd-glyph{line-height:1}
+        .lxd-check{width:44px;height:44px}.lxd-check circle{display:none}.lxd-check path{stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:lxdraw .5s .15s ease forwards}
+        @keyframes lxdraw{to{stroke-dashoffset:0}}
+        .lxd-box h3{margin:0 0 6px;font-size:19px;color:#0f172a}.lxd-box p{margin:0 0 12px;color:#475569;font-size:13.5px;line-height:1.55}
+        .lxd-details{background:#f8fafc;border-radius:12px;padding:10px 14px;margin:0 0 12px;text-align:left}
+        .lxd-details div{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:4px 0;color:#64748b}.lxd-details b{color:#0f172a;text-align:right}
+        .lxd-label{display:block;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin:6px 0 4px}
+        .lxd-input{width:100%;min-height:96px;padding:11px 13px;border:1.5px solid #cbd5e1;border-radius:12px;font-family:inherit;font-size:13px;box-sizing:border-box;resize:vertical}
+        .lxd-input:focus{outline:none;border-color:#0288d1;box-shadow:0 0 0 3px rgba(2,136,209,.15)}.lxd-input.bad{border-color:#dc2626}
+        .lxd-err{color:#dc2626;font-size:12px;min-height:0;margin-top:4px;text-align:left}
+        .lxd-actions{display:flex;gap:10px;justify-content:center;margin-top:16px}
+        .lxd-btn{border:none;border-radius:12px;padding:12px 22px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit;color:#fff;background:#0288d1;min-width:120px;transition:transform .12s,box-shadow .12s}
+        .lxd-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.18)}.lxd-btn:disabled{opacity:.6;cursor:default}
+        .lxd-btn.success{background:#16a34a}.lxd-btn.warn{background:#f59e0b}.lxd-btn.danger{background:#dc2626}.lxd-btn.info{background:#2563eb}
+        .lxd-btn.ghost{background:#f1f5f9;color:#334155}
+        #lxToasts{position:fixed;top:84px;right:20px;z-index:100001;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+        .lxt{background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid #16a34a;opacity:0;transform:translateX(30px);transition:all .25s;max-width:360px}
+        .lxt.in{opacity:1;transform:none}.lxt.error{border-color:#dc2626}.lxt.info{border-color:#2563eb}.lxt.warning{border-color:#f59e0b}
+        .lx-spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:lxspin .7s linear infinite;vertical-align:-2px}
+        .ghost-dark .lx-spin{border-color:rgba(0,0,0,.2);border-top-color:#334155}
+        @keyframes lxspin{to{transform:rotate(360deg)}}
+        .lxd-box,.lxd-btn,.lxp-bar-btns .lx-btn,.lxp-back,.lxp-tab{user-select:none;-webkit-user-select:none}
+        body.lx-working [data-act]{pointer-events:none}
+        .is-busy{cursor:wait !important}
+        /* ===== REVIEW PAGE ===== */
+        .lx-btn.green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}.lx-btn.orange{background:#f97316;color:#fff}.lx-btn.red{background:#dc2626;color:#fff}
+        .lx-btn.ghost-dark{background:#fff;color:#334155;border:1px solid #cbd5e1}.lx-btn:disabled{opacity:.6;cursor:wait;transform:none;box-shadow:none}
+        .lxp-top{display:flex;gap:18px;align-items:flex-start;margin-bottom:18px}
+        .lxp-back{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;font-family:inherit;color:#334155;white-space:nowrap}
+        .lxp-back:hover{background:#f1f5f9}
+        .lxp-eyebrow{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--primary,#0288d1)}
+        .lxp-head h2{margin:2px 0 6px;font-size:26px;color:#0f172a}.lxp-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        .lxp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+        .lxp-stats div{background:#fff;border-radius:14px;padding:13px 16px;box-shadow:0 4px 16px rgba(0,0,0,.06);border-top:4px solid var(--primary,#0288d1)}
+        .lxp-stats span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:.4px}
+        .lxp-stats b{display:block;font-size:16px;color:#0f172a;margin-top:3px}.lxp-stats small{color:#64748b;font-size:11px}
+        .lxp-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+        @media(max-width:1050px){.lxp-grid{grid-template-columns:1fr}}
+        .lxp-left,.lxp-card{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+        .lxp-left{padding:14px 16px 16px}.lxp-card{padding:16px 18px;margin-bottom:14px}.lxp-right .lxp-card:last-child{margin-bottom:0}
+        .lxp-card-title{font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--primary-dark,#01579b);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+        .lxp-tabs{display:flex;gap:6px;border-bottom:1px solid #e5e7eb;margin-bottom:12px}
+        .lxp-tab{border:none;background:none;padding:10px 14px;font-weight:700;font-size:13px;color:#64748b;cursor:pointer;font-family:inherit;border-bottom:3px solid transparent;margin-bottom:-1px}
+        .lxp-tab.active{color:var(--primary-dark,#01579b);border-color:var(--primary,#0288d1)}
+        .lxp-pane{display:none}.lxp-pane.active{display:block}
+        .lxp-files{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+        .lxp-file{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;color:#334155}
+        .lxp-file.active{background:rgba(2,136,209,.1);border-color:var(--primary,#0288d1);color:var(--primary-dark,#01579b)}
+        .lxp-viewer{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#f8fafc}
+        .lxp-viewer iframe{width:100%;height:72vh;min-height:480px;border:0;display:block}
+        .lxp-viewer-tools{display:flex;gap:14px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #e5e7eb;font-size:12px}
+        .lxp-viewer-tools span{flex:1;font-weight:700;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lxp-viewer-tools a{color:var(--primary,#0288d1);font-weight:700;text-decoration:none}
+        .lxp-imgwrap{padding:10px;text-align:center;max-height:72vh;overflow:auto}.lxp-imgwrap img{max-width:100%}
+        .lxp-nopreview{text-align:center;padding:50px 20px;color:#64748b;font-size:40px}.lxp-nopreview p{font-size:13px;margin:8px 0 14px}
+        .lxp-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.lxp-row span:first-child{color:#64748b}.lxp-row span:last-child{font-weight:700;text-align:right}
+        .lxp-note{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;margin-top:6px}
+        .lxp-ready{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:#94a3b8}.lxp-ready .ok{color:#16a34a;font-weight:700}
+        .lxp-count{font-size:11px;color:#94a3b8;margin-top:4px;text-align:right}
+        .lxp-cond{margin-top:10px}
+        .lxp-right textarea,.lxp-right select,.lxp-right input{width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:13px;box-sizing:border-box;background:#fff}
+        .lxp-right textarea{min-height:130px;resize:vertical}.lxp-right input[type=checkbox]{width:auto}
+        .lxp-right textarea:focus,.lxp-right select:focus,.lxp-right input:focus{outline:none;border-color:#0288d1;box-shadow:0 0 0 3px rgba(2,136,209,.12)}
+        .lx-invalid{border-color:#dc2626 !important;box-shadow:0 0 0 3px rgba(220,38,38,.12) !important}.lx-invalid-box{outline:2px solid #dc2626;outline-offset:2px}
+        .lxp-bar{position:sticky;bottom:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:12px 18px;margin:22px -4px -4px;border-radius:16px 16px 0 0}
+        .lxp-bar-btns{display:flex;gap:8px;flex-wrap:wrap}.lxp-savestate{font-size:12.5px;color:#64748b;font-weight:600}.lxp-savestate.dirty{color:#d97706}
     </style>
     <link rel="stylesheet" href="assets/css/mak-theme.css">
 </head>
@@ -773,6 +845,8 @@
                 </div>
             </div>
 
+            <div class="tab-content" id="tabReview"><div id="reviewPage"></div></div>
+
             <div class="tab-content" id="tabAll">
                 <div class="lx-card">
                     <h3>📚 All contracts <span class="lx-pill blue" id="contractListBadge">0</span></h3>
@@ -798,39 +872,8 @@
 
     <!-- ===== MODALS (Legal v2) ===== -->
 
-    <div class="modal-overlay" id="contractReviewModal">
-        <div class="modal-box lx-wide">
-            <div class="modal-header"><h3 id="reviewModalTitle">⚖️ Review Contract</h3><button class="modal-close" onclick="closeModal('contractReviewModal')">✕</button></div>
-            <div class="modal-body" id="contractReviewBody"></div>
-            <div class="modal-footer">
-                <button class="btn-cancel" onclick="closeModal('contractReviewModal')">Close</button>
-                <button class="btn-submit" onclick="saveAnalysisDraft()">💾 Save draft</button>
-                <button class="btn-submit" style="background:var(--orange);" onclick="openReturnModal('changes')">↩️ Request changes</button>
-                <button class="btn-submit red" onclick="openReturnModal('reject')">❌ Reject</button>
-                <button class="btn-submit green" id="rvSendBtn" onclick="sendToManagerAction()">📤 Send to Manager</button>
-            </div>
-        </div>
-    </div>
 
-    <div class="modal-overlay" id="viewContractModal">
-        <div class="modal-box lx-wide">
-            <div class="modal-header"><h3 id="viewContractTitle">📋 Contract Details</h3><button class="modal-close" onclick="closeModal('viewContractModal')">✕</button></div>
-            <div class="modal-body" id="viewContractBody"></div>
-            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('viewContractModal')">Close</button></div>
-        </div>
-    </div>
 
-    <div class="modal-overlay" id="returnContractModal">
-        <div class="modal-box" style="max-width:480px;">
-            <div class="modal-header"><h3 id="returnTitle" style="color:var(--orange);">↩️ Request changes</h3><button class="modal-close" onclick="closeModal('returnContractModal')">✕</button></div>
-            <div class="modal-body lx-modal-form">
-                <p id="returnHelp" style="color:var(--gray-500);margin-bottom:8px;"></p>
-                <textarea id="returnReason" style="min-height:110px;" placeholder="Reason / required changes…"></textarea>
-                <div id="returnStatus" class="status-msg"></div>
-            </div>
-            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('returnContractModal')">Cancel</button><button class="btn-submit red" id="returnConfirmBtn" onclick="confirmReturn()">Send</button></div>
-        </div>
-    </div>
 
         <!-- ===== EDIT PROFILE MODAL (Premium) ===== -->
     <div class="modal-overlay" id="editProfileModal">
@@ -929,6 +972,7 @@
         <script src="assets/js/ui/toast.js"></script>
         <script src="assets/js/ui/dashboard-common.js"></script>
         <script src="assets/js/dashboards/lawyer.js"></script>
+        <script src="assets/js/dashboards/lawyer-extensions.js"></script>
 
     <script src="assets/js/ui/mak-ui.js"></script>
 </body>

@@ -332,14 +332,11 @@ function esc(str) {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function showToast(message, type = 'success') {
-    if (typeof Toast !== 'undefined' && typeof Toast[type] === 'function') Toast[type](message);
-    else console.log(`[${type}] ${message}`);
-}
+function showToast(message, type = 'success') { lxToast(message, type); }
 // ================================================================
 // ⚖️ CONTRACT WORKFLOW — Lawyer → Manager → CEO → Sales
 // ================================================================
-const CT = { all: [], overview: null, current: null, files: [], filter: { queue: 'all', approved: 'active' } };
+const CT = { all: [], overview: null, current: null, files: [], blobs: [], mode: 'view', dirty: false, returnTab: 'tabQueue', filter: { queue: 'all', approved: 'active' } };
 
 const STATUS_META = {
     'pending-review':    ['New request', 'blue'],
@@ -401,12 +398,16 @@ function riskPill(r) {
 const effStatus = (c) => c.effectiveStatus || c.status;
 
 // ---------------- LOAD ----------------
+let LX_LOAD_SEQ = 0;
 async function loadLawyerDashboard() {
     renderGreeting();
+    const seq = ++LX_LOAD_SEQ;
     try {
         const [ov, list] = await Promise.all([API.get('/contracts/overview'), API.get('/contracts')]);
+        if (seq !== LX_LOAD_SEQ) return;   // jibu la zamani — puuza
         CT.overview = ov || null;
         CT.all = list || [];
+        window.CT = CT;
         renderOverview();
         renderAllTabs();
         updateBadges();
@@ -417,8 +418,15 @@ async function loadLawyerDashboard() {
     }
 }
 
-function refreshAll() { loadLawyerDashboard().then(() => showToast('🔄 Refreshed', 'info')); }
-
+function refreshAll() {
+            return lxGuard('refresh', async () => {
+                await Promise.all([
+                    loadLawyerDashboard(),
+                    typeof lxLoadLegalExtensions === 'function' ? lxLoadLegalExtensions() : Promise.resolve()
+                ]);
+                lxToast('Refreshed', 'info');
+            });
+        }
 function renderGreeting() {
     const h = new Date().getHours();
     const greet = h < 12 ? 'Habari za asubuhi' : h < 17 ? 'Habari za mchana' : 'Habari za jioni';
@@ -511,6 +519,9 @@ function renderOverview() {
                 ${e.note ? `<div class="lx-tl-note">${esc(e.note)}</div>` : ''}
             </div>
         </div>`).join('') : '<div class="lx-empty">No activity yet.</div>';
+        if (typeof window.lxRenderModernOverview === 'function') window.lxRenderModernOverview();
+
+
 }
 
 // ---------------- TABLES ----------------
@@ -580,33 +591,106 @@ function renderAll() {
     $id('contractsContainer').innerHTML = contractTable(rows, 'No contracts found.');
 }
 
-// ---------------- DETAIL RENDERING ----------------
-function infoRow(label, value) { return `<div class="info-row"><span class="label">${label}</span><span class="value">${value}</span></div>`; }
+// ================================================================
+// 🪟 DIALOGS, TOASTS & DOUBLE-CLICK GUARD  (zinatumika kote kwenye dashboard)
+// ================================================================
+const LX_ICONS = {
+    success: '<svg viewBox="0 0 52 52" class="lxd-check"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M14 27l8 8 16-17"/></svg>',
+    info: '<span class="lxd-glyph">↩</span>', warn: '<span class="lxd-glyph">!</span>',
+    danger: '<span class="lxd-glyph">✕</span>', question: '<span class="lxd-glyph">?</span>'
+};
 
-function factsHtml(c) {
-    const attach = Array.isArray(c.attachments) && c.attachments.length
-        ? c.attachments.map(a => `<a class="lx-file" href="${esc(a.data)}" download="${esc(a.name)}">📎 ${esc(a.name)}</a>`).join('')
-        : '<span class="lx-muted">No documents attached</span>';
-    const orders = (c.orders || []).length
-        ? c.orders.map(o => `<span class="lx-pill blue">${esc(o.orderId)}</span> ${esc(o.customerName || '')} · ${fmtMoney(o.totalAmount)}`).join('<br>') : '';
-    return `
-        <div class="lx-chips">${esc(c.contractId)} ${pill(effStatus(c))} ${riskPill(c.riskLevel)}</div>
-        ${c.returnReason && ['in-review', 'changes-requested', 'rejected'].includes(c.status)
-            ? `<div class="lx-alert">${c.status === 'rejected' ? '❌ <b>Rejected' : '↩️ <b>Returned'} by ${esc(c.returnedBy || '—')}</b> (${fmtDate(c.returnedAt)}):<br>${esc(c.returnReason)}</div>` : ''}
-        ${infoRow('Party', esc(c.party))}
-        ${infoRow('Contract type', esc(c.type) + (c.revision > 1 ? ` <span class="lx-pill purple">Revision ${c.revision}</span>` : ''))}
-        ${infoRow('Phone / Email', esc(c.customerPhone || '—') + ' · ' + esc(c.customerEmail || '—'))}
-        ${infoRow('Contract value', fmtMoney(c.value))}
-        ${infoRow('Credit limit', fmtMoney(c.creditLimit))}
-        ${infoRow('Payment terms', c.paymentTermsDays ? c.paymentTermsDays + ' days after delivery' : '—')}
-        ${infoRow('Validity', fmtDate(c.startDate) + ' → ' + fmtDate(c.endDate))}
-        ${infoRow('Prepared by (Finance)', esc(c.requestedByName || '—') + ' · ' + fmtDate(c.requestedAt) + (c.revision > 1 ? ' · Rev ' + c.revision : ''))}
-        ${orders ? infoRow('Post-paid order', orders) : ''}
-        <div class="lx-block-title">Terms / details</div>
-        <div class="lx-text">${esc(c.details || 'No details provided.')}</div>
-        <div class="lx-block-title">Documents</div>
-        <div class="lx-files">${attach}</div>`;
+// cfg: { title, message, details:[[k,v]], tone, icon, confirmText, cancelText, cancel:bool, input:{placeholder,min,label} }
+function lxDialog(cfg) {
+    return new Promise((resolve) => {
+        const tone = cfg.tone || 'question';
+        const ov = document.createElement('div');
+        ov.className = 'lxd-overlay';
+        ov.innerHTML = `
+            <div class="lxd-box ${tone}" role="dialog" aria-modal="true">
+                <div class="lxd-icon ${tone}">${LX_ICONS[cfg.icon || tone] || LX_ICONS.question}</div>
+                <h3>${esc(cfg.title || '')}</h3>
+                ${cfg.message ? `<p>${esc(cfg.message)}</p>` : ''}
+                ${(cfg.details || []).length ? `<div class="lxd-details">${cfg.details.map(d => `<div><span>${esc(d[0])}</span><b>${esc(d[1])}</b></div>`).join('')}</div>` : ''}
+                ${cfg.input ? `${cfg.input.label ? `<label class="lxd-label">${esc(cfg.input.label)}</label>` : ''}<textarea class="lxd-input" placeholder="${esc(cfg.input.placeholder || '')}"></textarea>` : ''}
+                <div class="lxd-err"></div>
+                <div class="lxd-actions">
+                    ${cfg.cancel ? `<button type="button" class="lxd-btn ghost" data-cancel>${esc(cfg.cancelText || 'Cancel')}</button>` : ''}
+                    <button type="button" class="lxd-btn ${tone}" data-ok>${esc(cfg.confirmText || 'OK')}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(ov);
+        const ok = ov.querySelector('[data-ok]'), cancel = ov.querySelector('[data-cancel]');
+        const ta = ov.querySelector('.lxd-input'), err = ov.querySelector('.lxd-err');
+        let settled = false;
+        const armedAt = Date.now() + 450;                // click ya pili ya double-click haiwezi kuthibitisha/kufuta dialog
+        const finish = (val) => {                       // inalinda dhidi ya double-click
+            if (settled) return;
+            settled = true;
+            ok.disabled = true; if (cancel) cancel.disabled = true;
+            document.removeEventListener('keydown', onKey, true);
+            ov.classList.add('out');
+            setTimeout(() => ov.remove(), 180);
+            resolve(val);
+        };
+        const submit = () => {
+            if (settled || Date.now() < armedAt) return;
+            if (cfg.input) {
+                const v = ta.value.trim();
+                if (v.length < (cfg.input.min || 1)) { err.textContent = `⚠ Andika angalau herufi ${cfg.input.min || 1}.`; ta.classList.add('bad'); ta.focus(); return; }
+                return finish(v);
+            }
+            finish(true);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); if (Date.now() >= armedAt) finish(cfg.input ? null : false); }
+            else if (e.key === 'Enter' && !cfg.input && document.activeElement !== cancel) { e.preventDefault(); submit(); }
+        };
+        document.addEventListener('keydown', onKey, true);
+        ok.addEventListener('click', submit);
+        if (cancel) cancel.addEventListener('click', () => { if (Date.now() >= armedAt) finish(cfg.input ? null : false); });
+        // makusudi: kubonyeza nje ya dialog HAIFUNGI dialog (inazuia kufunga kwa bahati mbaya wakati wa double-click)
+        requestAnimationFrame(() => { ov.classList.add('in'); (ta || ok).focus(); });
+    });
 }
+const lxConfirm = (cfg) => lxDialog({ ...cfg, cancel: true });
+const lxPrompt = (cfg) => lxDialog({ ...cfg, cancel: true, input: cfg.input || { min: 10 } });
+const lxSuccess = (cfg) => lxDialog({ tone: 'success', confirmText: 'OK', ...cfg, cancel: false });
+
+function lxToast(message, type = 'success') {
+    let box = document.getElementById('lxToasts');
+    if (!box) { box = document.createElement('div'); box.id = 'lxToasts'; document.body.appendChild(box); }
+    const t = document.createElement('div');
+    t.className = `lxt ${type}`;
+    t.innerHTML = `<span>${esc(message)}</span>`;
+    box.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('in'));
+    setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 3600);
+}
+
+// ---- Kinga ya double-click: kitendo kimoja kwa wakati, button inafungwa hadi kimalizike ----
+const LX_LOCKS = new Set();
+function lxBusy(btn, label) {
+    if (!btn) return () => { };
+    const html = btn.innerHTML, was = btn.disabled;
+    btn.disabled = true; btn.classList.add('is-busy');
+    btn.innerHTML = `<span class="lx-spin"></span> ${label || 'Please wait…'}`;
+    return () => { btn.innerHTML = html; btn.disabled = was; btn.classList.remove('is-busy'); };
+}
+async function lxGuard(key, fn, btn, label) {
+    if (LX_LOCKS.has(key)) return undefined;            // tayari inaendelea — puuza click ya pili
+    LX_LOCKS.add(key);
+    const restore = lxBusy(btn, label);
+    document.body.classList.add('lx-working');
+    try { return await fn(); }
+    catch (err) { lxToast('⚠ ' + (err && err.message ? err.message : err), 'error'); }
+    finally { LX_LOCKS.delete(key); restore(); if (!LX_LOCKS.size) document.body.classList.remove('lx-working'); }
+}
+
+// ================================================================
+// 📄 REVIEW PAGE (ukurasa kamili — si dialog)
+// ================================================================
+function detailRow(label, value) { return `<div class="lxp-row"><span>${label}</span><span>${value}</span></div>`; }
 
 function timelineHtml(events) {
     if (!events || !events.length) return '<div class="lx-muted">No history yet.</div>';
@@ -618,85 +702,192 @@ function timelineHtml(events) {
         </div></div>`).join('')}</div>`;
 }
 
-// ---------------- VIEW (read-only) ----------------
-async function viewContract(id) {
+function dataUrlToBlobUrl(dataUrl) {
     try {
-        const c = await API.get(`/contracts/${id}`);
-        const rec = c.recommendation ? `<span class="lx-pill ${c.recommendation === 'not-recommended' ? 'red' : c.recommendation === 'approve' ? 'green' : 'orange'}">${REC_LABEL[c.recommendation]}</span>` : '—';
-        const chk = c.checklist ? CHECKLIST.map(([k, l]) => `<div class="lx-check ro ${c.checklist[k] ? 'ok' : ''}">${c.checklist[k] ? '✔' : '✖'} ${esc(l)}</div>`).join('') : '';
-        const analysis = (c.legalAnalysis || c.riskLevel) ? `
-            <div class="lx-block-title">⚖️ Legal opinion</div>
-            ${infoRow('Recommendation', rec)}
-            <div class="lx-text">${esc(c.legalAnalysis || '—')}</div>
-            ${c.conditions ? `<div class="lx-block-title">Conditions</div><div class="lx-text">${esc(c.conditions)}</div>` : ''}
-            ${chk ? `<div class="lx-block-title">Checklist</div>${chk}` : ''}` : '';
-        const notes = `${c.managerNotes ? `<div class="lx-block-title">Manager notes</div><div class="lx-text">${esc(c.managerNotes)}</div>` : ''}
-                       ${c.ceoNotes ? `<div class="lx-block-title">CEO notes</div><div class="lx-text">${esc(c.ceoNotes)}</div>` : ''}`;
-        setText('viewContractTitle', `📋 ${c.contractId} — ${c.party}`);
-        $id('viewContractBody').innerHTML = `<div class="lx-two"><div>${factsHtml(c)}</div><div>${analysis}${notes}<div class="lx-block-title">History</div>${timelineHtml(c.events)}</div></div>`;
-        $id('viewContractModal').classList.add('show');
-    } catch (err) { showToast('⚠ ' + err.message, 'error'); }
+        const [head, b64] = dataUrl.split(',');
+        const mime = (head.match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+        const bin = atob(b64), arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([arr], { type: mime }));
+        CT.blobs.push(url);
+        return { url, mime };
+    } catch (_) { return { url: dataUrl, mime: '' }; }
+}
+function revokeBlobs() { CT.blobs.forEach(u => URL.revokeObjectURL(u)); CT.blobs = []; }
+
+function lxpShowDoc(i) {
+    const c = CT.current; if (!c) return;
+    const a = (c.attachments || [])[i]; const v = $id('lxpViewer'); if (!a || !v) return;
+    document.querySelectorAll('.lxp-file').forEach((b, k) => b.classList.toggle('active', k === i));
+    const { url, mime } = dataUrlToBlobUrl(a.data);
+    const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(a.name);
+    const isImg = mime.startsWith('image/');
+    const tools = `<div class="lxp-viewer-tools"><span>${esc(a.name)}</span>
+        <a href="${esc(url)}" target="_blank" rel="noopener">↗ Open in new tab</a><a href="${esc(url)}" download="${esc(a.name)}">⬇ Download</a></div>`;
+    v.innerHTML = tools + (isPdf ? `<iframe src="${esc(url)}" title="${esc(a.name)}"></iframe>`
+        : isImg ? `<div class="lxp-imgwrap"><img src="${esc(url)}" alt="${esc(a.name)}"></div>`
+            : `<div class="lxp-nopreview">📄<p>Preview haipatikani kwa aina hii ya faili (Word).</p><a class="lx-btn solid" href="${esc(url)}" download="${esc(a.name)}">⬇ Download to read</a></div>`);
+}
+function lxpTab(name) {
+    document.querySelectorAll('.lxp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.lxp-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === name));
 }
 
-// ---------------- REVIEW (edit) ----------------
-async function openReview(id) {
-    try {
-        let c = await API.get(`/contracts/${id}`);
-        if (c.status === 'pending-review') {
-            await API.put(`/contracts/${id}/start-review`, {});
-            c = await API.get(`/contracts/${id}`);
-        }
-        CT.current = c;
-        const ck = c.checklist || {};
-        setText('reviewModalTitle', `⚖️ Review — ${c.contractId}`);
-        $id('contractReviewBody').innerHTML = `
-        <div class="lx-two">
-            <div>${factsHtml(c)}<div class="lx-block-title">History</div>${timelineHtml(c.events)}</div>
-            <div class="lx-analysis">
-                <div class="lx-block-title" style="margin-top:0;">1 · Risk assessment</div>
-                <div class="lx-seg" id="rvRisk">
-                    ${['low', 'medium', 'high'].map(r => `<button type="button" class="${c.riskLevel === r ? 'active ' + r : r}" data-risk="${r}" onclick="pickRisk('${r}')">${RISK_META[r][0]}</button>`).join('')}
-                </div>
-                <div class="lx-block-title">2 · Legal checklist <span id="rvProgress" class="lx-muted"></span></div>
-                ${CHECKLIST.map(([k, l]) => `<label class="lx-check"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''} onchange="updateChecklistProgress()"><span>${esc(l)}</span></label>`).join('')}
-                <div class="lx-block-title">3 · Legal analysis <span class="lx-req">required</span></div>
-                <textarea id="rvAnalysis" placeholder="Key findings: obligations, risks, missing clauses, enforceability, what the company is exposed to…">${esc(c.legalAnalysis || '')}</textarea>
-                <div class="lx-block-title">4 · Recommendation <span class="lx-req">required</span></div>
-                <select id="rvRecommendation" onchange="toggleConditions()">
-                    <option value="">— Select —</option>
-                    ${Object.entries(REC_LABEL).map(([v, l]) => `<option value="${v}" ${c.recommendation === v ? 'selected' : ''}>${l}</option>`).join('')}
-                </select>
-                <div id="rvConditionsBox" style="display:none;">
-                    <label class="lx-lbl">Conditions to be met</label>
-                    <textarea id="rvConditions" style="min-height:70px;" placeholder="e.g. Bank guarantee of 20%, max 30 days payment, penalty 2% per month…">${esc(c.conditions || '')}</textarea>
-                </div>
-                <div class="lx-grid2">
-                    <div><label class="lx-lbl">Approved credit limit (TSh)</label><input type="number" id="rvCredit" min="0" value="${c.creditLimit ? Number(c.creditLimit) : ''}"></div>
-                    <div><label class="lx-lbl">Payment terms (days)</label><input type="number" id="rvTerms" min="0" value="${c.paymentTermsDays || ''}"></div>
-                </div>
-                <label class="lx-lbl">Short comment for Manager &amp; CEO</label>
-                <input type="text" id="rvNotes" maxlength="250" value="${esc(c.reviewNotes || '')}" placeholder="One-line summary of your opinion">
-                <div id="reviewStatus" class="status-msg"></div>
+function analysisFormHtml(c) {
+    const ck = c.checklist || {};
+    return `
+    <div class="lxp-card">
+        <div class="lxp-card-title">Readiness <span id="rvProgress" class="lx-muted"></span></div>
+        <div id="lxpReady" class="lxp-ready"></div>
+    </div>
+    <div class="lxp-card" id="boxRisk">
+        <div class="lxp-card-title">1 · Risk assessment</div>
+        <div class="lx-seg" id="rvRisk">
+            ${['low', 'medium', 'high'].map(r => `<button type="button" class="${c.riskLevel === r ? 'active ' + r : r}" data-risk="${r}" onclick="pickRisk('${r}')">${RISK_META[r][0]}</button>`).join('')}
+        </div>
+    </div>
+    <div class="lxp-card">
+        <div class="lxp-card-title">2 · Legal checklist</div>
+        ${CHECKLIST.map(([k, l]) => `<label class="lx-check"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}
+    </div>
+    <div class="lxp-card" id="boxAnalysis">
+        <div class="lxp-card-title">3 · Legal analysis <span class="lx-req">required</span></div>
+        <textarea id="rvAnalysis" placeholder="Key findings: obligations, risks, missing clauses, enforceability, what the company is exposed to…">${esc(c.legalAnalysis || '')}</textarea>
+        <div class="lxp-count"><span id="rvCount">0</span> characters · minimum 30</div>
+    </div>
+    <div class="lxp-card" id="boxRec">
+        <div class="lxp-card-title">4 · Recommendation <span class="lx-req">required</span></div>
+        <select id="rvRecommendation">
+            <option value="">— Select —</option>
+            ${Object.entries(REC_LABEL).map(([v, l]) => `<option value="${v}" ${c.recommendation === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <div id="rvConditionsBox" style="display:none;" class="lxp-cond">
+            <label class="lx-lbl">Conditions to be met <span class="lx-req">required</span></label>
+            <textarea id="rvConditions" style="min-height:80px;" placeholder="e.g. Bank guarantee of 20%, max 30 days payment, penalty 2% per month…">${esc(c.conditions || '')}</textarea>
+        </div>
+    </div>
+    <div class="lxp-card">
+        <div class="lxp-card-title">5 · Terms &amp; comment</div>
+        <div class="lx-grid2">
+            <div><label class="lx-lbl">Approved credit limit (TSh)</label><input type="number" id="rvCredit" min="0" value="${c.creditLimit ? Number(c.creditLimit) : ''}"></div>
+            <div><label class="lx-lbl">Payment terms (days)</label><input type="number" id="rvTerms" min="0" value="${c.paymentTermsDays || ''}"></div>
+        </div>
+        <label class="lx-lbl">Short comment for Manager &amp; CEO</label>
+        <input type="text" id="rvNotes" maxlength="250" value="${esc(c.reviewNotes || '')}" placeholder="One-line summary of your opinion">
+    </div>`;
+}
+
+function opinionReadonlyHtml(c) {
+    const rec = c.recommendation ? `<span class="lx-pill ${c.recommendation === 'not-recommended' ? 'red' : c.recommendation === 'approve' ? 'green' : 'orange'}">${REC_LABEL[c.recommendation]}</span>` : '—';
+    const chk = c.checklist ? CHECKLIST.map(([k, l]) => `<div class="lx-check ro ${c.checklist[k] ? 'ok' : ''}">${c.checklist[k] ? '✔' : '✖'} ${esc(l)}</div>`).join('') : '';
+    const has = c.legalAnalysis || c.riskLevel;
+    return `
+    <div class="lxp-card"><div class="lxp-card-title">⚖️ Legal opinion</div>
+        ${has ? `${detailRow('Risk', riskPill(c.riskLevel))}${detailRow('Recommendation', rec)}
+            ${c.reviewNotes ? `<div class="lxp-note"><b>Summary:</b> ${esc(c.reviewNotes)}</div>` : ''}
+            <div class="lxp-note">${esc(c.legalAnalysis || '—')}</div>
+            ${c.conditions ? `<div class="lx-block-title">Conditions</div><div class="lxp-note">${esc(c.conditions)}</div>` : ''}` : '<div class="lx-muted">Legal opinion not written yet.</div>'}
+    </div>
+    ${chk ? `<div class="lxp-card"><div class="lxp-card-title">Checklist</div>${chk}</div>` : ''}
+    ${c.managerNotes ? `<div class="lxp-card"><div class="lxp-card-title">Manager notes</div><div class="lxp-note">${esc(c.managerNotes)}</div></div>` : ''}
+    ${c.ceoNotes ? `<div class="lxp-card"><div class="lxp-card-title">CEO notes</div><div class="lxp-note">${esc(c.ceoNotes)}</div></div>` : ''}`;
+}
+
+function renderReviewPage(c, mode) {
+    revokeBlobs();
+    CT.current = c; CT.mode = mode; CT.dirty = false;
+    window.CT = CT;
+    const act = document.querySelector('.tab-content.active');
+    CT.returnTab = act && act.id !== 'tabReview' ? act.id : 'tabQueue';
+
+    const o = (c.orders || [])[0];
+    const files = c.attachments || [];
+    const returned = c.returnReason && ['in-review', 'changes-requested', 'rejected'].includes(c.status);
+
+    $id('reviewPage').innerHTML = `
+    <div class="lxp-top">
+        <button type="button" class="lxp-back" onclick="closeReview()">← Back</button>
+        <div class="lxp-head">
+            <div class="lxp-eyebrow">${mode === 'edit' ? '⚖️ Legal review' : '📋 Contract details'} · ${esc(c.contractId)}${c.revision > 1 ? ` · <b>Revision ${c.revision}</b>` : ''}</div>
+            <h2>${esc(c.party)}</h2>
+            <div class="lxp-pills">${pill(effStatus(c))} ${riskPill(c.riskLevel)} <span class="lx-muted">${esc(c.type)}</span></div>
+        </div>
+        <button type="button" class="lx-btn ghost-dark" style="margin-left:auto;" onclick="if (typeof lxPrintLegalOpinion === 'function') lxPrintLegalOpinion()">🖨️ Print Opinion</button>
+    </div>
+
+    <div class="lxp-stats">
+        <div><span>Contract value</span><b>${fmtMoney(c.value)}</b></div>
+        <div><span>Credit limit</span><b>${fmtMoney(c.creditLimit)}</b></div>
+        <div><span>Payment terms</span><b>${c.paymentTermsDays ? c.paymentTermsDays + ' days' : '—'}</b></div>
+        <div><span>Validity</span><b>${fmtDate(c.startDate)} → ${fmtDate(c.endDate)}</b></div>
+        <div><span>Post-paid order</span><b>${o ? esc(o.orderId) : '—'}</b><small>${o ? fmtMoney(o.totalAmount) : ''}</small></div>
+    </div>
+
+    ${returned ? `<div class="lx-alert">${c.status === 'rejected' ? '❌ <b>Rejected' : '↩️ <b>Returned'} by ${esc(c.returnedBy || '—')}</b> (${fmtDate(c.returnedAt)}):<br>${esc(c.returnReason)}</div>` : ''}
+    <div id="lxpPartyHistory"></div>
+
+    <div class="lxp-grid">
+        <section class="lxp-left">
+            <div class="lxp-tabs">
+                <button type="button" class="lxp-tab active" data-tab="doc" onclick="lxpTab('doc')">📄 Document${files.length ? ` (${files.length})` : ''}</button>
+                <button type="button" class="lxp-tab" data-tab="details" onclick="lxpTab('details')">📋 Details</button>
+                <button type="button" class="lxp-tab" data-tab="history" onclick="lxpTab('history')">🕒 History (${(c.events || []).length})</button>
             </div>
-        </div>`;
-        toggleConditions();
-        updateChecklistProgress();
-        $id('contractReviewModal').classList.add('show');
-    } catch (err) { showToast('⚠ ' + err.message, 'error'); }
+            <div class="lxp-pane active" data-pane="doc">
+                ${files.length ? `<div class="lxp-files">${files.map((a, i) => `<button type="button" class="lxp-file ${i === 0 ? 'active' : ''}" onclick="lxpShowDoc(${i})">📎 ${esc(a.name)}</button>`).join('')}</div><div class="lxp-viewer" id="lxpViewer"></div>`
+            : '<div class="lxp-nopreview">📭<p>No document was uploaded with this contract.</p></div>'}
+            </div>
+            <div class="lxp-pane" data-pane="details">
+                ${detailRow('Party', esc(c.party))}${detailRow('Contract type', esc(c.type))}
+                ${detailRow('Phone / Email', esc(c.customerPhone || '—') + ' · ' + esc(c.customerEmail || '—'))}
+                ${detailRow('Prepared by (Finance)', esc(c.requestedByName || '—') + ' · ' + fmtDate(c.requestedAt))}
+                ${o ? detailRow('Customer on order', esc(o.customerName || '—')) : ''}
+                <div class="lx-block-title">Terms / details</div>
+                <div class="lxp-note">${esc(c.details || 'No details provided.')}</div>
+            </div>
+            <div class="lxp-pane" data-pane="history">${timelineHtml(c.events)}</div>
+        </section>
+        <aside class="lxp-right">${mode === 'edit' ? analysisFormHtml(c) : opinionReadonlyHtml(c)}</aside>
+    </div>
+
+    ${mode === 'edit' ? `
+    <div class="lxp-bar">
+        <div class="lxp-savestate" id="lxpSaveState">No changes yet</div>
+        <div class="lxp-bar-btns">
+            <button type="button" data-act class="lx-btn ghost-dark" onclick="lxpSave(this)">💾 Save draft</button>
+            <button type="button" data-act class="lx-btn orange" onclick="lxpChanges('changes', this)">↩️ Request changes</button>
+            <button type="button" data-act class="lx-btn red" onclick="lxpChanges('reject', this)">✕ Reject</button>
+            <button type="button" data-act class="lx-btn green" onclick="lxpSend(this)">📤 Send to Manager</button>
+        </div>
+    </div>` : ''}`;
+
+    if (mode === 'edit') {
+        const page = $id('reviewPage');
+        page.oninput = page.onchange = (e) => {
+            if (e.target.id === 'rvAnalysis' || e.target.id === 'rvConditions' || e.target.id === 'rvRecommendation') e.target.classList.remove('lx-invalid');
+            lxpDirty();
+        };
+    }
+    switchTab('tabReview');
+    if (files.length) lxpShowDoc(0);
+    toggleConditions();
+    lxpReady();
+    if (typeof lxCheckPartyHistory === 'function') lxCheckPartyHistory(c.party, 'lxpPartyHistory');
+}
+function lxpDirty() {
+    CT.dirty = true;
+    const s = $id('lxpSaveState'); if (s) { s.textContent = '● Unsaved changes'; s.classList.add('dirty'); }
+    toggleConditions(); lxpReady();
 }
 
 function pickRisk(r) {
     document.querySelectorAll('#rvRisk button').forEach(b => { b.className = b.dataset.risk === r ? 'active ' + r : b.dataset.risk; });
+    $id('boxRisk')?.classList.remove('lx-invalid-box');
+    lxpDirty();
 }
 function toggleConditions() {
-    const v = $id('rvRecommendation')?.value;
-    const box = $id('rvConditionsBox');
+    const v = $id('rvRecommendation')?.value, box = $id('rvConditionsBox');
     if (box) box.style.display = v === 'approve-with-conditions' ? 'block' : 'none';
-}
-function updateChecklistProgress() {
-    const boxes = document.querySelectorAll('[data-ck]');
-    const done = [...boxes].filter(b => b.checked).length;
-    setText('rvProgress', `(${done}/${boxes.length})`);
 }
 function collectAnalysis() {
     const checklist = {};
@@ -709,70 +900,135 @@ function collectAnalysis() {
         legalAnalysis: $id('rvAnalysis').value.trim(),
         conditions: $id('rvConditions')?.value.trim() || '',
         reviewNotes: $id('rvNotes').value.trim(),
-        creditLimit: num('rvCredit'), paymentTermsDays: num('rvTerms'),
-        checklist
+        creditLimit: num('rvCredit'), paymentTermsDays: num('rvTerms'), checklist
     };
 }
-function reviewMsg(text, type) {
-    const el = $id('reviewStatus');
-    if (el) { el.className = 'status-msg ' + (type || ''); el.textContent = text; }
+function lxpMissing(a) {
+    const m = [];
+    if (!a.riskLevel) m.push(['boxRisk', 'Select a risk level']);
+    if ((a.legalAnalysis || '').length < 30) m.push(['rvAnalysis', 'Write your legal analysis (at least 30 characters)']);
+    if (!a.recommendation) m.push(['rvRecommendation', 'Choose a recommendation']);
+    if (a.recommendation === 'approve-with-conditions' && !a.conditions) m.push(['rvConditions', 'List the conditions']);
+    return m;
+}
+function lxpReady() {
+    const box = $id('lxpReady'); if (!box || !$id('rvAnalysis')) return;
+    const a = collectAnalysis(), miss = lxpMissing(a).map(x => x[1]);
+    const items = [['Risk level', !!a.riskLevel], ['Legal analysis (30+ chars)', a.legalAnalysis.length >= 30], ['Recommendation', !!a.recommendation]];
+    if (a.recommendation === 'approve-with-conditions') items.push(['Conditions listed', !!a.conditions]);
+    box.innerHTML = items.map(([l, ok]) => `<div class="${ok ? 'ok' : ''}">${ok ? '✔' : '○'} ${l}</div>`).join('');
+    const done = items.filter(i => i[1]).length;
+    setText('rvProgress', `${done}/${items.length}`);
+    setText('rvCount', a.legalAnalysis.length);
+    const ck = [...document.querySelectorAll('[data-ck]')];
+    return miss;
 }
 
-async function saveAnalysisDraft(silent) {
-    if (!CT.current) return false;
-    try {
-        await API.put(`/contracts/${CT.current.id}/analysis`, collectAnalysis());
-        if (!silent) { reviewMsg('✓ Draft saved', 'success'); showToast('💾 Draft saved', 'success'); }
-        return true;
-    } catch (err) { reviewMsg('⚠ ' + err.message, 'error'); return false; }
+// ---------------- OPEN / CLOSE ----------------
+async function openReview(id) {
+    return lxGuard('open', async () => {
+        let c = await API.get(`/contracts/${id}`);
+        if (c.status === 'pending-review') {
+            await API.put(`/contracts/${id}/start-review`, {});
+            c = await API.get(`/contracts/${id}`);
+        }
+        renderReviewPage(c, c.status === 'in-review' ? 'edit' : 'view');
+    });
+}
+async function viewContract(id) {
+    return lxGuard('open', async () => {
+        const c = await API.get(`/contracts/${id}`);
+        renderReviewPage(c, 'view');
+    });
+}
+async function closeReview(force) {
+    if (!force && CT.mode === 'edit' && CT.dirty) {
+        const leave = await lxConfirm({
+            tone: 'warn', icon: 'warn', title: 'Unsaved changes',
+            message: 'You have changes that were not saved as a draft. Leave without saving?',
+            confirmText: 'Leave page', cancelText: 'Stay'
+        });
+        if (!leave) return;
+    }
+    CT.dirty = false; revokeBlobs();
+    const back = CT.returnTab || 'tabQueue';
+    CT.current = null;
+    switchTab(back);
+    loadLawyerDashboard();
 }
 
-async function sendToManagerAction() {
-    if (!CT.current) return;
-    if (!confirm('Send this contract with your legal opinion to the Manager? You will not be able to edit it afterwards unless it is returned.')) return;
-    const btn = $id('rvSendBtn'); btn.disabled = true;
-    try {
-        if (!(await saveAnalysisDraft(true))) return;
-        await API.put(`/contracts/${CT.current.id}/send-to-manager`, {});
-        showToast('✅ Sent to Manager', 'success');
-        closeModal('contractReviewModal');
-        await loadLawyerDashboard();
-    } catch (err) { reviewMsg('⚠ ' + err.message, 'error'); }
-    finally { btn.disabled = false; }
+// ---------------- ACTIONS (zote zimelindwa na lxGuard) ----------------
+async function lxSaveDraft() {
+    await API.put(`/contracts/${CT.current.id}/analysis`, collectAnalysis());
+    CT.dirty = false;
+    const s = $id('lxpSaveState');
+    if (s) { s.classList.remove('dirty'); s.textContent = '✓ Draft saved ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+}
+function lxpSave(btn) {
+    return lxGuard('review-action', async () => { await lxSaveDraft(); lxToast('Draft saved', 'success'); }, btn, 'Saving…');
 }
 
-let returnMode = 'changes';
-function openReturnModal(mode) {
-    returnMode = mode;
-    const reject = mode === 'reject';
-    setText('returnTitle', reject ? '❌ Reject contract' : '↩️ Request changes from Finance');
-    setText('returnHelp', reject
-        ? 'The contract is legally unacceptable as drafted. Finance can still edit and resubmit it, or cancel the request.'
-        : 'Tell Finance exactly what must be fixed (missing clauses, wrong party details, unclear terms…). They will edit and resubmit.');
-    const btn = $id('returnConfirmBtn');
-    btn.textContent = reject ? '❌ Reject' : '↩️ Send back to Finance';
-    $id('returnReason').value = '';
-    $id('returnStatus').textContent = '';
-    $id('returnContractModal').classList.add('show');
+function lxpSend(btn) {
+    return lxGuard('review-action', async () => {
+        const c = CT.current, a = collectAnalysis(), miss = lxpMissing(a);
+        if (miss.length) {
+            miss.forEach(([id]) => { const el = $id(id); if (el) el.classList.add(el.tagName === 'DIV' ? 'lx-invalid-box' : 'lx-invalid'); });
+            const first = $id(miss[0][0]); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            lxToast('⚠ ' + miss[0][1] + (miss.length > 1 ? ` (+${miss.length - 1} more)` : ''), 'error');
+            return;
+        }
+        const ok = await lxConfirm({
+            tone: 'question', title: 'Send to Manager?',
+            message: 'The contract will go to the Manager with your legal opinion. You cannot edit it unless it is returned to you.',
+            details: [['Contract', `${c.contractId} — ${c.party}`], ['Risk', RISK_META[a.riskLevel][0]], ['Recommendation', REC_LABEL[a.recommendation]]],
+            confirmText: 'Yes, send', cancelText: 'Review again'
+        });
+        if (!ok) return;
+        await lxSaveDraft();
+        await API.put(`/contracts/${c.id}/send-to-manager`, {});
+        CT.dirty = false; CT.returnTab = 'tabQueue';
+        await lxSuccess({
+            title: 'Sent to Manager', message: `${c.contractId} — ${c.party} has been sent for verification with your legal opinion.`,
+            confirmText: 'Back to review queue'
+        });
+        closeReview(true);
+    }, btn, 'Sending…');
 }
-async function confirmReturn() {
-    const reason = $id('returnReason').value.trim();
-    const st = $id('returnStatus');
-    if (reason.length < 10) { st.className = 'status-msg error'; st.textContent = '⚠ Give a clear reason (at least 10 characters).'; return; }
-    try {
-        await API.put(`/contracts/${CT.current.id}/${returnMode === 'reject' ? 'reject' : 'request-changes'}`, { reason });
-        showToast(returnMode === 'reject' ? '❌ Contract rejected — Finance notified' : '↩️ Sent back to Finance', 'success');
-        closeModal('returnContractModal'); closeModal('contractReviewModal');
-        await loadLawyerDashboard();
-    } catch (err) { st.className = 'status-msg error'; st.textContent = '⚠ ' + err.message; }
+
+function lxpChanges(kind, btn) {
+    const reject = kind === 'reject';
+    return lxGuard('review-action', async () => {
+        const c = CT.current;
+        const reason = await lxPrompt({
+            tone: reject ? 'danger' : 'warn', icon: reject ? 'danger' : 'info',
+            title: reject ? 'Reject this contract?' : 'Request changes from Finance',
+            message: reject ? 'Explain why it is legally unacceptable. Finance can still edit and resubmit, or cancel the request.'
+                : 'Tell Finance exactly what must be fixed. They will edit and resubmit.',
+            input: { min: 10, label: 'Reason', placeholder: reject ? 'Reason for rejection…' : 'Missing clauses, wrong party details, unclear terms…' },
+            confirmText: reject ? 'Reject contract' : 'Send back to Finance', cancelText: 'Cancel'
+        });
+        if (reason === null) return;
+        await API.put(`/contracts/${c.id}/${reject ? 'reject' : 'request-changes'}`, { reason });
+        CT.dirty = false; CT.returnTab = 'tabQueue';
+        await lxSuccess({
+            tone: reject ? 'danger' : 'info', icon: reject ? 'danger' : 'info',
+            title: reject ? 'Contract rejected' : 'Sent back to Finance',
+            message: `${c.contractId} — ${c.party}: Finance has been notified.`, confirmText: 'Back to review queue'
+        });
+        closeReview(true);
+    }, btn, reject ? 'Rejecting…' : 'Sending…');
 }
 
 // ---------------- NAVIGATION ----------------
 function switchTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.sidebar-nav a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === tabId));
+    const navTab = tabId === 'tabReview' ? 'tabQueue' : tabId;
+    document.querySelectorAll('.sidebar-nav a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === navTab));
     const target = $id(tabId);
     if (target) target.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (window.innerWidth <= 768) closeSidebar();
 }
+
+// onyo kabla ya kufunga ukurasa kama kuna mabadiliko ambayo hayajahifadhiwa
+window.addEventListener('beforeunload', (e) => { if (CT.mode === 'edit' && CT.dirty && CT.current) { e.preventDefault(); e.returnValue = ''; } });
