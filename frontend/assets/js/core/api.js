@@ -445,5 +445,6 @@ const API = {
     updateLegalCase(id, data) { return this.put(`/legal/cases/${id}`, data); },
     getLegalTemplates() { return this.get('/legal/templates'); },
     createLegalTemplate(data) { return this.post('/legal/templates', data); },
+    updateLegalTemplate(id, data) { return this.put(`/legal/templates/${id}`, data); },
     deleteLegalTemplate(id) { return this.delete(`/legal/templates/${id}`); },
 };

@@ -1,5 +1,5 @@
 // ================================================================
-// MAK DC INVESTMENT — LAWYER DASHBOARD EXTENSIONS (V2.0)
+// MAK DC INVESTMENT — LAWYER DASHBOARD EXTENSIONS (V2.5 MODERN UI)
 // 06 Debt Recovery | 07 Regulatory & SPV Vault | 08 Cases & Claims | 09 Templates
 // ================================================================
 (function () {
@@ -13,6 +13,7 @@
         debtFilter: 'overdue',
         vaultSub: 'licenses',
         caseFilter: 'active',
+        tplFilter: '',
         blobs: []
     };
 
@@ -42,7 +43,6 @@
         'other':         'Other Legal Matter'
     };
 
-
     const CASE_STATUS = {
         'open':      ['Open / Filing', 'blue'],
         'hearing':   ['In Court / Hearing', 'orange'],
@@ -61,10 +61,74 @@
     };
 
     const $ = (id) => document.getElementById(id);
-    const E = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const money = (v) => (v === null || v === undefined || v === '') ? '—' : 'TSh ' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
-    const dt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-    const daysDiff = (d) => d ? Math.ceil((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
+    const E = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const money = (v) => (v === null || v === undefined || v === '')
+        ? '—'
+        : 'TSh ' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const dt = (d) => d
+        ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '—';
+    const daysDiff = (d) => d
+        ? Math.ceil((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000)
+        : null;
+
+    // ================================================================
+    // FALLBACK TOAST / CONFIRM / GUARD (kama hazipo kwenye dashboard)
+    // ================================================================
+    function lxToast(message, type) {
+        if (typeof window.toast === 'function') {
+            try { return window.toast(message, type); } catch (_) { /* fall through */ }
+        }
+        let box = $('lxToasts');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'lxToasts';
+            box.style.cssText = 'position:fixed;top:84px;right:20px;z-index:100001;display:flex;flex-direction:column;gap:10px;pointer-events:none;';
+            document.body.appendChild(box);
+        }
+        const t = document.createElement('div');
+        const colors = { success: '#16a34a', error: '#dc2626', info: '#2563eb', warning: '#f59e0b' };
+        t.style.cssText = 'background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid ' + (colors[type] || colors.success) + ';opacity:0;transform:translateX(30px);transition:all .25s;max-width:360px;';
+        t.textContent = message;
+        box.appendChild(t);
+        requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'none'; });
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(30px)';
+            setTimeout(() => t.remove(), 250);
+        }, 3600);
+    }
+
+    async function lxConfirm(cfg) {
+        if (typeof window.confirmBox === 'function') {
+            try { return await window.confirmBox(cfg); } catch (_) { /* fall through */ }
+        }
+        return window.confirm(cfg.title || 'Are you sure?');
+    }
+
+    const LX_LOCKS = new Set();
+    async function lxGuard(key, fn, btn, label) {
+        if (LX_LOCKS.has(key)) return undefined;
+        LX_LOCKS.add(key);
+        let restore = () => {};
+        if (btn) {
+            const html = btn.innerHTML;
+            const was = btn.disabled;
+            btn.disabled = true;
+            btn.innerHTML = `<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:lxspin .7s linear infinite;vertical-align:-2px;"></span> ${label || 'Please wait…'}`;
+            restore = () => { btn.innerHTML = html; btn.disabled = was; };
+        }
+        try {
+            return await fn();
+        } catch (err) {
+            lxToast('⚠ ' + (err && err.message ? err.message : err), 'error');
+        } finally {
+            LX_LOCKS.delete(key);
+            restore();
+        }
+    }
 
     function blobUrl(dataUrl) {
         try {
@@ -74,15 +138,128 @@
             for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
             const url = URL.createObjectURL(new Blob([arr], { type: mime }));
             LX_EXT.blobs.push(url);
-            return url;
-        } catch (_) { return dataUrl; }
+            return { url, mime };
+        } catch (_) {
+            return { url: dataUrl, mime: '' };
+        }
     }
 
     // ================================================================
-    // INJECT SIDEBAR LINKS & TAB SECTIONS
+    // MODERN CSS FOR EXTENSIONS
+    // ================================================================
+    const EXT_CSS = `
+    @keyframes lxspin{to{transform:rotate(360deg)}}
+    .lxm-hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#0284c7 100%);border-radius:18px;padding:24px 28px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;box-shadow:0 12px 28px rgba(15,23,42,.16);position:relative;overflow:hidden}
+    .lxm-hero::after{content:'';position:absolute;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%);pointer-events:none}
+    .lxm-eyebrow{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#93c5fd;margin-bottom:4px}
+    .lxm-hero h2{margin:0 0 6px;font-size:22px;font-weight:900;color:#fff;letter-spacing:-.3px}
+    .lxm-hero p{margin:0;font-size:13px;color:rgba(255,255,255,.84);max-width:600px;line-height:1.5}
+    .lxm-hero-btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:1}
+    .lxm-hbtn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:9px 16px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+    .lxm-hbtn:hover{background:rgba(255,255,255,.24);transform:translateY(-1px)}
+    .lxm-hbtn.solid{background:#22c55e;border-color:#22c55e;color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.35)}
+    .lxm-hbtn.solid:hover{background:#16a34a}
+
+    .lxm-panel{background:#fff;border-radius:16px;padding:20px 22px;border:1px solid #e2e8f0;box-shadow:0 4px 18px rgba(15,23,42,.04)}
+    .lxm-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f1f5f9}
+    .lxm-search{padding:9px 14px;border-radius:10px;border:1.5px solid #e2e8f0;font-size:13px;font-family:inherit;min-width:230px;background:#f8fafc}
+    .lxm-search:focus{outline:none;border-color:#2563eb;background:#fff}
+
+    /* KPI cards used by renderDebts/Vault/Cases */
+    .lx-kpi{background:#fff;border-radius:16px;padding:16px 18px;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(15,23,42,.04);transition:all .18s}
+    .lx-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.08)}
+    .lx-kpi.blue{border-top:4px solid #2563eb}
+    .lx-kpi.red{border-top:4px solid #dc2626}
+    .lx-kpi.orange{border-top:4px solid #f59e0b}
+    .lx-kpi.purple{border-top:4px solid #7c3aed}
+    .lx-kpi.green{border-top:4px solid #16a34a}
+    .lx-kpi.indigo{border-top:4px solid #4338ca}
+    .lx-kpi.teal{border-top:4px solid #0f766e}
+    .lx-kpi.gray{border-top:4px solid #94a3b8}
+    .lx-kpi-top{display:flex;align-items:center;gap:8px}
+    .lx-kpi-ico{font-size:18px}
+    .lx-kpi-label{font-size:11px;font-weight:800;text-transform:uppercase;color:#64748b;letter-spacing:.5px}
+    .lx-kpi-num{font-size:26px;font-weight:900;color:#0f172a;line-height:1.1;margin-top:6px}
+    .lx-kpi-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
+
+    /* Chips */
+    .lx-chips{display:flex;gap:8px;flex-wrap:wrap}
+    .lx-chip{border:1px solid #e2e8f0;background:#fff;border-radius:99px;padding:7px 15px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;color:#475569;transition:all .15s}
+    .lx-chip:hover{background:#f8fafc;border-color:#cbd5e1}
+    .lx-chip.active{background:#0f172a;color:#fff;border-color:#0f172a}
+
+    /* Pills */
+    .lx-pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;background:#e5e7eb;color:#4b5563;white-space:nowrap}
+    .lx-pill.blue{background:#dbeafe;color:#1d4ed8}
+    .lx-pill.red{background:#fee2e2;color:#b91c1c}
+    .lx-pill.orange{background:#ffedd5;color:#c2410c}
+    .lx-pill.green{background:#dcfce7;color:#15803d}
+    .lx-pill.purple{background:#ede9fe;color:#6d28d9}
+    .lx-pill.gray{background:#f1f5f9;color:#64748b}
+    .lx-pill.teal{background:#ccfbf1;color:#0f766e}
+    .lx-pill.indigo{background:#e0e7ff;color:#4338ca}
+
+    .lx-muted{color:#94a3b8;font-size:11.5px}
+    .lx-empty{text-align:center;color:#64748b;padding:44px 16px;font-size:13px}
+
+    /* LXD Modal */
+    .lxd-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100000;padding:20px;opacity:0;transition:opacity .18s}
+    .lxd-overlay.in{opacity:1}
+    .lxd-box{background:#fff;border-radius:18px;max-width:480px;width:100%;padding:24px;box-shadow:0 30px 70px rgba(0,0,0,.35);position:relative}
+    .lxd-box h3{margin:0 0 8px;font-size:18px;color:#0f172a}
+    .lx-lbl{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin-bottom:4px}
+    .lx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .lxd-err{color:#dc2626;font-size:12px;min-height:16px;margin-top:6px}
+    .lxd-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+    .lxd-btn{border:none;border-radius:10px;padding:10px 20px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+    .lxd-btn.ghost{background:#f1f5f9;color:#334155}
+    .lxd-btn.success{background:#16a34a;color:#fff}
+    .lxd-btn.info{background:#2563eb;color:#fff}
+    .lxd-btn.danger{background:#dc2626;color:#fff}
+
+    /* Templates grid */
+    .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+    .tpl-card{background:#fff;border:1.5px solid #e2e8f0;border-top:4px solid #2563eb;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;transition:all .18s;box-shadow:0 4px 12px rgba(15,23,42,.03)}
+    .tpl-card:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(15,23,42,.08);border-color:#cbd5e1}
+    .tpl-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .tpl-ver{font-family:monospace;font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;background:#f1f5f9;color:#334155}
+    .tpl-title{font-size:16px;font-weight:800;color:#0f172a;margin:6px 0 4px;line-height:1.35}
+    .tpl-desc{font-size:12.5px;color:#475569;line-height:1.5}
+    .tpl-meta{font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:6px}
+    .tpl-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #f1f5f9}
+    .tpl-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;padding:7px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
+    .tpl-btn:hover{background:#f1f5f9;color:#0f172a}
+    .tpl-btn.pri{background:#0f172a;border-color:#0f172a;color:#fff}
+    .tpl-btn.pri:hover{background:#1e293b}
+    .tpl-btn.del{color:#dc2626;border-color:#fecaca;margin-left:auto}
+    .tpl-btn.del:hover{background:#fef2f2}
+
+    /* Template preview modal */
+    .tpl-pv-box{background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+    .tpl-pv-head{background:#0f172a;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .tpl-pv-body{flex:1;overflow:auto;background:#f8fafc;min-height:460px}
+    .tpl-pv-body iframe{width:100%;height:72vh;border:0;display:block}
+
+    /* Overview rows */
+    .lx-row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;cursor:pointer;transition:all .15s}
+    .lx-row:hover{background:#f8fafc;border-color:#cbd5e1}
+    .lx-row-main{flex:1;min-width:0}
+    .lx-row-title{font-weight:800;color:#0f172a;font-size:13.5px}
+    .lx-row-sub{color:#64748b;font-size:12px;margin-top:2px}
+    .lx-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+
+    .lx-alert{border-radius:12px;padding:12px 15px;font-size:13px;margin-bottom:16px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155}
+    `;
+
+    // ================================================================
+    // INJECT SIDEBAR LINKS & MODERN TAB SECTIONS
     // ================================================================
     function injectExtensions() {
         if ($('tabDebts')) return;
+
+        const st = document.createElement('style');
+        st.textContent = EXT_CSS;
+        document.head.appendChild(st);
 
         const nav = document.querySelector('.sidebar-nav');
         if (nav) {
@@ -120,20 +297,25 @@
         secDebts.id = 'tabDebts';
         secDebts.className = 'tab-content';
         secDebts.innerHTML = `
-            <div class="lx-card" style="background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(0,0,0,.06);">
-                <div class="lxp-top" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h2 style="margin:0 0 4px;">⚠️ Debt Recovery &amp; Default Notices</h2>
-                        <p class="lx-muted" style="margin:0;">Monitor post-paid credit orders, issue statutory Demand Notices, and suspend defaulting contracts</p>
-                    </div>
-                    <button type="button" class="lx-btn ghost-dark" onclick="lxExtRefresh()">🔄 Sync Debts</button>
+            <div class="lxm-hero">
+                <div>
+                    <div class="lxm-eyebrow">⚠️ Credit Enforcement &amp; Collections</div>
+                    <h2>Debt Recovery &amp; Default Notices</h2>
+                    <p>Monitor post-paid credit receivables, generate statutory Demand Notices, and suspend defaulting credit facilities.</p>
                 </div>
-                <div class="lx-kpis" id="debtKpis" style="margin-bottom:16px;"></div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px;">
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;" id="debtChips"></div>
-                    <input type="text" id="searchDebts" placeholder="Search customer, order ID, contract..." oninput="lxRenderDebts()" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;min-width:230px;">
+                <div class="lxm-hero-btns">
+                    <button type="button" class="lxm-hbtn" onclick="lxExtRefresh()">🔄 Sync Receivables</button>
                 </div>
-                <div id="debtsContainer"><div class="lx-empty">⏳ Loading post-paid receivables…</div></div>
+            </div>
+            <div class="lx-kpi-grid" id="debtKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:20px;"></div>
+            <div class="lxm-panel">
+                <div class="lxm-bar">
+                    <div class="lx-chips" id="debtChips"></div>
+                    <input type="search" id="searchDebts" class="lxm-search" placeholder="🔍 Search customer, order, contract…" oninput="lxRenderDebts()">
+                </div>
+                <div style="overflow-x:auto;" id="debtsContainer">
+                    <div class="lx-empty">⏳ Loading post-paid receivables…</div>
+                </div>
             </div>`;
         host.appendChild(secDebts);
 
@@ -142,43 +324,46 @@
         secVault.id = 'tabVault';
         secVault.className = 'tab-content';
         secVault.innerHTML = `
-            <div class="lx-card" style="background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(0,0,0,.06);">
-                <div class="lxp-top" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h2 style="margin:0 0 4px;">🏛️ Regulatory &amp; SPV Vault</h2>
-                        <p class="lx-muted" style="margin:0;">Statutory licenses (BRELA, TBS, NEMC, OSHA, TRA) &amp; Makete DC SPV governance records</p>
-                    </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="lx-btn ghost-dark" onclick="lxOpenVaultModal('resolution')">+ Add Resolution / Deed</button>
-                        <button type="button" class="lx-btn green" onclick="lxOpenVaultModal('license')">+ Add License / Permit</button>
-                    </div>
+            <div class="lxm-hero">
+                <div>
+                    <div class="lxm-eyebrow">🏛️ Statutory &amp; Municipal Governance</div>
+                    <h2>Regulatory &amp; Makete DC SPV Vault</h2>
+                    <p>Centralized compliance register for BRELA, TBS, NEMC, OSHA &amp; TRA licenses alongside Board Resolutions and quarry/title deeds.</p>
                 </div>
-                <div class="lx-kpis" id="vaultKpis" style="margin-bottom:16px;"></div>
-                <div class="lxp-tabs" style="margin-bottom:14px;">
-                    <button type="button" class="lxp-tab active" data-vtab="licenses" onclick="lxSwitchVaultSub('licenses')">📜 Licenses &amp; Filings</button>
-                    <button type="button" class="lxp-tab" data-vtab="governance" onclick="lxSwitchVaultSub('governance')">🏛️ Board &amp; SPV Governance</button>
+                <div class="lxm-hero-btns">
+                    <button type="button" class="lxm-hbtn" onclick="lxOpenVaultModal('resolution')">+ Add Resolution / Deed</button>
+                    <button type="button" class="lxm-hbtn solid" onclick="lxOpenVaultModal('license')">+ Add License / Permit</button>
+                </div>
+            </div>
+            <div class="lx-kpi-grid" id="vaultKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:20px;"></div>
+            <div class="lxm-panel">
+                <div class="lxm-bar">
+                    <div class="lx-chips">
+                        <button type="button" class="lx-chip active" data-vtab="licenses" onclick="lxSwitchVaultSub('licenses')">📜 Licenses &amp; Statutory Filings</button>
+                        <button type="button" class="lx-chip" data-vtab="governance" onclick="lxSwitchVaultSub('governance')">🏛️ Board &amp; SPV Governance</button>
+                    </div>
                 </div>
                 <div id="vaultLicPane">
-                    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-                        <input type="text" id="searchVaultLic" placeholder="Search authority, license no, title..." oninput="lxRenderVault()" style="flex:1;min-width:220px;padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;">
-                        <select id="filterVaultSt" onchange="lxRenderVault()" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;">
+                    <div class="lxm-bar" style="padding-bottom:10px;">
+                        <input type="search" id="searchVaultLic" class="lxm-search" placeholder="🔍 Search licenses…" oninput="lxRenderVault()">
+                        <select id="filterVaultSt" class="lxm-search" style="min-width:160px;" onchange="lxRenderVault()">
                             <option value="">All statuses</option>
                             <option value="active">Active</option>
                             <option value="expiring">Expiring ≤ 30d</option>
                             <option value="expired">Expired</option>
                         </select>
                     </div>
-                    <div id="vaultLicContainer"></div>
+                    <div style="overflow-x:auto;" id="vaultLicContainer"><div class="lx-empty">⏳ Loading licenses…</div></div>
                 </div>
                 <div id="vaultGovPane" style="display:none;">
-                    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-                        <input type="text" id="searchVaultGov" placeholder="Search resolution number, subject..." oninput="lxRenderVault()" style="flex:1;min-width:220px;padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;">
-                        <select id="filterVaultCat" onchange="lxRenderVault()" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;">
+                    <div class="lxm-bar" style="padding-bottom:10px;">
+                        <input type="search" id="searchVaultGov" class="lxm-search" placeholder="🔍 Search governance records…" oninput="lxRenderVault()">
+                        <select id="filterVaultCat" class="lxm-search" style="min-width:200px;" onchange="lxRenderVault()">
                             <option value="">All categories</option>
                             ${Object.entries(GOV_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
                         </select>
                     </div>
-                    <div id="vaultGovContainer"></div>
+                    <div style="overflow-x:auto;" id="vaultGovContainer"><div class="lx-empty">⏳ Loading governance records…</div></div>
                 </div>
             </div>`;
         host.appendChild(secVault);
@@ -188,20 +373,25 @@
         secCases.id = 'tabCases';
         secCases.className = 'tab-content';
         secCases.innerHTML = `
-            <div class="lx-card" style="background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(0,0,0,.06);">
-                <div class="lxp-top" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h2 style="margin:0 0 4px;">⚖️ Cases, Claims &amp; Litigation</h2>
-                        <p class="lx-muted" style="margin:0;">Track commercial suits, CMA labor disputes, land/quarry matters, and customer defect claims</p>
-                    </div>
-                    <button type="button" class="lx-btn green" onclick="lxOpenCaseModal()">+ Register New Case / Claim</button>
+            <div class="lxm-hero">
+                <div>
+                    <div class="lxm-eyebrow">⚖️ Litigation &amp; Dispute Docket</div>
+                    <h2>Cases, Claims &amp; Tribunal Tracker</h2>
+                    <p>Manage commercial suits, CMA labor disputes, land/quarry matters, and formal customer product claims with hearing alerts.</p>
                 </div>
-                <div class="lx-kpis" id="caseKpis" style="margin-bottom:16px;"></div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px;">
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;" id="caseChips"></div>
-                    <input type="text" id="searchCases" placeholder="Search case no, title, party..." oninput="lxRenderCases()" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;min-width:230px;">
+                <div class="lxm-hero-btns">
+                    <button type="button" class="lxm-hbtn solid" onclick="lxOpenCaseModal()">+ Register New Case / Claim</button>
                 </div>
-                <div id="casesContainer"><div class="lx-empty">⏳ Loading cases…</div></div>
+            </div>
+            <div class="lx-kpi-grid" id="caseKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:20px;"></div>
+            <div class="lxm-panel">
+                <div class="lxm-bar">
+                    <div class="lx-chips" id="caseChips"></div>
+                    <input type="search" id="searchCases" class="lxm-search" placeholder="🔍 Search case number, title, party…" oninput="lxRenderCases()">
+                </div>
+                <div style="overflow-x:auto;" id="casesContainer">
+                    <div class="lx-empty">⏳ Loading legal cases…</div>
+                </div>
             </div>`;
         host.appendChild(secCases);
 
@@ -210,13 +400,23 @@
         secTpl.id = 'tabTemplates';
         secTpl.className = 'tab-content';
         secTpl.innerHTML = `
-            <div class="lx-card" style="background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(0,0,0,.06);">
-                <div class="lxp-top" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h2 style="margin:0 0 4px;">📄 Standard Legal Templates</h2>
-                        <p class="lx-muted" style="margin:0;">Approved contract templates &amp; legal forms accessible by Finance and Sales</p>
-                    </div>
-                    <button type="button" class="lx-btn green" onclick="lxOpenTemplateModal()">+ Upload Template</button>
+            <div class="lxm-hero">
+                <div>
+                    <div class="lxm-eyebrow">📄 Standardized Legal Instruments</div>
+                    <h2>Standard Legal Templates Library</h2>
+                    <p>Maintain version-controlled contract templates &amp; legal forms shared directly with Finance and Sales teams.</p>
+                </div>
+                <div class="lxm-hero-btns">
+                    <button type="button" class="lxm-hbtn solid" onclick="lxOpenTemplateModal()">+ Upload New Template</button>
+                </div>
+            </div>
+            <div class="lxm-panel">
+                <div class="lxm-bar">
+                    <input type="search" id="searchTemplates" class="lxm-search" placeholder="🔍 Search templates…" oninput="lxRenderTemplates()">
+                    <select id="filterTplCat" class="lxm-search" style="min-width:200px;" onchange="lxRenderTemplates()">
+                        <option value="">All categories</option>
+                        ${Object.entries(TPL_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                    </select>
                 </div>
                 <div id="templatesContainer"><div class="lx-empty">⏳ Loading templates…</div></div>
             </div>`;
@@ -242,6 +442,7 @@
             renderVault();
             renderCases();
             renderTemplates();
+            renderModernOverview();
         } catch (err) {
             console.error('Legal extensions load error:', err);
         }
@@ -265,7 +466,12 @@
                 ['⏳', 'Within Credit Terms', within.length, 'Active post-paid deliveries', 'blue'],
                 ['💰', 'Total Unpaid Credit', money(totalActiveCredit), 'Across all open post-paid orders', 'orange'],
                 ['✅', 'Settled / Paid', LX_EXT.debts.filter(d => d.debtStatus === 'settled').length, 'Completed in full', 'green']
-            ].map(k => `<div class="lx-kpi ${k[4]}"><div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div><div class="lx-kpi-num">${k[2]}</div><div class="lx-kpi-sub">${E(k[3])}</div></div>`).join('');
+            ].map(k => `
+                <div class="lx-kpi ${k[4]}">
+                    <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
+                    <div class="lx-kpi-num">${k[2]}</div>
+                    <div class="lx-kpi-sub">${E(k[3])}</div>
+                </div>`).join('');
         }
 
         if ($('debtChips')) {
@@ -278,84 +484,103 @@
         }
 
         const q = ($('searchDebts')?.value || '').trim().toLowerCase();
-        let rows = LX_EXT.debts.filter(d => !q || (d.customerName + ' ' + d.orderId + ' ' + (d.contract?.contractId || '')).toLowerCase().includes(q));
+        let rows = LX_EXT.debts.filter(d =>
+            !q || (d.customerName + ' ' + d.orderId + ' ' + (d.contract?.contractId || '')).toLowerCase().includes(q)
+        );
         if (LX_EXT.debtFilter !== 'all') rows = rows.filter(d => d.debtStatus === LX_EXT.debtFilter);
         rows.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
         $('debtsContainer').innerHTML = rows.length ? `
-            <div class="lx-table-wrap">
-                <table class="lx-table">
-                    <thead>
-                        <tr>
-                            <th>Order / Contract</th>
-                            <th>Customer</th>
-                            <th>Balance Owed</th>
-                            <th>Due Date</th>
-                            <th>Status</th>
-                            <th>Notices Issued</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rows.map(d => {
-                            const stPill = d.debtStatus === 'overdue' ? `<span class="lx-pill red">${d.daysOverdue}d Overdue</span>`
-                                : d.debtStatus === 'within-terms' ? `<span class="lx-pill blue">${Math.abs(d.daysOverdue)}d left</span>`
-                                : d.debtStatus === 'awaiting-delivery' ? `<span class="lx-pill gray">Awaiting delivery</span>`
-                                : `<span class="lx-pill green">Settled</span>`;
-                            const lastNotice = d.notices[0];
-                            return `
-                                <tr>
-                                    <td><b>${E(d.orderId)}</b><br><small class="lx-muted">${d.contract ? E(d.contract.contractId) : 'No contract'}</small></td>
-                                    <td><b>${E(d.customerName)}</b><br><small class="lx-muted">${E(d.phone)}</small></td>
-                                    <td><b>${money(d.balance)}</b><br><small class="lx-muted">of ${money(d.totalAmount)}</small></td>
-                                    <td>${dt(d.dueDate)}<br><small class="lx-muted">${d.termsDays}d terms</small></td>
-                                    <td>${stPill}</td>
-                                    <td>${lastNotice ? `<span class="lx-pill orange">${E(lastNotice.noticeNumber)}</span><br><small class="lx-muted">${E(lastNotice.noticeType)} · ${dt(lastNotice.issuedAt)}</small>` : '<span class="lx-muted">None</span>'}</td>
-                                    <td>
-                                        ${d.debtStatus !== 'settled' ? `<button class="action-btn primary" style="padding:6px 12px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;" onclick="lxOpenNoticeModal('${E(d.orderId)}')">📨 Issue Notice</button>` : ''}
-                                    </td>
-                                </tr>`;
-                        }).join('')}
-                    </tbody>
-                </table>
-            </div>
-        ` : '<div class="lx-empty">🎉 No accounts match this filter.</div>';
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:left;">
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Order / Contract</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Customer</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Balance Owed</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Due Date</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Status</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Notices Issued</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows.map(d => {
+                        const stPill = d.debtStatus === 'overdue'
+                            ? `<span class="lx-pill red">${d.daysOverdue}d Overdue</span>`
+                            : d.debtStatus === 'within-terms'
+                                ? `<span class="lx-pill blue">${Math.abs(d.daysOverdue)}d left</span>`
+                                : d.debtStatus === 'awaiting-delivery'
+                                    ? `<span class="lx-pill gray">Awaiting delivery</span>`
+                                    : `<span class="lx-pill green">Settled</span>`;
+                        const lastNotice = (d.notices || [])[0];
+                        return `
+                            <tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:13px 12px;">
+                                    <b>${E(d.orderId)}</b><br>
+                                    <small class="lx-muted">${d.contract ? E(d.contract.contractId) : 'No contract'}</small>
+                                </td>
+                                <td style="padding:13px 12px;">
+                                    <b>${E(d.customerName)}</b><br>
+                                    <small class="lx-muted">${E(d.phone)}</small>
+                                </td>
+                                <td style="padding:13px 12px;">
+                                    <b>${money(d.balance)}</b><br>
+                                    <small class="lx-muted">of ${money(d.totalAmount)}</small>
+                                </td>
+                                <td style="padding:13px 12px;">${dt(d.dueDate)}<br><small class="lx-muted">${d.termsDays}d terms</small></td>
+                                <td style="padding:13px 12px;">${stPill}</td>
+                                <td style="padding:13px 12px;">
+                                    ${lastNotice
+                                        ? `<span class="lx-pill orange">${E(lastNotice.noticeNumber)}</span><br><small class="lx-muted">${E(lastNotice.noticeType)} · ${dt(lastNotice.issuedAt)}</small>`
+                                        : '<span class="lx-muted">None</span>'}
+                                </td>
+                                <td style="padding:13px 12px;">
+                                    ${d.debtStatus !== 'settled'
+                                        ? `<button class="lx-chip" style="background:#2563eb;color:#fff;border-color:#2563eb;" onclick="lxOpenNoticeModal('${E(d.orderId)}')">📨 Issue Notice</button>`
+                                        : '<span class="lx-muted">—</span>'}
+                                </td>
+                            </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>` : '<div class="lx-empty">🎉 No accounts match this filter.</div>';
     }
 
     function openNoticeModal(orderId) {
         const d = LX_EXT.debts.find(x => x.orderId === orderId);
         if (!d) return;
-
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box question" style="max-width:520px;text-align:left;">
+            <div class="lxd-box">
                 <h3>📨 Issue Legal Debt Notice</h3>
-                <p class="lx-muted" style="margin:0 0 12px;">Order <b>${E(d.orderId)}</b> — <b>${E(d.customerName)}</b> (Balance: ${money(d.balance)})</p>
-                <div style="display:grid;gap:10px;">
+                <p style="margin:4px 0 14px;color:#64748b;font-size:13px;">
+                    Order <b>${E(d.orderId)}</b> — <b>${E(d.customerName)}</b> (Balance: ${money(d.balance)})
+                </p>
+                <div style="display:grid;gap:12px;">
                     <div>
                         <label class="lx-lbl">Action / Notice Type *</label>
-                        <select id="dnType" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <select id="dnType" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                             <option value="demand-notice">1st Formal Demand Notice (7-14 Days)</option>
                             <option value="final-warning">Final Statutory Warning Before Litigation</option>
-                            <option value="payment-plan">Deed of Settlement / Installment Plan</option>
-                            <option value="contract-suspended">Suspend Credit Facility (Default)</option>
+                            <option value="settlement">Deed of Settlement / Installment Plan</option>
+                            <option value="suspend">Suspend Credit Facility (Default)</option>
                         </select>
                     </div>
                     <div>
                         <label class="lx-lbl">Grace Period (Days to Pay)</label>
-                        <input type="number" id="dnGrace" value="7" min="1" max="90" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="number" id="dnGrace" value="14" min="1" max="90" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div>
                         <label class="lx-lbl">Legal Terms / Summary Notes *</label>
-                        <textarea id="dnNotes" rows="3" placeholder="State the legal basis, demand terms, and any conditional agreements..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+                        <textarea id="dnNotes" rows="3" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;" placeholder="State demand terms and consequences…"></textarea>
                     </div>
                     <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
-                        <input type="checkbox" id="dnSuspend"> Also suspend underlying credit contract
+                        <input type="checkbox" id="dnSuspend">
+                        Also suspend customer's post-paid contract immediately (blocks new credit orders)
                     </label>
                 </div>
                 <div class="lxd-err" id="dnErr"></div>
-                <div class="lxd-actions" style="margin-top:16px;">
+                <div class="lxd-actions">
                     <button type="button" class="lxd-btn ghost" id="dnCancel">Cancel</button>
                     <button type="button" class="lxd-btn success" id="dnSend">📨 Record &amp; Print Notice</button>
                 </div>
@@ -365,7 +590,10 @@
         $('dnCancel').onclick = () => ov.remove();
         $('dnSend').onclick = async () => {
             const notes = $('dnNotes').value.trim();
-            if (notes.length < 5) { $('dnErr').textContent = '⚠ Please enter legal notes or demand terms.'; return; }
+            if (notes.length < 5) {
+                $('dnErr').textContent = '⚠ Please enter legal notes or demand terms.';
+                return;
+            }
             await lxGuard('issue-dn', async () => {
                 const notice = await API.issueDebtNotice(orderId, {
                     noticeType: $('dnType').value,
@@ -386,7 +614,7 @@
         const win = window.open('', '_blank');
         if (!win) return;
         win.document.write(`
-            <html><head><title>Demand Notice ${E(notice.noticeNumber)}</title>
+            <!DOCTYPE html><html><head><title>Demand Notice ${E(notice.noticeNumber)}</title>
             <style>
                 body{font-family:Georgia,serif;max-width:740px;margin:40px auto;line-height:1.6;color:#111}
                 .hdr{text-align:center;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:24px}
@@ -394,31 +622,36 @@
                 .box{background:#f8fafc;border:1px solid #cbd5e1;padding:14px;margin:18px 0}
             </style></head><body>
                 <div class="hdr">
-                    <h2 style="margin:0;">MAK DC INVESTMENT COMPANY LIMITED</h2>
-                    <p style="margin:4px 0 0;font-size:13px;">Makete District Council SPV · P.O. Box Makete, Njombe, Tanzania</p>
+                    <h2>MAK DC INVESTMENT COMPANY LIMITED</h2>
+                    <div>Makete District Council SPV · P.O. Box Makete, Njombe, Tanzania</div>
                 </div>
                 <div class="meta">
-                    <div><b>REF:</b> ${E(notice.noticeNumber)}<br><b>ORDER:</b> ${E(debt.orderId)}</div>
-                    <div><b>DATE:</b> ${dt(notice.issuedAt)}<br><b>CONTRACT:</b> ${E(debt.contract?.contractId || 'N/A')}</div>
+                    <div>REF: ${E(notice.noticeNumber)}<br>ORDER: ${E(debt.orderId)}<br>CONTRACT: ${E(debt.contract?.contractId || 'N/A')}</div>
+                    <div>DATE: ${dt(notice.issuedAt)}</div>
                 </div>
-                <p><b>TO:</b><br>${E(debt.customerName)}<br>Tel: ${E(debt.phone)}<br>Email: ${E(debt.email)}</p>
+                <p>TO:<br>${E(debt.customerName)}<br>Tel: ${E(debt.phone)}<br>Email: ${E(debt.email)}</p>
                 <h3>RE: STATUTORY DEMAND NOTICE FOR OUTSTANDING BALANCE OF ${money(notice.amountOwed)}</h3>
-                <p>Take notice that pursuant to the supply agreement entered between yourself and MAK DC Investment Company Limited, you took delivery of construction materials under <b>Order ${E(debt.orderId)}</b> whose payment fell due on <b>${dt(debt.dueDate)}</b>.</p>
+                <p>
+                    Take notice that pursuant to the supply agreement entered between yourself and MAK DC Investment Company Limited, you took delivery of construction materials under Order <b>${E(debt.orderId)}</b> whose payment fell due on <b>${dt(debt.dueDate)}</b>.
+                </p>
                 <div class="box">
-                    <p><b>Total Order Value:</b> ${money(debt.totalAmount)}</p>
-                    <p><b>Amount Paid:</b> ${money(debt.paidAmount)}</p>
-                    <p><b>Outstanding Balance Due:</b> ${money(notice.amountOwed)}</p>
-                    <p><b>Notice Type:</b> ${E(notice.noticeType.toUpperCase())}</p>
-                    <p><b>Legal Particulars:</b> ${E(notice.notes || '')}</p>
+                    <div><b>Total Order Value:</b> ${money(debt.totalAmount)}</div>
+                    <div><b>Amount Paid:</b> ${money(debt.paidAmount)}</div>
+                    <div><b>Outstanding Balance Due:</b> ${money(notice.amountOwed)}</div>
+                    <div><b>Notice Type:</b> ${E(notice.noticeType.toUpperCase())}</div>
+                    <div><b>Legal Particulars:</b> ${E(notice.notes || '')}</div>
                 </div>
-                <p>You are hereby required to settle the full outstanding balance of <b>${money(notice.amountOwed)}</b> within <b>${notice.graceDays} days</b> from the date of this notice, failing which legal proceedings shall be instituted against you without further notice at your sole risk as to costs and interest.</p>
+                <p>
+                    You are hereby required to settle the full outstanding balance of <b>${money(notice.amountOwed)}</b> within <b>${notice.graceDays} days</b> from the date of this notice, failing which legal proceedings shall be instituted against you without further notice at your sole risk as to costs and interest.
+                </p>
                 <p>Yours faithfully,</p>
                 <br><br>
-                <p>___________________________<br>${E(notice.issuedByName || 'Legal Counsel')}<br>For: MAK DC Investment Company Limited</p>
-            </body></html>
-        `);
+                <p>___________________________<br>
+                <b>${E(notice.issuedByName || 'Legal Counsel')}</b><br>
+                For: MAK DC Investment Company Limited</p>
+                <script>window.onload = () => window.print();</script>
+            </body></html>`);
         win.document.close();
-        win.onload = () => win.print();
     }
 
     // ================================================================
@@ -434,7 +667,6 @@
     function renderVault() {
         const licenses = LX_EXT.vault.filter(x => x.kind === 'license');
         const governance = LX_EXT.vault.filter(x => x.kind === 'resolution');
-
         let expired = 0, expiring = 0, active = 0;
         licenses.forEach(l => {
             const d = daysDiff(l.expiryDate);
@@ -443,6 +675,7 @@
             else active++;
         });
         const alertTotal = expired + expiring;
+
         const badge = $('navVaultBadge');
         if (badge) { badge.textContent = alertTotal; badge.style.display = alertTotal ? '' : 'none'; }
 
@@ -452,10 +685,15 @@
                 ['⏰', 'Expiring ≤ 30d', expiring, 'Initiate renewal now', expiring ? 'orange' : 'gray'],
                 ['🚨', 'Expired Licenses', expired, 'Immediate compliance risk', expired ? 'red' : 'gray'],
                 ['🏛️', 'Board & SPV Docs', governance.length, 'Resolutions, Deeds & MEMARTS', 'indigo']
-            ].map(k => `<div class="lx-kpi ${k[4]}"><div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div><div class="lx-kpi-num">${k[2]}</div><div class="lx-kpi-sub">${E(k[3])}</div></div>`).join('');
+            ].map(k => `
+                <div class="lx-kpi ${k[4]}">
+                    <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
+                    <div class="lx-kpi-num">${k[2]}</div>
+                    <div class="lx-kpi-sub">${E(k[3])}</div>
+                </div>`).join('');
         }
 
-        // LICENSES
+        // Licenses table
         const qLic = ($('searchVaultLic')?.value || '').trim().toLowerCase();
         const fSt = $('filterVaultSt')?.value || '';
         const licRows = licenses.filter(l => {
@@ -467,36 +705,51 @@
             return true;
         }).sort((a, b) => (daysDiff(a.expiryDate) ?? 99999) - (daysDiff(b.expiryDate) ?? 99999));
 
-        if ($('vaultLicContainer')) {
-            $('vaultLicContainer').innerHTML = licRows.length ? `
-                <div class="lx-table-wrap">
-                    <table class="lx-table">
-                        <thead><tr><th>Authority</th><th>License / Statutory Filing</th><th>Ref No.</th><th>Issued</th><th>Expiry</th><th>Status</th><th>Doc</th></tr></thead>
-                        <tbody>
-                            ${licRows.map(l => {
-                                const d = daysDiff(l.expiryDate);
-                                const stPill = d === null ? '<span class="lx-pill gray">Perpetual</span>'
-                                    : d < 0 ? `<span class="lx-pill red">Expired (${Math.abs(d)}d ago)</span>`
-                                    : d <= 30 ? `<span class="lx-pill orange">Expiring in ${d}d</span>`
+        $('vaultLicContainer').innerHTML = licRows.length ? `
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:left;">
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Authority</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">License / Statutory Filing</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Ref No.</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Issued</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Expiry</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Status</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Doc</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${licRows.map(l => {
+                        const d = daysDiff(l.expiryDate);
+                        const stPill = d === null
+                            ? '<span class="lx-pill gray">Perpetual</span>'
+                            : d < 0
+                                ? `<span class="lx-pill red">Expired (${Math.abs(d)}d ago)</span>`
+                                : d <= 30
+                                    ? `<span class="lx-pill orange">Expiring in ${d}d</span>`
                                     : `<span class="lx-pill green">Active (${d}d left)</span>`;
-                                return `
-                                    <tr>
-                                        <td>${E(l.authority)}</td>
-                                        <td><b>${E(l.title)}</b>${l.notes ? `<br><small class="lx-muted">${E(l.notes)}</small>` : ''}</td>
-                                        <td>${E(l.referenceNo || '—')}</td>
-                                        <td>${dt(l.issueDate)}</td>
-                                        <td>${dt(l.expiryDate)}</td>
-                                        <td>${stPill}</td>
-                                        <td>${l.fileData ? `<button class="action-btn blue" style="padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:12px;" onclick="lxPreviewVault(${l.id})">📄 Doc</button>` : '—'}</td>
-                                    </tr>`;
-                            }).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            ` : '<div class="lx-empty">No regulatory licenses or filings found.</div>';
-        }
+                        return `
+                            <tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:13px 12px;"><b>${E(l.authority)}</b></td>
+                                <td style="padding:13px 12px;">
+                                    <b>${E(l.title)}</b>
+                                    ${l.notes ? `<br><small class="lx-muted">${E(l.notes)}</small>` : ''}
+                                </td>
+                                <td style="padding:13px 12px;">${E(l.referenceNo || '—')}</td>
+                                <td style="padding:13px 12px;">${dt(l.issueDate)}</td>
+                                <td style="padding:13px 12px;">${dt(l.expiryDate)}</td>
+                                <td style="padding:13px 12px;">${stPill}</td>
+                                <td style="padding:13px 12px;">
+                                    ${l.fileData
+                                        ? `<button class="lx-chip" onclick="lxPreviewVault(${l.id})">👁 Preview</button>`
+                                        : '<span class="lx-muted">—</span>'}
+                                </td>
+                            </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>` : '<div class="lx-empty">No regulatory licenses or filings found.</div>';
 
-        // GOVERNANCE
+        // Governance table
         const qGov = ($('searchVaultGov')?.value || '').trim().toLowerCase();
         const fCat = $('filterVaultCat')?.value || '';
         const govRows = governance.filter(g => {
@@ -505,25 +758,35 @@
             return true;
         });
 
-        if ($('vaultGovContainer')) {
-            $('vaultGovContainer').innerHTML = govRows.length ? `
-                <div class="lx-table-wrap">
-                    <table class="lx-table">
-                        <thead><tr><th>Category</th><th>Subject / Resolution</th><th>Minute / Ref No.</th><th>Date Passed</th><th>Doc</th></tr></thead>
-                        <tbody>
-                            ${govRows.map(g => `
-                                <tr>
-                                    <td>${E(GOV_CAT[g.category] || g.category)}</td>
-                                    <td><b>${E(g.title)}</b>${g.notes ? `<br><small class="lx-muted">${E(g.notes)}</small>` : ''}</td>
-                                    <td>${E(g.referenceNo || '—')}</td>
-                                    <td>${dt(g.issueDate)}</td>
-                                    <td>${g.fileData ? `<button class="action-btn blue" style="padding:5px 12px;border-radius:6px;border:none;cursor:pointer;font-size:12px;" onclick="lxPreviewVault(${g.id})">📄 View PDF</button>` : 'No file'}</td>
-                                </tr>`).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            ` : '<div class="lx-empty">No Board Resolutions or SPV governance records found.</div>';
-        }
+        $('vaultGovContainer').innerHTML = govRows.length ? `
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:left;">
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Category</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Subject / Resolution</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Minute / Ref No.</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Date Passed</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Doc</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${govRows.map(g => `
+                        <tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:13px 12px;">${E(GOV_CAT[g.category] || g.category)}</td>
+                            <td style="padding:13px 12px;">
+                                <b>${E(g.title)}</b>
+                                ${g.notes ? `<br><small class="lx-muted">${E(g.notes)}</small>` : ''}
+                            </td>
+                            <td style="padding:13px 12px;">${E(g.referenceNo || '—')}</td>
+                            <td style="padding:13px 12px;">${dt(g.issueDate)}</td>
+                            <td style="padding:13px 12px;">
+                                ${g.fileData
+                                    ? `<button class="lx-chip" onclick="lxPreviewVault(${g.id})">👁 Preview Doc</button>`
+                                    : '<span class="lx-muted">No file</span>'}
+                            </td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>` : '<div class="lx-empty">No Board Resolutions or SPV governance records found.</div>';
     }
 
     function openVaultModal(kind, existing = null) {
@@ -531,52 +794,53 @@
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box question" style="max-width:520px;text-align:left;">
+            <div class="lxd-box" style="max-width:520px;">
                 <h3>${existing ? '🔄 Renew License' : isLic ? '📜 Add Regulatory License / Filing' : '🏛️ Add Board / SPV Record'}</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
-                    ${isLic ? `
-                        <div>
+                    ${isLic
+                        ? `<div>
                             <label class="lx-lbl">Authority *</label>
-                            <select id="vmAuth" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <select id="vmAuth" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                                 ${Object.entries(AUTH_META).map(([k, v]) => `<option value="${k}" ${existing?.authority === k ? 'selected' : ''}>${v[0]}</option>`).join('')}
                             </select>
-                        </div>` : `
-                        <div>
+                           </div>`
+                        : `<div>
                             <label class="lx-lbl">Governance Category *</label>
-                            <select id="vmCat" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <select id="vmCat" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                                 ${Object.entries(GOV_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
                             </select>
-                        </div>`}
+                           </div>`}
                     <div>
                         <label class="lx-lbl">Document / License Title *</label>
-                        <input type="text" id="vmTitle" value="${E(existing?.title || '')}" placeholder="${isLic ? 'e.g. TBS Mark of Quality — Concrete Blocks' : 'e.g. Board Resolution Approving Q3 Credit Policy'}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="text" id="vmTitle" value="${E(existing?.title || '')}" placeholder="${isLic ? 'e.g. TBS Mark of Quality — Concrete Blocks' : 'e.g. Board Resolution Approving Q3 Credit Policy'}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div class="lx-grid2">
                         <div>
                             <label class="lx-lbl">Certificate / Minute No.</label>
-                            <input type="text" id="vmRef" value="${E(existing?.referenceNo || '')}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="text" id="vmRef" value="${E(existing?.referenceNo || '')}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                         <div>
                             <label class="lx-lbl">${isLic ? 'Issue Date *' : 'Date Passed *'}</label>
-                            <input type="date" id="vmIssue" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="date" id="vmIssue" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                     </div>
-                    ${isLic ? `
-                        <div>
+                    ${isLic
+                        ? `<div>
                             <label class="lx-lbl">Expiry Date (blank if perpetual)</label>
-                            <input type="date" id="vmExpiry" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
-                        </div>` : ''}
+                            <input type="date" id="vmExpiry" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+                           </div>`
+                        : ''}
                     <div>
                         <label class="lx-lbl">Attach Scan / PDF (Max 5MB)</label>
                         <input type="file" id="vmFile" accept=".pdf,image/*" style="width:100%;">
                     </div>
                     <div>
                         <label class="lx-lbl">Notes / Conditions</label>
-                        <textarea id="vmNotes" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+                        <textarea id="vmNotes" rows="2" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
                     </div>
                 </div>
                 <div class="lxd-err" id="vmErr"></div>
-                <div class="lxd-actions" style="margin-top:16px;">
+                <div class="lxd-actions">
                     <button type="button" class="lxd-btn ghost" id="vmCancel">Cancel</button>
                     <button type="button" class="lxd-btn success" id="vmSave">💾 Save Record</button>
                 </div>
@@ -589,16 +853,29 @@
             if (!title || !issueDate) { $('vmErr').textContent = '⚠ Title and date are required.'; return; }
             const file = $('vmFile').files[0];
             if (file && file.size > 5 * 1024 * 1024) { $('vmErr').textContent = '⚠ File must be under 5MB.'; return; }
+
             let fileData = null, fileName = null;
             if (file) {
                 fileName = file.name;
-                fileData = await new Promise(r => { const fr = new FileReader(); fr.onload = e => r(e.target.result); fr.readAsDataURL(file); });
+                fileData = await new Promise(r => {
+                    const fr = new FileReader();
+                    fr.onload = e => r(e.target.result);
+                    fr.readAsDataURL(file);
+                });
             }
+
             await lxGuard('save-vault', async () => {
                 await API.createLegalVaultItem({
-                    kind, authority: isLic ? $('vmAuth').value : null, category: !isLic ? $('vmCat').value : null,
-                    title, referenceNo: $('vmRef').value.trim(), issueDate, expiryDate: isLic ? ($('vmExpiry').value || null) : null,
-                    notes: $('vmNotes').value.trim(), fileName, fileData, renewedFromId: existing?.id || null
+                    kind,
+                    authority: isLic ? $('vmAuth').value : null,
+                    category: !isLic ? $('vmCat').value : null,
+                    title,
+                    referenceNo: $('vmRef').value.trim(),
+                    issueDate,
+                    expiryDate: isLic ? ($('vmExpiry').value || null) : null,
+                    notes: $('vmNotes').value.trim(),
+                    fileName, fileData,
+                    renewedFromId: existing?.id || null
                 });
                 ov.remove();
                 lxToast('✅ Saved to Regulatory & SPV Vault', 'success');
@@ -613,7 +890,10 @@
     function renderCases() {
         const active = LX_EXT.cases.filter(c => c.status !== 'closed');
         const closed = LX_EXT.cases.filter(c => c.status === 'closed');
-        const upcoming = active.filter(c => { const d = daysDiff(c.nextHearingDate); return d !== null && d >= 0 && d <= 14; });
+        const upcoming = active.filter(c => {
+            const d = daysDiff(c.nextHearingDate);
+            return d !== null && d >= 0 && d <= 14;
+        });
         const exposure = active.reduce((s, c) => s + Number(c.claimAmount || 0), 0);
 
         const badge = $('navCaseBadge');
@@ -625,7 +905,12 @@
                 ['📅', 'Hearings ≤ 14 Days', upcoming.length, 'Upcoming court/CMA dates', upcoming.length ? 'orange' : 'gray'],
                 ['💰', 'Total Claim Exposure', money(exposure), 'Active financial claims', 'purple'],
                 ['✅', 'Closed / Resolved', closed.length, 'Concluded matters', 'green']
-            ].map(k => `<div class="lx-kpi ${k[4]}"><div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div><div class="lx-kpi-num">${k[2]}</div><div class="lx-kpi-sub">${E(k[3])}</div></div>`).join('');
+            ].map(k => `
+                <div class="lx-kpi ${k[4]}">
+                    <div class="lx-kpi-top"><span class="lx-kpi-ico">${k[0]}</span><span class="lx-kpi-label">${k[1]}</span></div>
+                    <div class="lx-kpi-num">${k[2]}</div>
+                    <div class="lx-kpi-sub">${E(k[3])}</div>
+                </div>`).join('');
         }
 
         if ($('caseChips')) {
@@ -637,81 +922,103 @@
         }
 
         const q = ($('searchCases')?.value || '').trim().toLowerCase();
-        let rows = LX_EXT.cases.filter(c => !q || (c.caseNumber + ' ' + c.title + ' ' + c.opposingParty + ' ' + (c.courtOrForum || '')).toLowerCase().includes(q));
+        let rows = LX_EXT.cases.filter(c =>
+            !q || (c.caseNumber + ' ' + c.title + ' ' + c.opposingParty + ' ' + (c.courtOrForum || '')).toLowerCase().includes(q)
+        );
         if (LX_EXT.caseFilter === 'active') rows = rows.filter(c => c.status !== 'closed');
         if (LX_EXT.caseFilter === 'closed') rows = rows.filter(c => c.status === 'closed');
 
-        if ($('casesContainer')) {
-            $('casesContainer').innerHTML = rows.length ? `
-                <div class="lx-table-wrap">
-                    <table class="lx-table">
-                        <thead><tr><th>Case No.</th><th>Matter / Opposing Party</th><th>Forum / Counsel</th><th>Claim Value</th><th>Next Hearing</th><th>Status</th><th>Action</th></tr></thead>
-                        <tbody>
-                            ${rows.map(c => {
-                                const st = CASE_STATUS[c.status] || [c.status, 'gray'];
-                                const hd = daysDiff(c.nextHearingDate);
-                                return `
-                                    <tr>
-                                        <td><b>${E(c.caseNumber)}</b><br><small class="lx-muted">${E(CASE_CAT[c.category] || c.category)}</small></td>
-                                        <td><b>${E(c.title)}</b><br><small class="lx-muted">vs. ${E(c.opposingParty)}</small>${c.latestUpdate ? `<br><small style="color:#334155;"><i>Update: ${E(c.latestUpdate)}</i></small>` : ''}</td>
-                                        <td>${E(c.courtOrForum || '—')}<br><small class="lx-muted">${E(c.externalCounsel || 'In-house')}</small></td>
-                                        <td>${money(c.claimAmount)}</td>
-                                        <td>${dt(c.nextHearingDate)}${hd !== null && hd >= 0 && hd <= 14 ? `<br><span class="lx-pill orange">In ${hd}d</span>` : ''}</td>
-                                        <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
-                                        <td><button class="action-btn info" style="padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button></td>
-                                    </tr>`;
-                            }).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            ` : '<div class="lx-empty">No cases or claims recorded.</div>';
-        }
+        $('casesContainer').innerHTML = rows.length ? `
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:left;">
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Case No.</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Matter / Opposing Party</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Forum / Counsel</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Claim Value</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Next Hearing</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Status</th>
+                        <th style="padding:11px 12px;font-size:11px;text-transform:uppercase;color:#64748b;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows.map(c => {
+                        const st = CASE_STATUS[c.status] || [c.status, 'gray'];
+                        const hd = daysDiff(c.nextHearingDate);
+                        return `
+                            <tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:13px 12px;">
+                                    <b>${E(c.caseNumber)}</b><br>
+                                    <small class="lx-muted">${E(CASE_CAT[c.category] || c.category)}</small>
+                                </td>
+                                <td style="padding:13px 12px;">
+                                    <b>${E(c.title)}</b><br>
+                                    <small class="lx-muted">vs. ${E(c.opposingParty)}</small>
+                                    ${c.latestUpdate ? `<br><small style="color:#334155;"><i>Update: ${E(c.latestUpdate)}</i></small>` : ''}
+                                </td>
+                                <td style="padding:13px 12px;">
+                                    ${E(c.courtOrForum || '—')}<br>
+                                    <small class="lx-muted">${E(c.externalCounsel || 'In-house')}</small>
+                                </td>
+                                <td style="padding:13px 12px;">${money(c.claimAmount)}</td>
+                                <td style="padding:13px 12px;">
+                                    ${dt(c.nextHearingDate)}
+                                    ${hd !== null && hd >= 0 && hd <= 14 ? `<br><span class="lx-pill orange">In ${hd}d</span>` : ''}
+                                </td>
+                                <td style="padding:13px 12px;"><span class="lx-pill ${st[1]}">${E(st[0])}</span></td>
+                                <td style="padding:13px 12px;">
+                                    <button class="lx-chip" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>
+                                </td>
+                            </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>` : '<div class="lx-empty">No cases or claims recorded.</div>';
     }
 
     function openCaseModal() {
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box question" style="max-width:540px;text-align:left;">
+            <div class="lxd-box" style="max-width:540px;">
                 <h3>⚖️ Register New Case / Legal Claim</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
                     <div class="lx-grid2">
                         <div>
                             <label class="lx-lbl">Category *</label>
-                            <select id="cmCat" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <select id="cmCat" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                                 ${Object.entries(CASE_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
                             </select>
                         </div>
                         <div>
                             <label class="lx-lbl">Claim Amount (TSh)</label>
-                            <input type="number" id="cmAmt" min="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="number" id="cmAmt" min="0" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                     </div>
                     <div>
                         <label class="lx-lbl">Case / Claim Title *</label>
-                        <input type="text" id="cmTitle" placeholder="e.g. Recovery of Unpaid Concrete Blocks Supply" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="text" id="cmTitle" placeholder="e.g. Recovery of Unpaid Concrete Blocks Supply" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div>
                         <label class="lx-lbl">Opposing Party / Claimant *</label>
-                        <input type="text" id="cmParty" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="text" id="cmParty" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div class="lx-grid2">
                         <div>
                             <label class="lx-lbl">Court / Tribunal / Forum</label>
-                            <input type="text" id="cmCourt" placeholder="e.g. Makete District Court / CMA" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="text" id="cmCourt" placeholder="e.g. Makete District Court / CMA Njombe" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                         <div>
                             <label class="lx-lbl">Next Hearing Date</label>
-                            <input type="date" id="cmDate" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="date" id="cmDate" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                     </div>
                     <div>
                         <label class="lx-lbl">Summary &amp; Legal Strategy</label>
-                        <textarea id="cmSum" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+                        <textarea id="cmSum" rows="3" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
                     </div>
                 </div>
                 <div class="lxd-err" id="cmErr"></div>
-                <div class="lxd-actions" style="margin-top:16px;">
+                <div class="lxd-actions">
                     <button type="button" class="lxd-btn ghost" id="cmCancel">Cancel</button>
                     <button type="button" class="lxd-btn success" id="cmSave">💾 Register Case</button>
                 </div>
@@ -721,12 +1028,18 @@
         $('cmCancel').onclick = () => ov.remove();
         $('cmSave').onclick = async () => {
             const title = $('cmTitle').value.trim(), opposingParty = $('cmParty').value.trim();
-            if (!title || !opposingParty) { $('cmErr').textContent = '⚠ Title and Opposing Party are required.'; return; }
+            if (!title || !opposingParty) {
+                $('cmErr').textContent = '⚠ Title and Opposing Party are required.';
+                return;
+            }
             await lxGuard('save-case', async () => {
                 await API.createLegalCase({
-                    category: $('cmCat').value, title, opposingParty,
-                    claimAmount: $('cmAmt').value || null, courtOrForum: $('cmCourt').value.trim(),
-                    nextHearingDate: $('cmDate').value || null, summary: $('cmSum').value.trim()
+                    category: $('cmCat').value,
+                    title, opposingParty,
+                    claimAmount: $('cmAmt').value || null,
+                    courtOrForum: $('cmCourt').value.trim(),
+                    nextHearingDate: $('cmDate').value || null,
+                    summary: $('cmSum').value.trim()
                 });
                 ov.remove();
                 lxToast('✅ Case registered', 'success');
@@ -741,25 +1054,25 @@
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box info" style="max-width:480px;text-align:left;">
+            <div class="lxd-box" style="max-width:480px;">
                 <h3>✏️ Update Case: ${E(c.caseNumber)}</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
                     <div>
                         <label class="lx-lbl">Current Stage / Status</label>
-                        <select id="cuStatus" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <select id="cuStatus" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                             ${Object.entries(CASE_STATUS).map(([k, v]) => `<option value="${k}" ${c.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}
                         </select>
                     </div>
                     <div>
                         <label class="lx-lbl">Next Hearing / Mention Date</label>
-                        <input type="date" id="cuDate" value="${c.nextHearingDate ? c.nextHearingDate.slice(0, 10) : ''}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="date" id="cuDate" value="${c.nextHearingDate ? c.nextHearingDate.slice(0, 10) : ''}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div>
                         <label class="lx-lbl">Proceeding Notes / Latest Outcome *</label>
-                        <textarea id="cuNote" rows="3" placeholder="What happened in court/mediation today?" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">${E(c.latestUpdate || '')}</textarea>
+                        <textarea id="cuNote" rows="3" placeholder="What happened in court/mediation today?" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">${E(c.latestUpdate || '')}</textarea>
                     </div>
                 </div>
-                <div class="lxd-actions" style="margin-top:16px;">
+                <div class="lxd-actions">
                     <button type="button" class="lxd-btn ghost" id="cuCancel">Cancel</button>
                     <button type="button" class="lxd-btn info" id="cuSave">💾 Save Update</button>
                 </div>
@@ -782,96 +1095,198 @@
     }
 
     // ================================================================
-    // 09: STANDARD LEGAL TEMPLATES RENDER & MODAL
+    // 09: STANDARD LEGAL TEMPLATES
     // ================================================================
     function renderTemplates() {
-        if (!$('templatesContainer')) return;
-        $('templatesContainer').innerHTML = LX_EXT.templates.length ? `
-            <div class="lx-table-wrap">
-                <table class="lx-table">
-                    <thead><tr><th>Template Title</th><th>Category</th><th>Version</th><th>Updated</th></tr></thead>
-                    <tbody>
-                        ${LX_EXT.templates.map(t => `
-                            <tr>
-                                <td><b>${E(t.title)}</b>${t.description ? `<br><small class="lx-muted">${E(t.description)}</small>` : ''}</td>
-                                <td>${E(TPL_CAT[t.category] || t.category)}</td>
-                                <td>${E(t.version)}</td>
-                                <td>${dt(t.updatedAt)}<br><small class="lx-muted">by ${E(t.uploadedByName || 'Legal')}</small></td>
-                            </tr>`).join('')}
-                    </tbody>
-                </table>
-            </div>
-        ` : '<div class="lx-empty">No standard templates uploaded yet. Click "+ Upload Template" to add approved agreements.</div>';
+        const box = $('templatesContainer');
+        if (!box) return;
+        const q = ($('searchTemplates')?.value || '').trim().toLowerCase();
+        const cat = $('filterTplCat')?.value || '';
+        const list = LX_EXT.templates.filter(t => {
+            if (cat && t.category !== cat) return false;
+            if (q && !(t.title + ' ' + (t.version || '') + ' ' + (t.description || '') + ' ' + (t.fileName || '')).toLowerCase().includes(q)) return false;
+            return true;
+        });
+
+        if (!list.length) {
+            box.innerHTML = `
+                <div class="lx-empty" style="padding:46px 20px;">
+                    <div style="font-size:40px;margin-bottom:8px;">📄</div>
+                    <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:4px;">No Standard Templates Found</div>
+                    <div style="font-size:12.5px;color:#64748b;">Click <b>"+ Upload New Template"</b> above to publish approved contract templates for Finance &amp; Sales.</div>
+                </div>`;
+            return;
+        }
+
+        box.innerHTML = `<div class="tpl-grid">${list.map(t => {
+            const { url } = blobUrl(t.fileData);
+            return `
+                <div class="tpl-card">
+                    <div>
+                        <div class="tpl-top">
+                            <span class="lx-pill blue">${E(TPL_CAT[t.category] || t.category)}</span>
+                            <span class="tpl-ver">${E(t.version || 'v1.0')}</span>
+                        </div>
+                        <div class="tpl-title">${E(t.title)}</div>
+                        <div class="tpl-desc">${E(t.description || 'Approved standard legal instrument for company operations.')}</div>
+                        <div class="tpl-meta" style="margin-top:10px;">
+                            📎 ${E(t.fileName || 'Document')} · Updated ${dt(t.updatedAt)} by ${E(t.uploadedByName || 'Legal')}
+                        </div>
+                    </div>
+                    <div class="tpl-actions">
+                        <button type="button" class="tpl-btn" onclick="lxPreviewTemplate(${t.id})">👁 Preview</button>
+                        <a class="tpl-btn pri" href="${E(url)}" download="${E(t.fileName || 'template')}">⬇ Download</a>
+                        <button type="button" class="tpl-btn" onclick="lxEditTemplate(${t.id})">✏️ Edit</button>
+                        <button type="button" class="tpl-btn del" onclick="lxDeleteTemplate(${t.id})">🗑️</button>
+                    </div>
+                </div>`;
+        }).join('')}</div>`;
     }
 
-    function openTemplateModal() {
+    function previewTemplate(id) {
+        const t = LX_EXT.templates.find(x => x.id === id);
+        if (!t || !t.fileData) return;
+        const { url, mime } = blobUrl(t.fileData);
+        const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(t.fileName || '');
+        const isImg = mime.startsWith('image/');
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
-            <div class="lxd-box question" style="max-width:480px;text-align:left;">
-                <h3>📄 Upload Standard Legal Template</h3>
+            <div class="tpl-pv-box">
+                <div class="tpl-pv-head">
+                    <div>
+                        <div style="font-size:15px;font-weight:800;">📄 ${E(t.title)} <span style="opacity:.7;font-size:12px;">(${E(t.version || 'v1.0')})</span></div>
+                        <div style="font-size:11.5px;opacity:.75;">${E(t.fileName)} · ${E(TPL_CAT[t.category] || t.category)}</div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <a class="lxm-hbtn" style="text-decoration:none;" href="${E(url)}" target="_blank" rel="noopener">↗ Open Tab</a>
+                        <a class="lxm-hbtn solid" style="text-decoration:none;" href="${E(url)}" download="${E(t.fileName)}">⬇ Download</a>
+                        <button type="button" class="lxm-hbtn" id="pvClose">✕ Close</button>
+                    </div>
+                </div>
+                <div class="tpl-pv-body">
+                    ${isPdf
+                        ? `<iframe src="${E(url)}" title="${E(t.title)}"></iframe>`
+                        : isImg
+                            ? `<div style="padding:10px;text-align:center;"><img src="${E(url)}" alt="${E(t.title)}" style="max-width:100%;"></div>`
+                            : `<div style="text-align:center;padding:60px 20px;color:#64748b;">
+                                <div style="font-size:46px;margin-bottom:8px;">📝</div>
+                                <h4 style="margin:0 0 6px;color:#0f172a;">Word Document (.doc / .docx)</h4>
+                                <p style="font-size:13px;margin:0 0 14px;">Browser preview is only available for PDF and Image files. Click below to open or edit in Word.</p>
+                                <a class="tpl-btn pri" style="display:inline-flex;" href="${E(url)}" download="${E(t.fileName)}">⬇ Download ${E(t.fileName)}</a>
+                               </div>`}
+                </div>
+            </div>`;
+        document.body.appendChild(ov);
+        $('pvClose').onclick = () => ov.remove();
+    }
+
+    function openTemplateModal(existing = null) {
+        const isEdit = !!existing;
+        const ov = document.createElement('div');
+        ov.className = 'lxd-overlay in';
+        ov.innerHTML = `
+            <div class="lxd-box" style="max-width:500px;">
+                <h3>${isEdit ? '✏️ Edit Legal Template' : '📄 Upload Standard Legal Template'}</h3>
                 <div style="display:grid;gap:10px;margin-top:12px;">
                     <div>
                         <label class="lx-lbl">Template Title *</label>
-                        <input type="text" id="tmTitle" placeholder="e.g. Standard Post-Paid Concrete Block Supply Agreement" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="text" id="tmTitle" value="${E(existing?.title || '')}" placeholder="e.g. Standard Post-Paid Concrete Block Supply Agreement" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                     </div>
                     <div class="lx-grid2">
                         <div>
                             <label class="lx-lbl">Category</label>
-                            <select id="tmCat" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
-                                ${Object.entries(TPL_CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                            <select id="tmCat" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+                                ${Object.entries(TPL_CAT).map(([k, v]) => `<option value="${k}" ${existing?.category === k ? 'selected' : ''}>${v}</option>`).join('')}
                             </select>
                         </div>
                         <div>
                             <label class="lx-lbl">Version</label>
-                            <input type="text" id="tmVer" value="v1.0" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                            <input type="text" id="tmVer" value="${E(existing?.version || 'v1.0')}" placeholder="e.g. v1.1" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                     </div>
                     <div>
-                        <label class="lx-lbl">Template File (.docx, .pdf) *</label>
-                        <input type="file" id="tmFile" accept=".pdf,.doc,.docx" style="width:100%;">
+                        <label class="lx-lbl">${isEdit ? 'Replace File (optional — leave blank to keep current)' : 'Template File (.pdf, .doc, .docx) *'}</label>
+                        <input type="file" id="tmFile" accept=".pdf,.doc,.docx,image/*" style="width:100%;">
+                        ${isEdit ? `<small class="lx-muted">Current file: ${E(existing.fileName)}</small>` : ''}
                     </div>
                     <div>
                         <label class="lx-lbl">Usage Instructions</label>
-                        <textarea id="tmDesc" rows="2" placeholder="When should Finance or Sales use this template?" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+                        <textarea id="tmDesc" rows="2" placeholder="When should Finance or Sales use this template?" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">${E(existing?.description || '')}</textarea>
                     </div>
                 </div>
                 <div class="lxd-err" id="tmErr"></div>
-                <div class="lxd-actions" style="margin-top:16px;">
+                <div class="lxd-actions">
                     <button type="button" class="lxd-btn ghost" id="tmCancel">Cancel</button>
-                    <button type="button" class="lxd-btn success" id="tmSave">📤 Upload Template</button>
+                    <button type="button" class="lxd-btn success" id="tmSave">${isEdit ? '💾 Save Changes' : '📤 Upload Template'}</button>
                 </div>
             </div>`;
         document.body.appendChild(ov);
 
         $('tmCancel').onclick = () => ov.remove();
         $('tmSave').onclick = async () => {
-            const title = $('tmTitle').value.trim(), file = $('tmFile').files[0];
-            if (!title || !file) { $('tmErr').textContent = '⚠ Title and file are required.'; return; }
-            if (file.size > 5 * 1024 * 1024) { $('tmErr').textContent = '⚠ File must be under 5MB.'; return; }
-            const fileData = await new Promise(r => { const fr = new FileReader(); fr.onload = e => r(e.target.result); fr.readAsDataURL(file); });
-            await lxGuard('save-tpl', async () => {
-                await API.createLegalTemplate({
-                    title, category: $('tmCat').value, version: $('tmVer').value.trim() || 'v1.0',
-                    description: $('tmDesc').value.trim(), fileName: file.name, fileData
+            const title = $('tmTitle').value.trim();
+            const file = $('tmFile').files[0];
+            if (!title) { $('tmErr').textContent = '⚠ Template title is required.'; return; }
+            if (!isEdit && !file) { $('tmErr').textContent = '⚠ Please select a template file.'; return; }
+            if (file && file.size > 5 * 1024 * 1024) { $('tmErr').textContent = '⚠ File must be under 5MB.'; return; }
+
+            let fileData = null, fileName = null;
+            if (file) {
+                fileName = file.name;
+                fileData = await new Promise(r => {
+                    const fr = new FileReader();
+                    fr.onload = e => r(e.target.result);
+                    fr.readAsDataURL(file);
                 });
+            }
+
+            const payload = {
+                title,
+                category: $('tmCat').value,
+                version: $('tmVer').value.trim() || 'v1.0',
+                description: $('tmDesc').value.trim(),
+                ...(fileData && { fileName, fileData })
+            };
+
+            await lxGuard('save-tpl', async () => {
+                if (isEdit) {
+                    await API.updateLegalTemplate(existing.id, payload);
+                    lxToast('✅ Template updated', 'success');
+                } else {
+                    await API.createLegalTemplate(payload);
+                    lxToast('✅ Template published', 'success');
+                }
                 ov.remove();
-                lxToast('✅ Template published', 'success');
                 await loadAllExtensions();
-            }, $('tmSave'), 'Uploading…');
+            }, $('tmSave'), isEdit ? 'Updating…' : 'Uploading…');
         };
     }
+
+    async function deleteTemplate(id) {
+        const t = LX_EXT.templates.find(x => x.id === id);
+        if (!t) return;
+        const ok = await lxConfirm({
+            tone: 'danger', icon: 'danger',
+            title: 'Remove this template?',
+            message: `"${t.title}" (${t.version}) will no longer be visible to Finance and Sales.`,
+            confirmText: 'Yes, remove', cancelText: 'Cancel'
+        });
+        if (!ok) return;
+        await lxGuard('del-tpl', async () => {
+            await API.deleteLegalTemplate(id);
+            lxToast('Template removed', 'info');
+            await loadAllExtensions();
+        });
+    }
+
     // ================================================================
     // 🚀 MODERN LEGAL COMMAND CENTER (OVERVIEW V2.0)
     // ================================================================
     function renderModernOverview() {
-        const tabOverview = $('tabOverview') || document.querySelector('.tab-content');
-        if (!tabOverview) return;
-
         const ov = window.CT?.overview || { counts: {}, waiting: [], expiring: [], recentEvents: [], approvedValue: 0 };
         const c = ov.counts || {};
 
-        // 1. Kokotoa Takwimu za Moduli Zote
         const licenses = LX_EXT.vault.filter(x => x.kind === 'license');
         const governance = LX_EXT.vault.filter(x => x.kind === 'resolution');
         const expiredLic = licenses.filter(l => { const d = daysDiff(l.expiryDate); return d !== null && d < 0; });
@@ -883,7 +1298,6 @@
         const activeCases = LX_EXT.cases.filter(x => x.status !== 'closed');
         const upcomingHearings = activeCases.filter(x => { const d = daysDiff(x.nextHearingDate); return d !== null && d >= 0 && d <= 14; });
 
-        // 2. Legal Health Score (100% minus risk deductions)
         let score = 100;
         score -= expiredLic.length * 15;
         score -= expiringLic.length * 5;
@@ -893,7 +1307,6 @@
         const scoreColor = score >= 85 ? '#22c55e' : score >= 65 ? '#f59e0b' : '#ef4444';
         const scoreLabel = score >= 85 ? 'Strong Compliance' : score >= 65 ? 'Moderate Risk' : 'Action Required';
 
-        // 3. Kadi 6 za KPI (Mikataba + Madeni + Leseni + Kesi)
         const kpiHost = $('lxKpis');
         if (kpiHost) {
             kpiHost.style.gridTemplateColumns = 'repeat(auto-fit, minmax(185px, 1fr))';
@@ -912,7 +1325,6 @@
                 </div>`).join('');
         }
 
-        // 4. Boresha Hero Banner (Weka Legal Health Score + Quick Actions)
         const heroText = $('lxHeroText');
         if (heroText && heroText.parentElement) {
             const summaryParts = [];
@@ -925,7 +1337,6 @@
                 ? `Priority items today: <b>${summaryParts.join(' · ')}</b>.`
                 : 'All clear across contracts, regulatory licenses, credit recovery, and court dockets.';
 
-            // Ongeza Health Score pill ndani ya Hero kama haipo
             let healthBox = $('lxHealthScoreBox');
             if (!healthBox) {
                 healthBox = document.createElement('div');
@@ -943,7 +1354,6 @@
                 </div>`;
         }
 
-        // 5. Quick Legal Actions Strip (Chini ya Hero Banner)
         let quickStrip = $('lxQuickActionsStrip');
         if (!quickStrip && kpiHost) {
             quickStrip = document.createElement('div');
@@ -953,13 +1363,12 @@
         }
         if (quickStrip) {
             quickStrip.innerHTML = `
-                <button type="button" class="lx-btn ghost-dark" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('license')">📜 + Add License (BRELA/TBS/NEMC)</button>
-                <button type="button" class="lx-btn ghost-dark" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('resolution')">🏛️ + Board / SPV Resolution</button>
-                <button type="button" class="lx-btn ghost-dark" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenCaseModal()">⚖️ + Register Case / CMA</button>
-                <button type="button" class="lx-btn ghost-dark" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenTemplateModal()">📄 + Upload Contract Template</button>`;
+                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('license')">📜 + Add License (BRELA/TBS/NEMC)</button>
+                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenVaultModal('resolution')">🏛️ + Board / SPV Resolution</button>
+                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenCaseModal()">⚖️ + Register Case / CMA</button>
+                <button type="button" class="lx-chip" style="background:#fff;border:1px solid #cbd5e1;" onclick="lxOpenTemplateModal()">📄 + Upload Contract Template</button>`;
         }
 
-        // 6. Unganisha Priority Attention (Contracts + Overdue Debts + Hearings)
         const attBox = $('lxAttention');
         if (attBox) {
             const unified = [];
@@ -974,7 +1383,7 @@
                 icon: '⚠️', title: `${d.customerName} · ${d.orderId}`,
                 sub: `Overdue Post-Paid · Balance ${money(d.balance)}`,
                 pill: `<span class="lx-pill red">${d.daysOverdue}d overdue</span>`,
-                meta: d.notices.length ? `${d.notices.length} notice(s)` : 'No notice yet',
+                meta: d.notices && d.notices.length ? `${d.notices.length} notice(s)` : 'No notice yet',
                 click: `switchTab('tabDebts')`
             }));
             upcomingHearings.slice(0, 3).forEach(cs => {
@@ -1003,25 +1412,21 @@
             }
         }
 
-        // 7. Regulatory & Licenses Radar (Chini ya Expiring Soon)
         const expBox = $('lxExpiring');
         if (expBox) {
             const combinedExpiring = [];
-
             (ov.expiring || []).forEach(w => combinedExpiring.push({
                 title: `${w.party} · ${w.contractId}`,
                 sub: `Customer Contract · Ends ${dt(w.endDate)}`,
                 days: w.daysToExpiry,
                 click: `viewContract(${w.id})`
             }));
-
             [...expiredLic, ...expiringLic].forEach(l => combinedExpiring.push({
                 title: `${l.authority}: ${l.title}`,
                 sub: `Regulatory License · ${l.expiryDate ? 'Expiry ' + dt(l.expiryDate) : ''}`,
                 days: daysDiff(l.expiryDate),
                 click: `switchTab('tabVault')`
             }));
-
             if (combinedExpiring.length) {
                 combinedExpiring.sort((a, b) => a.days - b.days);
                 expBox.innerHTML = combinedExpiring.slice(0, 6).map(item => `
@@ -1039,9 +1444,79 @@
             }
         }
     }
+    // ================================================================
+    // ✨ MODERNIZE CORE CONTRACT TABS (02 Review Queue -> 05 All Contracts)
+    // ================================================================
+    function upgradeCoreContractTabs() {
+        const coreTabs = [
+            {
+                id: 'tabQueue',
+                eyebrow: '⚖️ 02 · Legal Vetting Queue',
+                title: 'Contract Review Queue',
+                desc: 'Mikataba mipya kutoka Finance na iliyorejeshwa na Manager/CEO inayohitaji uchambuzi na maoni yako ya kisheria.',
+                badgeId: 'queueBadge'
+            },
+            {
+                id: 'tabApproval',
+                eyebrow: '🏛️ 03 · Executive Sign-Off Pipeline',
+                title: 'Contracts In Approval & Rework',
+                desc: 'Fuatilia mikataba iliyotumwa kwa Manager na CEO kwa idhini, au iliyorudishwa Finance kwa marekebisho.',
+                badgeId: null
+            },
+            {
+                id: 'tabApproved',
+                eyebrow: '✅ 04 · Active Credit Facilities',
+                title: 'Approved Contracts Register',
+                desc: 'Daftari rasmi la mikataba iliyoidhinishwa na CEO inayotumika kwa oda za mkopo (Post-paid) pamoja na ufuatiliaji wa ukomo.',
+                badgeId: null
+            },
+            {
+                id: 'tabAll',
+                eyebrow: '📁 05 · Master Legal Archive',
+                title: 'All Contracts Repository',
+                desc: 'Kumbukumbu kuu ya mikataba yote iliyowahi kuandaliwa tangu kuanzishwa kwa mfumo — tafuta na ukague historia kamili.',
+                badgeId: 'contractListBadge'
+            }
+        ];
+
+        coreTabs.forEach(cfg => {
+            const tab = $(cfg.id);
+            if (!tab || tab.dataset.modernized) return;
+
+            const oldCard = tab.querySelector('.lx-card, .card') || tab.firstElementChild;
+            if (!oldCard) return;
+
+            // Ficha kichwa cha zamani cha ndani ya card ili kisijirudie
+            const oldHead = oldCard.querySelector('.lx-card-head, .card-header, .lxp-top');
+            if (oldHead) oldHead.style.display = 'none';
+
+            // Tengeneza Executive Hero Header juu ya tab
+            const hero = document.createElement('div');
+            hero.className = 'lxm-hero';
+            hero.innerHTML = `
+                <div>
+                    <div class="lxm-eyebrow">${cfg.eyebrow}</div>
+                    <h2>${cfg.title}</h2>
+                    <p>${cfg.desc}</p>
+                </div>
+                <div class="lxm-hero-btns">
+                    <button type="button" class="lxm-hbtn" onclick="refreshAll()">🔄 Sync Contracts</button>
+                </div>`;
+
+            tab.insertBefore(hero, oldCard);
+
+            // Boresha mwonekano wa kadi ya jedwali iliyo chini yake
+            oldCard.style.borderRadius = '16px';
+            oldCard.style.border = '1px solid #e2e8f0';
+            oldCard.style.boxShadow = '0 4px 18px rgba(15,23,42,.04)';
+            oldCard.style.padding = '20px 22px';
+
+            tab.dataset.modernized = '1';
+        });
+    }
 
     // ================================================================
-    // PARTY HISTORY BANNER & PRINT LEGAL OPINION (Kwa ajili ya Contract Review)
+    // PARTY HISTORY BANNER & PRINT LEGAL OPINION
     // ================================================================
     window.lxCheckPartyHistory = async function (partyName, containerId) {
         const box = $(containerId);
@@ -1052,10 +1527,16 @@
             const unpaid = (h.unpaidPostpaidOrders || []).length;
             const cases = (h.cases || []).length;
             if (!pastContracts && !unpaid && !cases) return;
-            const hasWarning = unpaid > 0 || cases > 0 || h.contracts.some(c => c.status === 'rejected');
-            box.innerHTML = `<div class="lx-alert" style="margin-bottom:14px;${hasWarning ? 'background:#fef2f2;border-color:#fca5a5;color:#991b1b;' : 'background:#eff6ff;border-color:#93c5fd;color:#1e40af;'}">
-                <b>🔍 Party Due Diligence (${E(partyName)}):</b> ${pastContracts} prior contract(s) · <b>${unpaid} unpaid post-paid order(s)</b> · <b>${cases} legal dispute(s)</b>.
-            </div>`;
+            const hasWarning = unpaid > 0 || cases > 0 || (h.contracts || []).some(c => c.status === 'rejected');
+            box.innerHTML = `
+                <div class="lx-alert" style="margin-bottom:14px;${hasWarning
+                    ? 'background:#fef2f2;border-color:#fca5a5;color:#991b1b;'
+                    : 'background:#eff6ff;border-color:#93c5fd;color:#1e40af;'}">
+                    <b>🔍 Party Due Diligence (${E(partyName)}):</b>
+                    ${pastContracts} prior contract(s) ·
+                    <b>${unpaid} unpaid post-paid order(s)</b> ·
+                    <b>${cases} legal dispute(s)</b>.
+                </div>`;
         } catch (_) { /* silent */ }
     };
 
@@ -1065,7 +1546,7 @@
         const win = window.open('', '_blank');
         if (!win) return;
         win.document.write(`
-            <html><head><title>Legal Opinion — ${E(c.contractId)}</title>
+            <!DOCTYPE html><html><head><title>Legal Opinion — ${E(c.contractId)}</title>
             <style>
                 body{font-family:Arial,sans-serif;max-width:760px;margin:30px auto;color:#111;line-height:1.55}
                 .hdr{border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:18px;display:flex;justify-content:space-between}
@@ -1074,19 +1555,14 @@
                 .box{background:#f8fafc;border:1px solid #cbd5e1;padding:12px;border-radius:6px;white-space:pre-wrap;font-size:13px}
             </style></head><body>
                 <div class="hdr">
-                    <div>
-                        <h2 style="margin:0;">MAK DC INVESTMENT COMPANY LTD</h2>
-                        <p style="margin:4px 0 0;font-size:12px;color:#475569;">LEGAL DEPARTMENT — OFFICIAL CONTRACT VETTING OPINION</p>
-                    </div>
-                    <div style="text-align:right;">
-                        <b>${E(c.contractId)}</b><br>Printed: ${dt(new Date())}
-                    </div>
+                    <div><b>MAK DC INVESTMENT COMPANY LTD</b><br>LEGAL DEPARTMENT — OFFICIAL CONTRACT VETTING OPINION</div>
+                    <div style="text-align:right;">${E(c.contractId)}<br>Printed: ${dt(new Date())}</div>
                 </div>
                 <table>
-                    <tr><td width="30%"><b>Counterparty</b></td><td>${E(c.party)}</td><td width="22%"><b>Contract Type</b></td><td>${E(c.type)}</td></tr>
-                    <tr><td><b>Contract Value</b></td><td>${money(c.value)}</td><td><b>Approved Credit Limit</b></td><td>${money(c.creditLimit)}</td></tr>
-                    <tr><td><b>Payment Terms</b></td><td>${c.paymentTermsDays ? c.paymentTermsDays + ' days' : '—'}</td><td><b>Validity</b></td><td>${dt(c.startDate)} → ${dt(c.endDate)}</td></tr>
-                    <tr><td><b>Legal Risk Rating</b></td><td>${E((c.riskLevel || 'Unrated').toUpperCase())}</td><td><b>Recommendation</b></td><td>${E((c.recommendation || 'Pending').toUpperCase())}</td></tr>
+                    <tr><th>Counterparty</th><td>${E(c.party)}</td><th>Contract Type</th><td>${E(c.type)}</td></tr>
+                    <tr><th>Contract Value</th><td>${money(c.value)}</td><th>Approved Credit Limit</th><td>${money(c.creditLimit)}</td></tr>
+                    <tr><th>Payment Terms</th><td>${c.paymentTermsDays ? c.paymentTermsDays + ' days' : '—'}</td><th>Validity</th><td>${dt(c.startDate)} → ${dt(c.endDate)}</td></tr>
+                    <tr><th>Legal Risk Rating</th><td>${E((c.riskLevel || 'Unrated').toUpperCase())}</td><th>Recommendation</th><td>${E((c.recommendation || 'Pending').toUpperCase())}</td></tr>
                 </table>
                 <h4>1. Legal Analysis &amp; Risk Findings</h4>
                 <div class="box">${E(c.legalAnalysis || 'No legal analysis recorded yet.')}</div>
@@ -1094,49 +1570,59 @@
                 ${c.reviewNotes ? `<h4>3. Executive Summary Note</h4><div class="box">${E(c.reviewNotes)}</div>` : ''}
                 <br><br>
                 <table style="border:none;">
-                    <tr>
-                        <td style="border:none;width:50%;padding-top:40px;">
-                            ___________________________<br>
-                            <b>Legal Counsel</b><br>
-                            MAK DC Investment Co. Ltd
-                        </td>
-                        <td style="border:none;width:50%;padding-top:40px;">
-                            ___________________________<br>
-                            <b>Manager / CEO</b><br>
-                            Noted / Approved
-                        </td>
+                    <tr style="border:none;">
+                        <td style="border:none;width:50%;">___________________________<br><b>Legal Counsel</b><br>MAK DC Investment Co. Ltd</td>
+                        <td style="border:none;width:50%;">___________________________<br><b>Manager / CEO</b><br>Noted / Approved</td>
                     </tr>
                 </table>
-            </body></html>
-        `);
+                <script>window.onload = () => window.print();</script>
+            </body></html>`);
         win.document.close();
-        win.onload = () => win.print();
     };
 
     // Expose global handlers
-    window.lxExtRefresh = () => lxGuard('ext-refresh', async () => { await loadAllExtensions(); lxToast('Legal modules synced', 'info'); });
+    window.lxExtRefresh = () => lxGuard('ext-refresh', async () => {
+        await loadAllExtensions();
+        lxToast('Legal modules synced', 'info');
+    });
     window.lxSetDebtFilter = (f) => { LX_EXT.debtFilter = f; renderDebts(); };
     window.lxRenderDebts = renderDebts;
     window.lxOpenNoticeModal = openNoticeModal;
     window.lxSwitchVaultSub = switchVaultSub;
     window.lxRenderVault = renderVault;
     window.lxOpenVaultModal = openVaultModal;
-    window.lxRenewVault = (id) => { const item = LX_EXT.vault.find(x => x.id === id); if (item) openVaultModal('license', item); };
-    window.lxPreviewVault = (id) => { const item = LX_EXT.vault.find(x => x.id === id); if (item?.fileData) window.open(blobUrl(item.fileData), '_blank', 'noopener'); };
+    window.lxRenewVault = (id) => {
+        const item = LX_EXT.vault.find(x => x.id === id);
+        if (item) openVaultModal('license', item);
+    };
+    window.lxPreviewVault = (id) => {
+        const item = LX_EXT.vault.find(x => x.id === id);
+        if (item?.fileData) window.open(blobUrl(item.fileData).url, '_blank', 'noopener');
+    };
     window.lxSetCaseFilter = (f) => { LX_EXT.caseFilter = f; renderCases(); };
     window.lxRenderCases = renderCases;
     window.lxOpenCaseModal = openCaseModal;
     window.lxOpenCaseUpdate = openCaseUpdate;
+    window.lxRenderTemplates = renderTemplates;
+    window.lxPreviewTemplate = previewTemplate;
     window.lxOpenTemplateModal = openTemplateModal;
-    window.lxLoadLegalExtensions = loadAllExtensions;
+    window.lxEditTemplate = (id) => {
+        const t = LX_EXT.templates.find(x => x.id === id);
+        if (t) openTemplateModal(t);
+    };
+    window.lxDeleteTemplate = deleteTemplate;
     window.lxRenderModernOverview = renderModernOverview;
+    window.lxLoadLegalExtensions = loadAllExtensions;
 
     function boot() {
         injectExtensions();
         loadAllExtensions();
-        renderModernOverview();
+        upgradeCoreContractTabs()
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
 })();

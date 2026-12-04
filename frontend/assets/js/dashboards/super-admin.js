@@ -1984,7 +1984,20 @@ async function loadTestimonials() {
             return;
         }
 
+        // Panga: Zinazosubiri idhini (isActive === false) zikae juu kabisa
+        const sorted = [...testimonials].sort((a, b) => Number(a.isActive) - Number(b.isActive));
+        const pendingCount = sorted.filter(t => !t.isActive).length;
+
+        const bannerHtml = pendingCount > 0 ? `
+            <div style="background:rgba(245,158,11,0.12);border:1.5px solid rgba(245,158,11,0.35);border-left:4px solid #f59e0b;border-radius:10px;padding:12px 16px;margin:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div style="font-size:13px;color:#78350f;">
+                    ⏳ Kuna pongezi <strong>${pendingCount}</strong> kutoka kwa wateja zinazosubiri uhakiki wako kabla hazijaonekana kwenye website.
+                </div>
+            </div>
+        ` : '';
+
         container.innerHTML = `
+            ${bannerHtml}
             <table class="data-table">
                 <thead>
                     <tr>
@@ -1998,8 +2011,8 @@ async function loadTestimonials() {
                     </tr>
                 </thead>
                 <tbody>
-                    ${testimonials.map((t, index) => `
-                        <tr>
+                    ${sorted.map((t, index) => `
+                        <tr style="${!t.isActive ? 'background:rgba(245,158,11,0.05);' : ''}">
                             <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
                             <td>
                                 <div style="display:flex;align-items:center;gap:10px;">
@@ -2025,11 +2038,12 @@ async function loadTestimonials() {
                             </td>
                             <td>${t.order}</td>
                             <td>
-                                <span class="status-badge ${t.isActive ? 'active' : 'inactive'}">
-                                    ${t.isActive ? 'Active' : 'Inactive'}
+                                <span class="status-badge ${t.isActive ? 'active' : 'pending'}">
+                                    ${t.isActive ? '✅ Published' : '⏳ Pending Review'}
                                 </span>
                             </td>
-                            <td>
+                            <td style="white-space:nowrap;">
+                                ${!t.isActive ? `<button class="btn-icon view" onclick="approveTestimonial(${t.id})" title="Approve & Publish to Website" style="margin-right:4px;">✔</button>` : ''}
                                 <button class="btn-icon edit" onclick="openEditTestimonialModal(${t.id})" title="Edit">✏</button>
                                 <button class="btn-icon delete" onclick="deleteTestimonial(${t.id}, '${esc(t.customerName)}')" title="Delete">🗑</button>
                             </td>
@@ -2048,6 +2062,20 @@ async function loadTestimonials() {
         `;
     }
 }
+
+async function approveTestimonial(id) {
+    try {
+        const testimonials = await API.getTestimonialsAdmin();
+        const t = (testimonials || []).find(x => x.id === id);
+        if (!t) return;
+        await API.updateTestimonial(id, { ...t, isActive: true });
+        Toast.success('✅ Pongezi imeidhinishwa na sasa inaonekana kwenye website!');
+        loadTestimonials();
+    } catch (err) {
+        Toast.error('Failed to approve: ' + err.message);
+    }
+}
+
 
 function openAddTestimonialModal() {
     currentTestimonialId = null;

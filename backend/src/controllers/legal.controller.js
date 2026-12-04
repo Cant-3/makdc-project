@@ -296,6 +296,25 @@ const createTemplate = handle(async (req, res) => {
     });
     res.status(201).json(tpl);
 });
+const updateTemplate = handle(async (req, res) => {
+    const id = parseInt(req.params.id);
+    const b = req.body;
+    const existing = await prisma.legalTemplate.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Template not found.');
+
+    const updated = await prisma.legalTemplate.update({
+        where: { id },
+        data: {
+            ...(b.title && { title: clean(b.title) }),
+            ...(b.category && { category: clean(b.category) }),
+            ...(b.version && { version: clean(b.version) }),
+            ...(b.description !== undefined && { description: clean(b.description) || null }),
+            ...(b.fileData && b.fileName && { fileData: b.fileData, fileName: clean(b.fileName) })
+        }
+    });
+    res.json(updated);
+});
+
 
 const deleteTemplate = handle(async (req, res) => {
     const id = parseInt(req.params.id);
@@ -304,6 +323,156 @@ const deleteTemplate = handle(async (req, res) => {
     await prisma.legalTemplate.update({ where: { id }, data: { isActive: false } });
     res.json({ message: 'Template removed.' });
 });
+// ================================================================
+// 6. PUBLIC CUSTOMER FEEDBACK & CLAIMS PORTAL (No Login Required)
+// POST /api/legal/public/feedback
+// ================================================================
+const submitPublicFeedback = handle(async (req, res) => {
+    const b = req.body;
+    const type = clean(b.type); // 'complaint' | 'compliment'
+    const fullName = clean(b.fullName);
+    const phone = clean(b.phone);
+    const email = clean(b.email) || null;
+    const orderId = clean(b.orderId) || null;
+    const subject = clean(b.subject);
+    const message = clean(b.message);
+    const claimAmount = toNum(b.claimAmount);
+    const rating = parseInt(b.rating) || 5;
+
+    if (!['complaint', 'compliment'].includes(type)) {
+        throw new HttpError(400, 'Tafadhali chagua aina ya ujumbe (Malalamiko au Pongezi).');
+    }
+    if (!fullName || !phone || !message || message.length < 10) {
+        throw new HttpError(400, 'Jina, namba ya simu, na maelezo (angalau herufi 10) vinahitajika.');
+    }
+
+    // 1. KAMA NI PONGEZI -> Hifadhi kwenye Testimonials ikiwa INACTIVE (isActive: false)
+    // Haionekani kwenye website hadi Super Admin aipitie na kuiidhinisha!
+    if (type === 'compliment') {
+        const saved = await prisma.testimonial.create({
+            data: {
+                customerName: fullName,
+                role: clean(b.role) || 'Valued Customer',
+                message,
+                rating: Math.min(5, Math.max(1, rating)),
+                isActive: false
+            }
+        });
+
+        // Mjulishe Super Admin kuwa kuna pongezi mpya inasubiri kupitiwa
+        try {
+            const admins = await prisma.user.findMany({
+                where: { role: 'SuperAdmin', status: 'Active' },
+                select: { id: true }
+            });
+            if (admins.length) {
+                await prisma.notification.createMany({
+                    data: admins.map(u => ({
+                        userId: u.id,
+                        type: 'testimonial_pending',
+                        title: `⭐ Pongezi Mpya Kutoka kwa Mteja`,
+                        message: `${fullName} (${phone}) ametuma pongezi. Ipitiwe kwenye Site Content > Testimonials kabla ya kuonekana website.`,
+                        link: 'super-admin-dashboard.html'
+                    }))
+                });
+            }
+        } catch (_) { /* silent */ }
+
+        return res.status(201).json({
+            kind: 'compliment',
+            reference: `FB-${saved.id}`,
+            message: 'Asante sana kwa pongezi zako! Ujumbe wako umepokelewa na utapitiwa na uongozi kabla ya kuchapishwa kwenye tovuti yetu.'
+        });
+    }
+
+    // 2. KAMA NI MALALAMIKO -> Tengeneza Legal Claim moja kwa moja kwa Mwanasheria
+    const year = new Date().getFullYear();
+    const count = await prisma.legalCase.count({ where: { caseNumber: { startsWith: `CASE-${year}-` } } });
+    const caseNumber = `CASE-${year}-${String(count + 1).padStart(4, '0')}`;
+
+    const createdCase = await prisma.legalCase.create({
+        data: {
+            caseNumber,
+            category: 'product-claim',
+            title: subject || `Customer Claim — ${fullName}`,
+            opposingParty: `${fullName} (${phone}${email ? ' · ' + email : ''})`,
+            courtOrForum: 'Internal Legal & Customer Resolution Desk',
+            claimAmount,
+            status: 'open',
+            summary: message,
+            latestUpdate: `Submitted via Website Feedback Portal${orderId ? ` (Order Ref: ${orderId})` : ''}.`,
+            orderId,
+            createdByName: `${fullName} (Customer Portal)`
+        }
+    });
+
+    // Mjulishe Mwanasheria
+    try {
+        const lawyers = await prisma.user.findMany({
+            where: { role: { in: ['Lawyer', 'SuperAdmin'] }, status: 'Active' },
+            select: { id: true }
+        });
+        if (lawyers.length) {
+            await prisma.notification.createMany({
+                data: lawyers.map(u => ({
+                    userId: u.id,
+                    type: 'legal_claim',
+                    title: `⚖️ New Customer Claim (${caseNumber})`,
+                    message: `${fullName} (${phone}) amewasilisha lalamiko: "${(subject || message).slice(0, 80)}..."`,
+                    link: 'lawyer-dashboard.html'
+                }))
+            });
+        }
+    } catch (_) { /* silent */ }
+
+    res.status(201).json({
+        kind: 'complaint',
+        reference: createdCase.caseNumber,
+        message: `Lalamiko lako limepokelewa rasmi na Kitengo cha Sheria. Namba yako ya ufuatiliaji ni ${createdCase.caseNumber}.`
+    });
+});
+
+// GET /api/legal/public/track-claim?caseNumber=CASE-2026-0001&phone=0754...
+const trackPublicClaim = handle(async (req, res) => {
+    const caseNumber = clean(req.query.caseNumber)?.toUpperCase();
+    const phone = (clean(req.query.phone) || '').replace(/\s+/g, '').replace(/^\+?255/, '0');
+
+    if (!caseNumber || !phone) {
+        throw new HttpError(400, 'Weka namba ya lalamiko (CASE-...) na namba yako ya simu.');
+    }
+
+    const found = await prisma.legalCase.findUnique({
+        where: { caseNumber },
+        select: {
+            caseNumber: true,
+            title: true,
+            opposingParty: true,
+            status: true,
+            latestUpdate: true,
+            nextHearingDate: true,
+            createdAt: true,
+            updatedAt: true
+        }
+    });
+
+    if (!found) throw new HttpError(404, 'Lalamiko halijapatikana. Hakikisha umeandika namba sahihi.');
+
+    const normParty = (found.opposingParty || '').replace(/\s+/g, '').replace(/\+?255/g, '0');
+    if (!normParty.includes(phone)) {
+        throw new HttpError(403, 'Namba ya simu hailingani na lalamiko hili.');
+    }
+
+    res.json({
+        caseNumber: found.caseNumber,
+        title: found.title,
+        status: found.status,
+        latestUpdate: found.latestUpdate,
+        nextHearingDate: found.nextHearingDate,
+        submittedAt: found.createdAt,
+        updatedAt: found.updatedAt
+    });
+});
+
 
 module.exports = {
     getPartyHistory,
@@ -317,5 +486,8 @@ module.exports = {
     updateCase,
     listTemplates,
     createTemplate,
+    updateTemplate,
+    submitPublicFeedback, 
+    trackPublicClaim,
     deleteTemplate
 };
