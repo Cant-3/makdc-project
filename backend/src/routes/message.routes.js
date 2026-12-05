@@ -44,6 +44,30 @@ async function recordAttendance(messageId, user, action, comment = null, assigne
 // ================================================================
 // ROUTES
 // ================================================================
+// 00. RECIPIENTS LIST (Watumishi wote hai kwa ajili ya Internal Mail & Minutes)
+router.get('/recipients', authenticate, async (req, res) => {
+    try {
+        const users = await prisma.user.findMany({
+            where: {
+                status: 'Active',
+                id: { not: req.user.userId },
+                role: { not: 'SuperAdmin' }
+            },
+            select: {
+                id: true,
+                fullName: true,
+                role: true,
+                department: true,
+                email: true
+            },
+            orderBy: { fullName: 'asc' }
+        });
+        res.json(users);
+    } catch (error) {
+        console.error('Recipients list error:', error);
+        res.status(500).json({ error: 'Failed to load recipients' });
+    }
+});
 
 // 0. UNREAD COUNT (Imerekebishwa: array_contains -> has)
 router.get('/unread-count', authenticate, async (req, res) => {

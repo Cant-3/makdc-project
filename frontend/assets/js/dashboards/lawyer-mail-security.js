@@ -308,22 +308,20 @@
     // ================================================================
     async function ensureUsers() {
         if (LMS.users.length) return LMS.users;
-        const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
-        const myId = me?.userId || me?.id;
+        try {
+            const list = await API.get('/messages/recipients');
+            if (Array.isArray(list) && list.length) {
+                LMS.users = list;
+                return LMS.users;
+            }
+        } catch (_) {}
 
-        const endpoints = ['/users', '/users/all', '/internal-mail/users', '/auth/users'];
-        for (const ep of endpoints) {
-            try {
-                const raw = (ep === '/users' && typeof API.getUsers === 'function')
-                    ? await API.getUsers()
-                    : await API.get(ep);
-                const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
-                if (Array.isArray(list) && list.length) {
-                    LMS.users = list.filter(u => u.id !== myId && u.role !== 'SuperAdmin' && u.isActive !== false);
-                    if (LMS.users.length) return LMS.users;
-                }
-            } catch (_) { /* jaribu endpoint inayofuata */ }
-        }
+        try {
+            const raw = await API.getUsers();
+            const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+            const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
+            LMS.users = list.filter(u => u.id !== (me?.userId || me?.id) && u.role !== 'SuperAdmin');
+        } catch (_) {}
         return LMS.users;
     }
 

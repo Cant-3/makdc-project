@@ -224,6 +224,24 @@
         Object.keys(IMP.cache).forEach(k => delete IMP.cache[k]);
         Object.keys(IMP.cacheTime).forEach(k => delete IMP.cacheTime[k]);
     }
+        async function impGetRecipients() {
+        if (IMP.users.length) return IMP.users;
+        try {
+            const list = await API.get('/messages/recipients');
+            if (Array.isArray(list) && list.length) {
+                IMP.users = list;
+                return IMP.users;
+            }
+        } catch (_) {}
+        try {
+            const raw = await API.getUsers();
+            const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+            const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
+            IMP.users = list.filter(u => u.id !== (me?.userId || me?.id) && u.role !== 'SuperAdmin');
+        } catch (_) {}
+        return IMP.users;
+    }
+
 
     // ================================================================
     // 1. BADGES & LIVE POLLING NOTIFICATION
@@ -546,6 +564,7 @@
         if ($('mailListView')) $('mailListView').style.display = 'flex';
         if ($('mailDetailView')) $('mailDetailView').style.display = 'none';
     }
+    
 
     // ================================================================
     // 4. IN-BROWSER ATTACHMENT PREVIEW MODAL (PDF & IMAGES)
@@ -802,21 +821,7 @@
         if (!msg) return;
         IMP.fwdTo = [];
 
-        if (!IMP.users.length) {
-            const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
-            const myId = me?.userId || me?.id;
-            for (const ep of ['/users', '/users/all', '/internal-mail/users', '/auth/users']) {
-                try {
-                    const raw = (ep === '/users' && typeof API.getUsers === 'function') ? await API.getUsers() : await API.get(ep);
-                    const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
-                    if (Array.isArray(list) && list.length) {
-                        IMP.users = list.filter(u => u.id !== myId && u.role !== 'SuperAdmin' && u.isActive !== false);
-                        if (IMP.users.length) break;
-                    }
-                } catch (_) {}
-            }
-        }
-
+        await impGetRecipients();
 
         $('impFwdModal')?.remove();
         const ov = document.createElement('div');
@@ -832,16 +837,16 @@
                 <label class="imp-lbl">Forward To (Andika jina au chagua kwenye orodha) *</label>
                 <div class="imp-ms-wrap">
                     <div class="imp-ms-box" id="impFwdBox" onclick="document.getElementById('impFwdInput').focus()">
-                        <input type="text" id="impFwdInput" placeholder="Andika jina..." autocomplete="off">
+                        <input type="text" id="impFwdInput" placeholder="Andika jina, cheo, au idara..." autocomplete="off">
                     </div>
                     <div class="imp-ms-drop" id="impFwdDrop"></div>
                 </div>
 
                 <label class="imp-lbl">Additional Note / Instruction</label>
-                <textarea id="impFwdNote" class="imp-txt" rows="3"></textarea>
+                <textarea id="impFwdNote" class="imp-txt" rows="3" placeholder="Ongeza maelekezo mafupi (hiari)..."></textarea>
 
-                <div style="font-size:11.5px;color:#64748b;background:#f0f9ff;padding:10px 12px;border-radius:8px;border:1px solid #bae6fd;margin-top:10px;">
-                    📎 Original message and ${parseAttachments(msg.attachments).length} attachment(s) will be included automatically.
+                <div style="font-size:11.5px;color:#01579B;background:#f0f9ff;padding:10px 12px;border-radius:8px;border:1px solid #bae6fd;margin-top:12px;">
+                    📎 Original message and <b>${(IMP.currentFiles || parseAttachments(msg.attachments)).length} attachment(s)</b> will be included automatically.
                 </div>
             </div>
             <div class="imp-foot">
@@ -858,7 +863,7 @@
             IMP.fwdTo.forEach(u => {
                 const tag = document.createElement('span');
                 tag.className = 'imp-ms-tag';
-                tag.innerHTML = `${E(u.fullName)} <button type="button">✕</button>`;
+                tag.innerHTML = `${E(u.fullName)} <button type="button" title="Remove">✕</button>`;
                 tag.querySelector('button').onclick = (ev) => {
                     ev.stopPropagation();
                     IMP.fwdTo = IMP.fwdTo.filter(x => x.id !== u.id);
@@ -870,16 +875,21 @@
 
         const renderDrop = (q) => {
             const chosen = new Set(IMP.fwdTo.map(x => x.id));
-            const matches = IMP.users.filter(u => !chosen.has(u.id) && (!q || (u.fullName || '').toLowerCase().includes(q) || (u.role || '').toLowerCase().includes(q)));
+            const matches = IMP.users.filter(u => !chosen.has(u.id) && (
+                !q ||
+                (u.fullName || '').toLowerCase().includes(q) ||
+                (u.role || '').toLowerCase().includes(q) ||
+                (u.department || '').toLowerCase().includes(q)
+            ));
 
             drop.innerHTML = matches.length ? matches.map(u => `
                 <div class="imp-ms-user" data-uid="${u.id}">
                     <div class="imp-ms-av">${E((u.fullName || 'U').slice(0, 2).toUpperCase())}</div>
                     <div>
-                        <div style="font-weight:800;font-size:13px;">${E(u.fullName)}</div>
-                        <div style="font-size:11px;color:#64748b;">${E(u.role || 'Staff')}</div>
+                        <div style="font-weight:800;font-size:13px;color:#0f172a;">${E(u.fullName)}</div>
+                        <div style="font-size:11px;color:#64748b;">${E(u.role || 'Staff')} ${u.department ? '· ' + E(u.department) : ''}</div>
                     </div>
-                </div>`).join('') : 'No matching staff';
+                </div>`).join('') : `<div style="padding:11px;text-align:center;color:#94a3b8;font-size:12px;">No matching staff</div>`;
 
             drop.querySelectorAll('[data-uid]').forEach(r => {
                 r.onmousedown = (ev) => {
@@ -910,6 +920,9 @@
             btn.textContent = '⏳ Forwarding…';
 
             const fwdBody = `${note ? note + '\n\n' : ''}---------- Forwarded Message ----------\nFrom: ${msg.senderName || 'Unknown'}\nDate: ${fmtDateTime(msg.createdAt)}\nSubject: ${msg.subject || ''}\n\n${msg.body || ''}`;
+            const forwardFiles = (IMP.currentFiles && IMP.currentFiles.length)
+                ? IMP.currentFiles.map(({ name, type, size, data }) => ({ name, type, size, data }))
+                : parseAttachments(msg.attachments);
 
             try {
                 await API.sendInternalMail({
@@ -919,7 +932,7 @@
                     body: fwdBody,
                     type: msg.type || 'information',
                     priority: msg.priority || 'normal',
-                    attachments: parseAttachments(msg.attachments),
+                    attachments: forwardFiles,
                     isMinute: !!msg.isMinute,
                     ...(msg.isMinute && { assignedTo: IMP.fwdTo.map(u => u.id) })
                 });
@@ -934,6 +947,7 @@
             }
         };
     }
+
 
     // Expose globals
     window.switchMailBox = switchBox;
@@ -955,11 +969,24 @@
     window.impOpenForwardModal = openForwardModal;
     window.impOpenAttachmentsModal = openAttachmentsListModal;
 
-    function boot() {
+        function boot() {
         injectStyles();
+
+        // Hook API.getUsers ili dashboards zote (CEO, Manager, Sales, Finance, n.k.) zipate watumishi wote kwenye Compose Mail
+        if (typeof API !== 'undefined' && typeof API.getUsers === 'function' && !API.getUsers.__impHooked) {
+            const origGetUsers = API.getUsers.bind(API);
+            API.getUsers = async function () {
+                const list = await impGetRecipients();
+                if (Array.isArray(list) && list.length) return list;
+                return origGetUsers();
+            };
+            API.getUsers.__impHooked = true;
+        }
+
         setTimeout(() => refreshMailBadges(false), 800);
         setInterval(() => refreshMailBadges(true), 25000);
     }
+
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
