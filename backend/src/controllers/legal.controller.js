@@ -256,14 +256,22 @@ const createCase = handle(async (req, res) => {
 const updateCase = handle(async (req, res) => {
     const id = parseInt(req.params.id);
     const b = req.body;
+
+    const existing = await prisma.legalCase.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Case not found.');
+
+    // 🔒 Kesi iliyofungwa hairuhusiwi kuhaririwa tena
+    if (existing.status === 'closed') {
+        throw new HttpError(400, 'Kesi hii imeshafungwa (Closed) na hairuhusiwi kuhaririwa tena.');
+    }
+
     const updated = await prisma.legalCase.update({
         where: { id },
         data: {
-            ...(b.status && { status: b.status }),
-            ...(b.nextHearingDate !== undefined && { nextHearingDate: toDate(b.nextHearingDate) }),
-            ...(b.courtOrForum !== undefined && { courtOrForum: clean(b.courtOrForum) || null }),
-            ...(b.externalCounsel !== undefined && { externalCounsel: clean(b.externalCounsel) || null }),
-            ...(b.latestUpdate !== undefined && { latestUpdate: clean(b.latestUpdate) || null })
+            ...(b.status && { status: clean(b.status) }),
+            ...(b.nextHearingDate !== undefined && { nextHearingDate: b.nextHearingDate ? new Date(b.nextHearingDate) : null }),
+            ...(b.latestUpdate !== undefined && { latestUpdate: clean(b.latestUpdate) || null }),
+            ...(b.externalCounsel !== undefined && { externalCounsel: clean(b.externalCounsel) || null })
         }
     });
     res.json(updated);

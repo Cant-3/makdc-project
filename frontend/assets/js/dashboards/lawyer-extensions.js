@@ -939,8 +939,11 @@
                         <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
                         <td style="text-align:right;white-space:nowrap;">
                             <button class="action-btn primary" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;margin-right:4px;" onclick="lxOpenCaseDetails(${c.id})">👁️ Read Details</button>
-                            <button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">🖋️ Update</button>
+                            ${c.status === 'closed'
+                                ? `<span class="lx-pill gray" style="padding:5px 10px;">🔒 Closed</span>`
+                                : `<button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>`}
                         </td>
+
                     </tr>`;
                 }).join('')}</tbody>
             </table></div>` : '<div class="lx-empty">No cases or claims recorded.</div>';
@@ -950,6 +953,8 @@
         const c = LX_EXT.cases.find(x => x.id === id);
         if (!c) return;
         const st = CASE_STATUS[c.status] || [c.status, 'gray'];
+        const isClosed = c.status === 'closed';
+
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
@@ -961,6 +966,7 @@
                         </div>
                         <h3 style="margin:4px 0 6px;font-size:19px;color:#fff;">${E(c.title)}</h3>
                         <span class="lx-pill ${st[1]}">${st[0]}</span>
+                        ${isClosed ? `<span class="lx-pill gray" style="margin-left:6px;">🔒 Read-Only Record</span>` : ''}
                     </div>
                     <button type="button" id="cdCloseTop" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>
                 </div>
@@ -972,7 +978,7 @@
                         <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Linked Order ID</span><b>${E(c.orderId || 'None')}</b></div>
                         <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Forum / Desk</span><b>${E(c.courtOrForum || '—')}</b></div>
                         <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Submitted On</span><b>${dt(c.createdAt)}</b></div>
-                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Next Hearing / Mention</span><b>${dt(c.nextHearingDate)}</b></div>
+                        <div><span class="lx-muted" style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Next Hearing / Mention</span><b>${isClosed ? 'Concluded' : dt(c.nextHearingDate)}</b></div>
                     </div>
 
                     <div style="margin-bottom:16px;">
@@ -990,23 +996,31 @@
                     <small class="lx-muted">Source: ${E(c.createdByName || 'Legal Department')}</small>
                     <div style="display:flex;gap:8px;">
                         <button type="button" class="lxd-btn ghost" id="cdClose">Close</button>
-                        <button type="button" class="lxd-btn info" id="cdUpdate">🖋️ Record Action / Update</button>
+                        ${!isClosed ? `<button type="button" class="lxd-btn info" id="cdUpdate">✏️ Record Action / Update</button>` : ''}
                     </div>
                 </div>
             </div>`;
         document.body.appendChild(ov);
+
         $('cdClose').onclick = () => ov.remove();
         $('cdCloseTop').onclick = () => ov.remove();
-        $('cdUpdate').onclick = () => {
-            ov.remove();
-            openCaseUpdate(id);
-        };
+        if ($('cdUpdate')) {
+            $('cdUpdate').onclick = () => {
+                ov.remove();
+                openCaseUpdate(id);
+            };
+        }
     }
+
 
 
     function openCaseUpdate(id) {
         const c = LX_EXT.cases.find(x => x.id === id);
         if (!c) return;
+        if (c.status === 'closed') {
+        lxToast('🔒 Kesi hii imeshafungwa na hairuhusiwi kuhaririwa.', 'warning');
+        return;
+         }
         const ov = document.createElement('div');
         ov.className = 'lxd-overlay in';
         ov.innerHTML = `
