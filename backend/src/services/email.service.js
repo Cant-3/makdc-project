@@ -533,6 +533,104 @@ const sendFundTransferToManagerAlert = t => staff(process.env.MANAGER_EMAIL, 'Me
     `💸 Uhamisho wa fedha unahitaji idhini: ${t.reference}`,
     'Uhamisho mpya wa fedha umeundwa na Fedha. Pitia na utoe idhini.',
     asMoney(t.reference, t.fromAccount || 'Account', t.amount), 'Fungua Dashboard ya Meneja');
+// ---------------- KITENGO CHA SHERIA (LEGAL & COMPLIANCE) ----------------
+const sendLegalContractReviewAlert = contract => staff(
+    process.env.LAWYER_EMAIL,
+    'Mwanasheria wa Kampuni (Legal Counsel)',
+    '#01579B',
+    `⚖️ Mkataba unahitaji maoni ya kisheria: ${contract.contractId}`,
+    `Idara ya Fedha imewasilisha mkataba wa ${contract.party} (Thamani: ${money(contract.value)}) kwa ajili ya uchambuzi wa kisheria.`,
+    { orderId: contract.contractId, customerName: contract.party, totalAmount: contract.value || 0, items: [] },
+    'Fungua Dashboard ya Mwanasheria',
+    { actionUrl: `${SITE}/lawyer-dashboard.html` }
+);
+
+const sendContractToManagerAlert = contract => staff(
+    process.env.MANAGER_EMAIL,
+    'Meneja Uendeshaji',
+    '#0288D1',
+    `📑 Mkataba umepitiwa na Mwanasheria: ${contract.contractId}`,
+    `Mwanasheria amekamilisha uchambuzi wa mkataba wa ${contract.party}. Pitia maoni ya kisheria na uupeleke kwa CEO.`,
+    { orderId: contract.contractId, customerName: contract.party, totalAmount: contract.value || 0, items: [] },
+    'Fungua Dashboard ya Meneja',
+    { actionUrl: `${SITE}/manager-dashboard.html` }
+);
+
+const sendContractToCEOAlert = contract => staff(
+    process.env.CEO_EMAIL,
+    'Mkurugenzi Mkuu (CEO)',
+    '#b45309',
+    `👑 Mkataba unasubiri idhini ya mwisho: ${contract.contractId}`,
+    `Meneja Uendeshaji amehakiki mkataba wa ${contract.party}. Unasubiri saini/idhini yako ya mwisho.`,
+    { orderId: contract.contractId, customerName: contract.party, totalAmount: contract.value || 0, items: [] },
+    'Fungua Dashboard ya CEO',
+    { theme: 'executive', actionUrl: `${SITE}/ceo-dashboard.html` }
+);
+
+const sendLawyerNewClaimAlert = legalCase => staff(
+    process.env.LAWYER_EMAIL,
+    'Mwanasheria wa Kampuni (Legal Counsel)',
+    '#dc2626',
+    `🚨 Lalamiko jipya la mteja: ${legalCase.caseNumber}`,
+    `Mteja (${legalCase.opposingParty}) amewasilisha lalamiko kupitia tovuti: "${legalCase.title}". Kagua na uchukue hatua.`,
+    { orderId: legalCase.caseNumber, customerName: legalCase.opposingParty, totalAmount: legalCase.claimAmount || 0, items: [] },
+    'Fungua Cases & Claims',
+    { actionUrl: `${SITE}/lawyer-dashboard.html` }
+);
+
+async function sendCustomerFeedbackReceipt({ email, fullName, reference, type, subject }) {
+    if (!email) return;
+    const isComplaint = type === 'complaint';
+    const title = isComplaint ? 'Lalamiko lako limesajiliwa rasmi' : 'Asante kwa pongezi na maoni yako';
+    const body = paragraph(`Ndugu <b>${esc(fullName || 'Mteja')}</b>,`)
+        + paragraph(isComplaint
+            ? 'Tumepokea lalamiko lako na limewasilishwa moja kwa moja kwa Kitengo cha Sheria cha kampuni kwa ajili ya uchunguzi na utatuzi.'
+            : 'Asante sana kwa kutushirikisha uzoefu wako mzuri na MAK DC Investment Company Limited.')
+        + highlight('Namba ya Kumbukumbu', esc(reference), isComplaint ? 'Tumia namba hii pamoja na simu yako kufuatilia hatua ya lalamiko.' : 'Imepokelewa na uongozi.')
+        + (subject ? details([['Mada', esc(subject)]]) : '');
+
+    await send(`Feedback: ${reference}`, {
+        from: FROM_CUSTOMER,
+        to: [email],
+        subject: `${isComplaint ? '⚖️ Lalamiko Limesajiliwa' : '🌟 Asante kwa Pongezi'} — ${reference}`,
+        html: layout({
+            preheader: title,
+            badge: isComplaint ? 'Kitengo cha Sheria' : 'Sauti ya Mteja',
+            badgeColor: isComplaint ? '#01579B' : '#16a34a',
+            title,
+            body,
+            action: { url: `${SITE}/feedback.html`, text: isComplaint ? 'Fuatilia Lalamiko Lako' : 'Rudi Kwenye Tovuti' }
+        })
+    });
+}
+
+// ---------------- INTERNAL MAIL & MINUTES EMAIL NOTIFICATION ----------------
+async function sendInternalMailEmailAlert({ toEmail, toName, senderName, subject, isMinute, priority }) {
+    if (!toEmail) return;
+    const isUrgent = isMinute || ['urgent', 'high'].includes(priority);
+    const title = isMinute ? `Minute Mpya kutoka kwa ${senderName}` : `Ujumbe Mpya wa Ndani kutoka kwa ${senderName}`;
+    const body = paragraph(`Ndugu <b>${esc(toName || 'Mtumishi')}</b>,`)
+        + paragraph(`Umepokea ${isMinute ? '<b>Official Minute / Maelekezo ya Kiofisi</b>' : '<b>ujumbe mpya wa ndani</b>'} kutoka kwa <b>${esc(senderName)}</b>.`)
+        + details([
+            ['Mada (Subject)', esc(subject)],
+            ['Kipaumbele', isUrgent ? '🔴 Muhimu / Haraka' : 'Kawaida']
+        ])
+        + paragraph('Ingia kwenye dashboard yako (sehemu ya <b>Internal Mail</b>) kusoma maelezo kamili, kupakua viambatanisho, na kujibu.');
+
+    await send(`Internal Mail -> ${toEmail}`, {
+        from: FROM_SYSTEM,
+        to: [toEmail],
+        subject: `${isMinute ? '📝 MINUTE:' : '✉️ MAIL:'} ${subject}`,
+        html: layout({
+            preheader: title,
+            badge: isMinute ? 'Official Minute' : 'Internal Correspondence',
+            badgeColor: isMinute ? '#b45309' : '#0288D1',
+            title,
+            body,
+            action: { url: STAFF_URL, text: 'Fungua Internal Mail' }
+        })
+    });
+}
 
 module.exports = {
     buildCustomerEmail,
@@ -557,5 +655,12 @@ module.exports = {
     sendPaymentToManagerAlert,
     sendPaymentApprovedAlert,
     sendPayrollToManagerAlert,
-    sendFundTransferToManagerAlert
+    sendFundTransferToManagerAlert,
+    sendLegalContractReviewAlert,
+    sendContractToManagerAlert,
+    sendContractToCEOAlert,
+    sendLawyerNewClaimAlert,
+    sendCustomerFeedbackReceipt,
+    sendInternalMailEmailAlert,
+
 };

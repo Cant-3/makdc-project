@@ -385,7 +385,30 @@ const submitPublicFeedback = handle(async (req, res) => {
                 });
             }
         } catch (_) { /* silent */ }
+                const emailSvc = require('../services/email.service');
 
+        if (kind === 'complaint') {
+            emailSvc.sendLawyerNewClaimAlert(createdCase).catch(e => console.error('Email Error (Lawyer Claim):', e.message));
+            if (clean(b.email)) {
+                emailSvc.sendCustomerFeedbackReceipt({
+                    email: clean(b.email),
+                    fullName: name,
+                    reference: caseNumber,
+                    type: 'complaint',
+                    subject: clean(b.subject) || 'Lalamiko la Mteja'
+                }).catch(e => console.error('Email Error (Customer Claim):', e.message));
+            }
+        } else {
+            if (clean(b.email)) {
+                emailSvc.sendCustomerFeedbackReceipt({
+                    email: clean(b.email),
+                    fullName: name,
+                    reference: refCode,
+                    type: 'compliment',
+                    subject: clean(b.subject) || 'Pongezi za Mteja'
+                }).catch(e => console.error('Email Error (Customer Compliment):', e.message));
+            }
+        }
         return res.status(201).json({
             kind: 'compliment',
             reference: `FB-${saved.id}`,
