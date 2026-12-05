@@ -1,9 +1,9 @@
 // ================================================================
-// MAK DC INVESTMENT — INTERNAL MAIL & MINUTES PRO (V3.0 BLUE UI)
+// MAK DC INVESTMENT — INTERNAL MAIL & MINUTES PRO (V3.2 FAST BLUE UI)
 // Moduli moja ya kisasa kwa dashboards zote:
-//   1. Official Minute & Memo Sheet (Print / Save as PDF)
-//   2. In-Browser Attachment Preview (PDF & Images)
-//   3. Reply with File Attachments + Forward Mail
+//   1. Fast Send / Reply / Forward (Zero lag, auto cache invalidation)
+//   2. Index-based In-Browser Attachment Preview (PDF & Images)
+//   3. Official Minute & Memo Sheet (Print / Save as PDF)
 //   4. Smart Filter Pills (All / Unread / Urgent / Minutes)
 //   5. Live Pop-up Alerts for Incoming Mails & Minutes
 // ================================================================
@@ -15,14 +15,14 @@
         pill: 'all',
         cache: {},
         cacheTime: {},
-        TTL: 20000,
+        TTL: 15000,
         list: [],
         current: null,
+        currentFiles: [],
         users: [],
         lastUnreadTotal: null,
         replyFiles: [],
-        fwdTo: [],
-        fwdFiles: []
+        fwdTo: []
     };
 
     const $ = (id) => document.getElementById(id);
@@ -42,12 +42,14 @@
 
     function notify(title, msg, type = 'success') {
         if (typeof modernToast === 'function') return modernToast(title, msg, type);
+        if (typeof lxToast === 'function') return lxToast(`${title}: ${msg}`, type);
         if (typeof showToast === 'function') return showToast(`${title}: ${msg}`, type);
         console.log(`[${type}] ${title}: ${msg}`);
     }
 
     function blobFromDataUrl(dataUrl) {
         try {
+            if (!dataUrl || !dataUrl.startsWith('data:')) return { url: dataUrl, mime: '' };
             const [head, b64] = dataUrl.split(',');
             const mime = (head.match(/:(.*?);/) || [])[1] || 'application/octet-stream';
             const bin = atob(b64), arr = new Uint8Array(bin.length);
@@ -58,11 +60,35 @@
         }
     }
 
+    function parseAttachments(raw) {
+        if (!raw) return [];
+        let arr = raw;
+        if (typeof raw === 'string') {
+            try { arr = JSON.parse(raw); } catch (_) { return []; }
+        }
+        if (!Array.isArray(arr)) return [];
+        return arr.map((f, idx) => {
+            if (typeof f === 'string') {
+                return { name: `Attachment_${idx + 1}.pdf`, type: 'application/pdf', data: f };
+            }
+            let data = f.data || f.url || f.fileData || '';
+            if (data && !data.startsWith('data:') && !data.startsWith('http') && !data.startsWith('blob:')) {
+                const mime = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/png');
+                data = `data:${mime};base64,${data}`;
+            }
+            return {
+                name: f.name || f.fileName || `Document_${idx + 1}`,
+                type: f.type || f.fileType || '',
+                size: f.size || f.fileSize || 0,
+                data
+            };
+        }).filter(f => f.data);
+    }
+
     // ================================================================
-    // MODERN EXECUTIVE MAIL CSS (BRAND BLUE #01579B / #0288D1 + GOLD)
+    // UNIFIED EXECUTIVE BLUE MAIL CSS (MATCHING LAWYER-MAIL-SECURITY)
     // ================================================================
     const CSS = `
-    /* Unified Blue Mail Theme Overrides */
     .mail-sidebar .compose-btn, .btn-compose-mail {
         background: linear-gradient(135deg, #0288D1, #01579B) !important;
         color: #fff !important;
@@ -75,7 +101,6 @@
         font-weight: 800 !important;
     }
 
-    /* Smart Filter Pills */
     .imp-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .imp-pill {
         border: 1.5px solid #e2e8f0; background: #fff; color: #475569;
@@ -86,11 +111,10 @@
     .imp-pill.active { background: #01579B; color: #fff; border-color: #01579B; }
     .imp-pill i { font-style: normal; background: #ef4444; color: #fff; border-radius: 99px; padding: 0 6px; margin-left: 5px; font-size: 10px; }
 
-    /* Mail List Item */
     .imp-item {
-        display: flex; gap: 15px; padding: 15px 18px; background: #fff;
+        display: flex; gap: 15px; padding: 14px 18px; background: #fff;
         border: 1.5px solid #e2e8f0; border-radius: 14px; margin-bottom: 9px;
-        cursor: pointer; transition: all .18s; align-items: flex-start;
+        cursor: pointer; transition: all .15s; align-items: flex-start;
     }
     .imp-item:hover { border-color: #0288D1; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(2,136,209,.08); }
     .imp-item.unread { border-left: 4px solid #0288D1; background: linear-gradient(90deg, rgba(2,136,209,.05), #fff 30%); }
@@ -101,7 +125,6 @@
         background: #f0f9ff; color: #01579B; border: 1.5px solid #bae6fd;
     }
 
-    /* Detail Toolbar Buttons */
     .imp-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
     .imp-btn {
         border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
@@ -115,7 +138,6 @@
     .imp-btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; border: none; }
     .imp-btn.red { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
 
-    /* Two-Column Detail View */
     .imp-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
     @media(max-width: 960px) { .imp-grid { grid-template-columns: 1fr; } }
     .imp-wf-card, .imp-msg-card {
@@ -134,18 +156,52 @@
     .imp-step.closed { border-left-color: #16a34a; background: #f0fdf4; }
     .imp-step.assigned { border-left-color: #d4af37; background: #fffbeb; }
 
-    /* Modals */
     .imp-ov {
         position: fixed; inset: 0; background: rgba(15,23,42,.65); backdrop-filter: blur(4px);
         z-index: 100060; display: flex; align-items: center; justify-content: center; padding: 18px;
     }
     .imp-modal {
-        background: #fff; border-radius: 18px; max-width: 680px; width: 100%;
+        background: #fff; border-radius: 18px; max-width: 660px; width: 100%;
         max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
         box-shadow: 0 28px 70px rgba(0,0,0,.38);
     }
+    .imp-hdr {
+        background: linear-gradient(135deg, #0f172a 0%, #01579B 65%, #0288D1 100%);
+        color: #fff; padding: 17px 22px; display: flex; justify-content: space-between;
+        align-items: center; border-bottom: 3px solid #d4af37;
+    }
+    .imp-hdr h3 { margin: 0; font-size: 16.5px; font-weight: 800; color: #fff; }
+    .imp-close { background: rgba(255,255,255,.18); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 15px; }
+    .imp-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+    .imp-foot { padding: 13px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; }
+    .imp-lbl { display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: .5px; margin: 10px 0 5px; }
+    .imp-inp, .imp-sel, .imp-txt { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-family: inherit; box-sizing: border-box; background: #fff; }
+    .imp-inp:focus, .imp-sel:focus, .imp-txt:focus { outline: none; border-color: #0288D1; }
 
-    /* Live Incoming Alert Toast */
+    /* Tag Search Box */
+    .imp-ms-wrap { position: relative; }
+    .imp-ms-box {
+        display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 10px;
+        border: 1.5px solid #cbd5e1; border-radius: 9px; background: #fff;
+        min-height: 42px; align-items: center; cursor: text;
+    }
+    .imp-ms-box:focus-within { border-color: #0288D1; box-shadow: 0 0 0 3px rgba(2,136,209,.12); }
+    .imp-ms-box input { border: none; outline: none; flex: 1; min-width: 130px; font-size: 13px; font-family: inherit; background: transparent; }
+    .imp-ms-tag {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #e0f2fe; color: #01579B; border: 1px solid #bae6fd;
+        padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 800;
+    }
+    .imp-ms-tag button { border: none; background: none; color: #dc2626; font-weight: 900; cursor: pointer; padding: 0; }
+    .imp-ms-drop {
+        display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+        background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+        box-shadow: 0 14px 34px rgba(15,23,42,.16); max-height: 200px; overflow-y: auto; z-index: 30;
+    }
+    .imp-ms-drop.show { display: block; }
+    .imp-ms-user { display: flex; align-items: center; gap: 10px; padding: 9px 13px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+    .imp-ms-user:hover { background: #f0f9ff; }
+    .imp-ms-av { width: 32px; height: 32px; border-radius: 50%; background: #01579B; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11.5px; flex-shrink: 0; }
     #impLiveAlert {
         position: fixed; bottom: 24px; right: 24px; z-index: 100070;
         background: linear-gradient(135deg, #0f172a, #01579B); color: #fff;
@@ -162,6 +218,11 @@
         st.id = 'impProStyles';
         st.textContent = CSS;
         document.head.appendChild(st);
+    }
+
+    function invalidateCache() {
+        Object.keys(IMP.cache).forEach(k => delete IMP.cache[k]);
+        Object.keys(IMP.cacheTime).forEach(k => delete IMP.cacheTime[k]);
     }
 
     // ================================================================
@@ -185,7 +246,7 @@
 
             if (showPop && IMP.lastUnreadTotal !== null && total > IMP.lastUnreadTotal) {
                 showIncomingMailAlert(total - IMP.lastUnreadTotal);
-                Object.keys(IMP.cache).forEach(k => delete IMP.cache[k]);
+                invalidateCache();
             }
             IMP.lastUnreadTotal = total;
         } catch (_) { /* silent */ }
@@ -224,14 +285,18 @@
         IMP.box = type;
         IMP.pill = 'all';
         closeDetail();
+
         const titles = {
             inbox: 'Inbox', pending: 'Pending Actions', minutes: 'Official Minutes',
             sent: 'Sent Messages', drafts: 'Drafts', starred: 'Starred', documents: 'All Attachments'
         };
         if ($('mailListTitle')) $('mailListTitle').textContent = titles[type] || 'Inbox';
-        ['inbox', 'pending', 'minutes', 'sent', 'drafts', 'starred', 'documents'].forEach(k => {
-            $(`mail-nav-${k}`)?.classList.toggle('active', k === type);
+
+        document.querySelectorAll('[data-mailbox], .mail-nav-item').forEach(el => {
+            const boxName = el.dataset.mailbox || (el.id || '').replace('mail-nav-', '');
+            el.classList.toggle('active', boxName === type);
         });
+
         await loadBox(type);
     }
 
@@ -246,7 +311,7 @@
             return;
         }
 
-        box.innerHTML = `<div style="text-align:center;padding:50px;color:#64748b;">⏳ Fetching ${E(type)}…</div>`;
+        box.innerHTML = `<div style="text-align:center;padding:45px;color:#64748b;">⏳ Fetching ${E(type)}…</div>`;
         try {
             const msgs = await API.getMailboxMessages(type);
             IMP.list = Array.isArray(msgs) ? msgs : [];
@@ -295,8 +360,8 @@
 
         if (!filtered.length) {
             container.innerHTML = `${pillsHtml}
-            <div style="text-align:center;padding:55px 20px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;color:#64748b;">
-                <div style="font-size:42px;margin-bottom:8px;">📭</div>
+            <div style="text-align:center;padding:50px 20px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;color:#64748b;">
+                <div style="font-size:40px;margin-bottom:8px;">📭</div>
                 <div style="font-weight:800;font-size:15px;color:#0f172a;">No Messages Found</div>
                 <div style="font-size:12.5px;margin-top:4px;">Hakuna barua inayolingana na chaguo hili.</div>
             </div>`;
@@ -310,7 +375,7 @@
             const person = IMP.box === 'sent' ? (msg.receiverName || 'Unknown') : (msg.senderName || 'Unknown');
             const prefix = IMP.box === 'sent' ? 'To: ' : '';
             const initials = person.substring(0, 2).toUpperCase();
-            const attCount = (msg.attachments?.length || 0);
+            const attCount = parseAttachments(msg.attachments).length || (msg.attachments?.length || 0);
 
             return `
             <div class="imp-item ${isUnread ? 'unread' : ''} ${isUrgent ? 'urgent' : ''}" onclick="impViewDetail('${msg.id}')">
@@ -344,7 +409,7 @@
     }
 
     // ================================================================
-    // 3. DETAIL VIEW (TWO-COLUMN + PRINT MEMO + FORWARD + PREVIEW)
+    // 3. DETAIL VIEW (TWO-COLUMN + INDEX-BASED PREVIEW + MEMO PRINT)
     // ================================================================
     async function viewDetail(id) {
         window.currentMailId = id;
@@ -370,12 +435,13 @@
                 }).catch(() => {});
             }
 
-            // Collect all attachments
+            // Collect all attachments into IMP.currentFiles (indexed safely)
             const allFiles = [];
-            (msg.attachments || []).forEach(a => allFiles.push({ ...a, source: `From ${msg.senderName || 'Sender'}` }));
+            parseAttachments(msg.attachments).forEach(a => allFiles.push({ ...a, source: `From ${msg.senderName || 'Sender'}` }));
             (msg.attendance || []).forEach(att => {
-                (att.attachments || []).forEach(f => allFiles.push({ ...f, source: `By ${att.userName || 'Staff'}` }));
+                parseAttachments(att.attachments).forEach(f => allFiles.push({ ...f, source: `By ${att.userName || 'Staff'}` }));
             });
+            IMP.currentFiles = allFiles;
 
             const isClosed = msg.status === 'closed' || msg.status === 'draft';
             const actionsHost = document.querySelector('.mail-detail-actions');
@@ -400,9 +466,12 @@
             const stepsHtml = sortedSteps.length ? sortedSteps.map(att => {
                 const act = (att.action || 'attended').toLowerCase();
                 const cls = act.includes('close') ? 'closed' : act.includes('assign') ? 'assigned' : '';
-                const atts = (att.attachments || []).map(f =>
-                    `<button type="button" class="imp-btn" style="padding:4px 9px;font-size:11px;margin-top:5px;" onclick="impPreviewFile('${E(f.name)}', '${f.data}')">👁 ${E(f.name)}</button>`
-                ).join(' ');
+                const stepFiles = parseAttachments(att.attachments);
+                const atts = stepFiles.map(f => {
+                    const idx = allFiles.findIndex(x => x.name === f.name && x.data === f.data);
+                    return `<button type="button" class="imp-btn" style="padding:4px 9px;font-size:11px;margin-top:5px;" onclick="impPreviewIdx(${idx >= 0 ? idx : 0})">👁️ Preview ${E(f.name)}</button>`;
+                }).join(' ');
+
                 return `
                 <div class="imp-step ${cls}">
                     <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;">
@@ -419,13 +488,13 @@
             }).join('') : 'No workflow actions recorded yet.';
 
             const filesBarHtml = allFiles.length ? `
-            <div style="padding:14px 22px;background:#f0f9ff;border-top:1px solid #bae6fd;">
-                <div style="font-size:11px;font-weight:800;color:#01579B;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;">📎 Attached Documents (${allFiles.length})</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    ${allFiles.map(f => `
+            <div style="padding:15px 22px;background:#f0f9ff;border-top:1.5px solid #bae6fd;">
+                <div style="font-size:11px;font-weight:800;color:#01579B;text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px;">📎 Attached Documents (${allFiles.length}) — Click Preview to Read</div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    ${allFiles.map((f, idx) => `
                         <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fff;border:1px solid #bae6fd;border-radius:8px;font-size:12px;">
                             <span style="color:#01579B;">📄 ${E(f.name)}</span>
-                            <button type="button" class="imp-btn" style="padding:3px 7px;font-size:10.5px;" onclick="impPreviewFile('${E(f.name)}', '${f.data}')">👁 Preview</button>
+                            <button type="button" class="imp-btn" style="padding:3px 7px;font-size:10.5px;" onclick="impPreviewIdx(${idx})">👁️ Preview</button>
                             <a href="${f.data}" download="${E(f.name)}" style="padding:3px 7px;border-radius:6px;background:#d4af37;color:#0f172a;text-decoration:none;font-size:10.5px;font-weight:800;">⬇</a>
                         </div>`).join('')}
                 </div>
@@ -436,35 +505,32 @@
                 <div class="imp-wf-card">
                     <div class="imp-wf-head">
                         <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#fde68a;">🔄 Official Minute Sheet</div>
-                        <div style="font-size:14px;font-weight:800;margin-top:3px;">Workflow & Directives (${sortedSteps.length})</div>
+                        <div style="font-size:14px;font-weight:800;margin-top:3px;">Workflow &amp; Directives (${sortedSteps.length})</div>
                     </div>
-                    <div class="imp-wf-body">
-                        ${stepsHtml}
-                    </div>
+                    <div class="imp-wf-body">${stepsHtml}</div>
                 </div>
                 <div class="imp-msg-card">
-                    <div style="padding:18px 22px;border-bottom:1px solid #e2e8f0;">
+                    <div style="padding:18px 22px;border-bottom:1px solid #e2e8f0;background:linear-gradient(135deg,#ffffff,#f0f9ff);">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
                             <div style="flex:1;min-width:200px;">
                                 ${msg.isMinute ? '<span style="font-size:10px;font-weight:800;padding:3px 10px;border-radius:99px;background:#fef3c7;color:#b45309;">📝 OFFICIAL MINUTE</span>' : ''}
-                                <h2 style="margin:6px 0 4px;font-size:17px;color:#0f172a;line-height:1.3;">${E(msg.subject || '(No Subject)')}</h2>
-                                <div style="font-size:11.5px;color:#64748b;">
-                                    ${E(msg.status || 'sent')}
-                                </div>
+                                <h2 style="margin:6px 0 4px;font-size:18px;color:#0f172a;line-height:1.3;">${E(msg.subject || '(No Subject)')}</h2>
                             </div>
+                            <span style="font-size:11px;font-weight:800;padding:4px 12px;border-radius:99px;background:#e0f2fe;color:#01579B;text-transform:uppercase;">${E(msg.status || 'sent')}</span>
                         </div>
-                        <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#475569;">
+                        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#475569;">
                             <div><b>From:</b> ${E(msg.senderName || 'Unknown')}</div>
                             <div><b>To:</b> ${E(msg.receiverName || '—')}</div>
+                            ${msg.ccNames?.length ? `<div><b>CC:</b> ${E(msg.ccNames.join(', '))}</div>` : ''}
                             <div>📅 ${fmtDateTime(msg.createdAt)}</div>
                         </div>
                     </div>
-                    <div style="padding:20px 22px;font-size:13.5px;color:#1e293b;line-height:1.65;white-space:pre-wrap;">${E(msg.body || '')}</div>
+                    <div style="padding:20px 22px;font-size:13.5px;color:#1e293b;line-height:1.7;white-space:pre-wrap;min-height:160px;">${E(msg.body || '')}</div>
                     ${filesBarHtml}
                 </div>
             </div>`;
         } catch (err) {
-            if (body) body.innerHTML = `❌ ${E(err.message)}`;
+            if (body) body.innerHTML = `<div style="text-align:center;padding:40px;color:#dc2626;">❌ ${E(err.message)}</div>`;
         }
     }
 
@@ -489,12 +555,12 @@
         ov.className = 'imp-ov';
         ov.innerHTML = `
         <div class="imp-modal" style="max-width:860px;">
-            <div style="background:linear-gradient(135deg,#01579B,#0288D1);color:#fff;padding:15px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d4af37;">
-                <div style="font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📎 ${E(name)}</div>
+            <div class="imp-hdr">
+                <h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📎 ${E(name)}</h3>
                 <div style="display:flex;gap:8px;align-items:center;">
                     <a href="${url}" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;font-size:12px;font-weight:700;">↗ New Tab</a>
                     <a href="${url}" download="${E(name)}" style="padding:6px 12px;border-radius:8px;background:#d4af37;color:#0f172a;text-decoration:none;font-size:12px;font-weight:800;">⬇ Download</a>
-                    <button type="button" id="impPvClose" style="background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;">✕</button>
+                    <button type="button" class="imp-close" id="impPvClose">✕</button>
                 </div>
             </div>
             <div style="flex:1;overflow:auto;background:#f8fafc;min-height:480px;">
@@ -512,6 +578,40 @@
         </div>`;
         document.body.appendChild(ov);
         $('impPvClose').onclick = () => ov.remove();
+    }
+
+    function openAttachmentsListModal() {
+        const files = IMP.currentFiles || [];
+        $('impAttListModal')?.remove();
+        const ov = document.createElement('div');
+        ov.id = 'impAttListModal';
+        ov.className = 'imp-ov';
+        ov.innerHTML = `
+        <div class="imp-modal" style="max-width:560px;">
+            <div class="imp-hdr">
+                <h3>📎 Attached Documents (${files.length})</h3>
+                <button type="button" class="imp-close" id="impAlClose">✕</button>
+            </div>
+            <div class="imp-body">
+                ${files.length ? files.map((f, i) => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#f8fafc;">
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:13px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 ${E(f.name)}</div>
+                            <div style="font-size:11px;color:#64748b;">${E(f.source || '')}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="imp-btn" style="padding:6px 10px;font-size:11.5px;" onclick="impPreviewIdx(${i})">👁️ Preview</button>
+                            <a class="imp-btn" style="padding:6px 10px;font-size:11.5px;text-decoration:none;" href="${f.data}" download="${E(f.name)}">⬇</a>
+                        </div>
+                    </div>`).join('') : '<div style="text-align:center;padding:30px;color:#94a3b8;">No attachments in this correspondence.</div>'}
+            </div>
+            <div class="imp-foot">
+                <button type="button" class="imp-btn" id="impAlDone">Close</button>
+            </div>
+        </div>`;
+        document.body.appendChild(ov);
+        $('impAlClose').onclick = () => ov.remove();
+        $('impAlDone').onclick = () => ov.remove();
     }
 
     // ================================================================
@@ -608,7 +708,7 @@
     }
 
     // ================================================================
-    // 6. REPLY WITH ATTACHMENTS & FORWARD MAIL MODALS
+    // 6. REPLY WITH ATTACHMENTS & FORWARD MAIL (FAST SEND)
     // ================================================================
     function openReplyModal() {
         const msg = IMP.current;
@@ -621,22 +721,18 @@
         ov.className = 'imp-ov';
         ov.innerHTML = `
         <div class="imp-modal">
-            <div style="background:linear-gradient(135deg,#01579B,#0288D1);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d4af37;">
-                <div style="font-weight:800;font-size:14px;">↩️ Reply: ${E(msg.subject || '')}</div>
-                <button type="button" id="impRepClose" style="background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;">✕</button>
+            <div class="imp-hdr">
+                <h3>↩️ Reply: ${E(msg.subject || '')}</h3>
+                <button type="button" class="imp-close" id="impRepClose">✕</button>
             </div>
-            <div style="padding:20px 22px;display:grid;gap:14px;">
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">Your Reply *</label>
-                    <textarea id="impReplyBody" rows="6" style="width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit;font-size:13px;"></textarea>
-                </div>
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">📎 Attach Supporting Files (Optional — Max 10MB)</label>
-                    <input type="file" id="impReplyFiles" multiple style="width:100%;font-size:12px;">
-                    <div id="impReplyFileList" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
-                </div>
+            <div class="imp-body">
+                <label class="imp-lbl">Your Reply *</label>
+                <textarea id="impReplyBody" class="imp-txt" rows="6"></textarea>
+                <label class="imp-lbl">📎 Attach Supporting Files (Optional — Max 10MB)</label>
+                <input type="file" id="impReplyFiles" multiple style="width:100%;font-size:12px;">
+                <div id="impReplyFileList" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
             </div>
-            <div style="padding:14px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;">
+            <div class="imp-foot">
                 <button type="button" class="imp-btn" id="impRepCancel">Cancel</button>
                 <button type="button" class="imp-btn blue" id="impRepSend">📤 Send Reply</button>
             </div>
@@ -660,9 +756,15 @@
                     fr.onload = e => r(e.target.result);
                     fr.readAsDataURL(f);
                 });
-                IMP.replyFiles.push({ name: f.name, type: f.type, size: f.size, data });
-                listEl.innerHTML += `<span style="background:#e0f2fe;color:#01579B;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">📎 ${E(f.name)}</span>`;
+                const idx = IMP.replyFiles.push({ name: f.name, type: f.type, size: f.size, data }) - 1;
+                listEl.innerHTML += `<span class="imp-ms-tag">📎 ${E(f.name)} <button type="button" data-rpv="${idx}" style="color:#0288D1;">👁️</button></span>`;
             }
+            listEl.querySelectorAll('[data-rpv]').forEach(b => {
+                b.onclick = () => {
+                    const f = IMP.replyFiles[Number(b.dataset.rpv)];
+                    if (f) previewFile(f.name, f.data);
+                };
+            });
         };
 
         $('impRepSend').onclick = async () => {
@@ -676,9 +778,9 @@
             try {
                 await API.replyInternalMail(msg.id, { body, attachments: IMP.replyFiles });
                 ov.remove();
-                Object.keys(IMP.cache).forEach(k => delete IMP.cache[k]);
+                invalidateCache();
                 notify('✅ Sent', 'Jibu lako limetumwa kikamilifu!', 'success');
-                await viewDetail(msg.id);
+                viewDetail(msg.id);
                 refreshMailBadges(false);
             } catch (err) {
                 notify('Error', err.message, 'error');
@@ -691,6 +793,7 @@
     async function openForwardModal() {
         const msg = IMP.current;
         if (!msg) return;
+        IMP.fwdTo = [];
 
         if (!IMP.users.length) {
             try {
@@ -706,39 +809,85 @@
         ov.className = 'imp-ov';
         ov.innerHTML = `
         <div class="imp-modal">
-            <div style="background:linear-gradient(135deg,#01579B,#0288D1);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d4af37;">
-                <div style="font-weight:800;font-size:14px;">↪️ Forward Correspondence</div>
-                <button type="button" id="impFwdClose" style="background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;">✕</button>
+            <div class="imp-hdr">
+                <h3>↪️ Forward Correspondence</h3>
+                <button type="button" class="imp-close" id="impFwdClose">✕</button>
             </div>
-            <div style="padding:20px 22px;display:grid;gap:14px;">
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">Forward To (Select Recipient) *</label>
-                    <select id="impFwdUser" style="width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit;font-size:13px;">
-                        <option value="">-- Select Staff Member --</option>
-                        ${IMP.users.map(u => `<option value="${u.id}">${E(u.fullName)} (${E(u.role || u.department || 'Staff')})</option>`).join('')}
-                    </select>
+            <div class="imp-body">
+                <label class="imp-lbl">Forward To (Andika jina au chagua kwenye orodha) *</label>
+                <div class="imp-ms-wrap">
+                    <div class="imp-ms-box" id="impFwdBox" onclick="document.getElementById('impFwdInput').focus()">
+                        <input type="text" id="impFwdInput" placeholder="Andika jina..." autocomplete="off">
+                    </div>
+                    <div class="imp-ms-drop" id="impFwdDrop"></div>
                 </div>
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">Additional Note / Instruction</label>
-                    <textarea id="impFwdNote" rows="3" style="width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit;font-size:13px;"></textarea>
-                </div>
-                <div style="font-size:11.5px;color:#64748b;background:#f0f9ff;padding:10px 12px;border-radius:8px;border:1px solid #bae6fd;">
-                    📎 Original message and ${(msg.attachments || []).length} attachment(s) will be included automatically.
+
+                <label class="imp-lbl">Additional Note / Instruction</label>
+                <textarea id="impFwdNote" class="imp-txt" rows="3"></textarea>
+
+                <div style="font-size:11.5px;color:#64748b;background:#f0f9ff;padding:10px 12px;border-radius:8px;border:1px solid #bae6fd;margin-top:10px;">
+                    📎 Original message and ${parseAttachments(msg.attachments).length} attachment(s) will be included automatically.
                 </div>
             </div>
-            <div style="padding:14px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;">
+            <div class="imp-foot">
                 <button type="button" class="imp-btn" id="impFwdCancel">Cancel</button>
                 <button type="button" class="imp-btn blue" id="impFwdSend">↪️ Forward Now</button>
             </div>
         </div>`;
         document.body.appendChild(ov);
 
+        const box = $('impFwdBox'), input = $('impFwdInput'), drop = $('impFwdDrop');
+
+        const renderTags = () => {
+            box.querySelectorAll('.imp-ms-tag').forEach(t => t.remove());
+            IMP.fwdTo.forEach(u => {
+                const tag = document.createElement('span');
+                tag.className = 'imp-ms-tag';
+                tag.innerHTML = `${E(u.fullName)} <button type="button">✕</button>`;
+                tag.querySelector('button').onclick = (ev) => {
+                    ev.stopPropagation();
+                    IMP.fwdTo = IMP.fwdTo.filter(x => x.id !== u.id);
+                    renderTags();
+                };
+                box.insertBefore(tag, input);
+            });
+        };
+
+        const renderDrop = (q) => {
+            const chosen = new Set(IMP.fwdTo.map(x => x.id));
+            const matches = IMP.users.filter(u => !chosen.has(u.id) && (!q || (u.fullName || '').toLowerCase().includes(q) || (u.role || '').toLowerCase().includes(q)));
+
+            drop.innerHTML = matches.length ? matches.map(u => `
+                <div class="imp-ms-user" data-uid="${u.id}">
+                    <div class="imp-ms-av">${E((u.fullName || 'U').slice(0, 2).toUpperCase())}</div>
+                    <div>
+                        <div style="font-weight:800;font-size:13px;">${E(u.fullName)}</div>
+                        <div style="font-size:11px;color:#64748b;">${E(u.role || 'Staff')}</div>
+                    </div>
+                </div>`).join('') : 'No matching staff';
+
+            drop.querySelectorAll('[data-uid]').forEach(r => {
+                r.onmousedown = (ev) => {
+                    ev.preventDefault();
+                    const picked = IMP.users.find(x => String(x.id) === r.dataset.uid);
+                    if (picked) { IMP.fwdTo.push(picked); renderTags(); }
+                    input.value = '';
+                    drop.classList.remove('show');
+                    input.focus();
+                };
+            });
+            drop.classList.add('show');
+        };
+
+        input.onfocus = () => renderDrop(input.value.toLowerCase().trim());
+        input.oninput = () => renderDrop(input.value.toLowerCase().trim());
+        input.onblur = () => setTimeout(() => drop.classList.remove('show'), 180);
+
         $('impFwdClose').onclick = () => ov.remove();
         $('impFwdCancel').onclick = () => ov.remove();
 
         $('impFwdSend').onclick = async () => {
-            const toId = parseInt($('impFwdUser').value);
-            if (!toId) return notify('Required', 'Chagua mpokeaji kwanza.', 'warning');
+            if (!IMP.fwdTo.length) return notify('Required', 'Chagua mpokeaji angalau mmoja.', 'warning');
 
             const note = $('impFwdNote').value.trim();
             const btn = $('impFwdSend');
@@ -749,18 +898,18 @@
 
             try {
                 await API.sendInternalMail({
-                    receivers: [toId],
+                    receivers: IMP.fwdTo.map(u => u.id),
                     cc: [],
                     subject: `Fwd: ${msg.subject || '(No Subject)'}`,
                     body: fwdBody,
                     type: msg.type || 'information',
                     priority: msg.priority || 'normal',
-                    attachments: msg.attachments || [],
+                    attachments: parseAttachments(msg.attachments),
                     isMinute: !!msg.isMinute,
-                    ...(msg.isMinute && { assignedTo: [toId] })
+                    ...(msg.isMinute && { assignedTo: IMP.fwdTo.map(u => u.id) })
                 });
                 ov.remove();
-                Object.keys(IMP.cache).forEach(k => delete IMP.cache[k]);
+                invalidateCache();
                 notify('✅ Forwarded', 'Ujumbe umetumwa mbele kikamilifu!', 'success');
                 refreshMailBadges(false);
             } catch (err) {
@@ -771,27 +920,29 @@
         };
     }
 
-    // Override global handlers so all dashboards get the upgraded experience automatically
+    // Expose globals
     window.switchMailBox = switchBox;
     window.viewMailDetail = viewDetail;
     window.closeMailDetailView = closeDetail;
     window.filterMailList = () => renderList();
     window.refreshCurrentMailbox = () => { loadBox(IMP.box, true); notify('Synced', 'Mailbox refreshed', 'info'); };
+    window.impInvalidateCache = invalidateCache;
+    window.impRefreshBadges = refreshMailBadges;
     window.impSetPill = setPill;
     window.impViewDetail = viewDetail;
     window.impPreviewFile = previewFile;
+    window.impPreviewIdx = (i) => {
+        const f = IMP.currentFiles?.[i];
+        if (f) previewFile(f.name, f.data);
+    };
     window.impPrintOfficialMemo = printOfficialMemo;
     window.impOpenReplyModal = openReplyModal;
     window.impOpenForwardModal = openForwardModal;
-    window.impOpenAttachmentsModal = () => {
-        if (typeof openAttachmentsModal === 'function' && window.currentMailId) {
-            openAttachmentsModal(window.currentMailId);
-        }
-    };
+    window.impOpenAttachmentsModal = openAttachmentsListModal;
 
     function boot() {
         injectStyles();
-        setTimeout(() => refreshMailBadges(false), 1200);
+        setTimeout(() => refreshMailBadges(false), 800);
         setInterval(() => refreshMailBadges(true), 25000);
     }
 

@@ -98,25 +98,11 @@
                 <span>👔</span><span class="nav-text">Leadership &amp; Board</span>
                 <span class="nav-badge" id="navLeadershipBadge">0</span>
             </a>
-            <a href="#" onclick="switchTab('products'); return false;">
-                <span>📦</span><span class="nav-text">Products</span>
-                <span class="nav-badge" id="navProductsBadge">0</span>
-            </a>
-
-            <p class="sidebar-section-label">🌐 WEBSITE</p>
             <a href="#" onclick="switchTab('content'); return false;">
                 <span>🎨</span><span class="nav-text">Site Content</span>
             </a>
             <a href="#" onclick="switchTab('about-us-manager'); return false;">
                 <span>⚙️</span><span class="nav-text">About Us Manager</span>
-            </a>
-
-            <p class="sidebar-section-label">⚙️ OPERATIONS</p>
-            <a href="#" onclick="switchTab('orders'); return false;">
-                <span>📦</span><span class="nav-text">Orders</span>
-            </a>
-            <a href="#" onclick="switchTab('payments'); return false;">
-                <span>💰</span><span class="nav-text">Payments</span>
             </a>
             <a href="#" onclick="switchTab('audit'); return false;">
                 <span>📋</span><span class="nav-text">Audit Logs</span>
@@ -377,27 +363,6 @@
                 <button class="lead-chip" data-cat="board" onclick="setLeaderFilter('board')">🏛️ Board</button>
             </div>
             <div class="data-card"><div id="leadershipContainer" class="data-container"><div class="loading-state">⏳ Loading leadership...</div></div></div>
-        </div>
-
-        <!-- TAB 3.6: PRODUCTS -->
-        <div class="tab-content" id="tab-products">
-            <div class="page-header">
-                <div><h1 class="page-title">📦 Products Management</h1><p class="page-subtitle">Manage products</p></div>
-                <button class="btn-primary" onclick="openAddProductModal()">➕ Add Product</button>
-            </div>
-            <div class="data-card"><div id="productsContainer" class="data-container"><div class="loading-state">⏳ Loading products...</div></div></div>
-        </div>
-
-        <!-- TAB 4: ORDERS -->
-        <div class="tab-content" id="tab-orders">
-            <h1 class="page-title">📦 All Orders</h1><p class="page-subtitle">All customer orders</p>
-            <div class="data-card"><div id="ordersContainer" class="data-container"><div class="loading-state">⏳ Loading orders...</div></div></div>
-        </div>
-
-        <!-- TAB 5: PAYMENTS -->
-        <div class="tab-content" id="tab-payments">
-            <h1 class="page-title">💰 All Payments</h1><p class="page-subtitle">All system payments</p>
-            <div class="data-card"><div id="paymentsContainer" class="data-container"><div class="loading-state">⏳ Loading payments...</div></div></div>
         </div>
 
         <!-- TAB 6: AUDIT LOGS -->
@@ -1240,6 +1205,9 @@
     <script src="assets/js/ui/dashboard-common.js"></script>
     <script src="assets/js/dashboards/super-admin.js"></script>
     <script src="assets/js/dashboards/super-admin-ux.js"></script>
+    <script src="assets/js/dashboards/internal-mail-pro.js"></script>
+    
+    
     
 </body>
 </html>
