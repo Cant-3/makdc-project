@@ -308,11 +308,22 @@
     // ================================================================
     async function ensureUsers() {
         if (LMS.users.length) return LMS.users;
-        try {
-            const all = await API.getUsers();
-            const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
-            LMS.users = (all || []).filter(u => u.id !== me?.userId && u.role !== 'SuperAdmin');
-        } catch (_) {}
+        const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
+        const myId = me?.userId || me?.id;
+
+        const endpoints = ['/users', '/users/all', '/internal-mail/users', '/auth/users'];
+        for (const ep of endpoints) {
+            try {
+                const raw = (ep === '/users' && typeof API.getUsers === 'function')
+                    ? await API.getUsers()
+                    : await API.get(ep);
+                const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+                if (Array.isArray(list) && list.length) {
+                    LMS.users = list.filter(u => u.id !== myId && u.role !== 'SuperAdmin' && u.isActive !== false);
+                    if (LMS.users.length) return LMS.users;
+                }
+            } catch (_) { /* jaribu endpoint inayofuata */ }
+        }
         return LMS.users;
     }
 

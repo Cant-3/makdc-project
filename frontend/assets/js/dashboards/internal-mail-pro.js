@@ -796,12 +796,20 @@
         IMP.fwdTo = [];
 
         if (!IMP.users.length) {
-            try {
-                const all = await API.getUsers();
-                const me = Auth.getUser();
-                IMP.users = (all || []).filter(u => u.id !== me?.userId && u.role !== 'SuperAdmin');
-            } catch (_) {}
+            const me = typeof Auth !== 'undefined' ? Auth.getUser() : {};
+            const myId = me?.userId || me?.id;
+            for (const ep of ['/users', '/users/all', '/internal-mail/users', '/auth/users']) {
+                try {
+                    const raw = (ep === '/users' && typeof API.getUsers === 'function') ? await API.getUsers() : await API.get(ep);
+                    const list = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+                    if (Array.isArray(list) && list.length) {
+                        IMP.users = list.filter(u => u.id !== myId && u.role !== 'SuperAdmin' && u.isActive !== false);
+                        if (IMP.users.length) break;
+                    }
+                } catch (_) {}
+            }
         }
+
 
         $('impFwdModal')?.remove();
         const ov = document.createElement('div');
