@@ -939,11 +939,11 @@
                         <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
                         <td style="text-align:right;white-space:nowrap;">
                             <button class="action-btn primary" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;margin-right:4px;" onclick="lxOpenCaseDetails(${c.id})">👁️ Read Details</button>
+                            <button class="fc-btn line" style="padding:5px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;font-size:12px;font-weight:700;margin-right:4px;" onclick="lxPrintCase(${c.id})" title="Print or Save as PDF">🖨️ PDF</button>
                             ${c.status === 'closed'
-                                ? `<span class="lx-pill gray" style="padding:5px 10px;">🔒 Closed</span>`
+                                ? `<span class="lx-pill gray" style="padding:6px 10px;font-weight:700;">🔒 Closed</span>`
                                 : `<button class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>`}
                         </td>
-
                     </tr>`;
                 }).join('')}</tbody>
             </table></div>` : '<div class="lx-empty">No cases or claims recorded.</div>';
@@ -996,6 +996,7 @@
                     <small class="lx-muted">Source: ${E(c.createdByName || 'Legal Department')}</small>
                     <div style="display:flex;gap:8px;">
                         <button type="button" class="lxd-btn ghost" id="cdClose">Close</button>
+                        <button type="button" class="lxd-btn success" id="cdPrint">🖨️ Print / Save PDF</button>
                         ${!isClosed ? `<button type="button" class="lxd-btn info" id="cdUpdate">✏️ Record Action / Update</button>` : ''}
                     </div>
                 </div>
@@ -1004,6 +1005,7 @@
 
         $('cdClose').onclick = () => ov.remove();
         $('cdCloseTop').onclick = () => ov.remove();
+        $('cdPrint').onclick = () => printCaseDocument(id);
         if ($('cdUpdate')) {
             $('cdUpdate').onclick = () => {
                 ov.remove();
@@ -1011,8 +1013,117 @@
             };
         }
     }
+        // ================================================================
+    // 🖨️ PRINT / DOWNLOAD OFFICIAL LEGAL CASE DOCUMENT (PDF / PRINT)
+    // ================================================================
+    function printCaseDocument(id) {
+        const c = LX_EXT.cases.find(x => x.id === id);
+        if (!c) return;
+        const st = CASE_STATUS[c.status] || [c.status, 'gray'];
+        const isClosed = c.status === 'closed';
 
+        const win = window.open('', '_blank');
+        if (!win) {
+            lxToast('⚠ Ruhusu pop-ups kwenye browser yako ili kupakua nyaraka.', 'warning');
+            return;
+        }
 
+        win.document.write(`<!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <title>Legal Dossier — ${E(c.caseNumber)}</title>
+            <style>
+                body{font-family:'Times New Roman',Georgia,serif;max-width:780px;margin:32px auto;color:#111;line-height:1.6;padding:0 20px}
+                .hdr{text-align:center;border-bottom:3px double #0f172a;padding-bottom:14px;margin-bottom:20px}
+                .hdr h1{margin:0;font-size:20px;letter-spacing:.5px;text-transform:uppercase}
+                .hdr .sub{font-size:12px;color:#475569;font-family:Arial,sans-serif;margin-top:3px}
+                .doc-title{background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 14px;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:18px}
+                table{width:100%;border-collapse:collapse;margin-bottom:20px;font-family:Arial,sans-serif;font-size:12.5px}
+                th,td{border:1px solid #94a3b8;padding:9px 12px;text-align:left}
+                th{background:#f8fafc;width:24%;color:#334155;text-transform:uppercase;font-size:11px}
+                h4{font-family:Arial,sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#0f172a;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin:18px 0 8px}
+                .box{border:1px solid #cbd5e1;background:#fafafa;padding:14px 16px;border-radius:4px;white-space:pre-wrap;font-size:13.5px}
+                .stamp{margin-top:22px;padding:12px 16px;border:2px solid ${isClosed ? '#16a34a' : '#0288D1'};background:${isClosed ? '#f0fdf4' : '#f0f9ff'};font-family:Arial,sans-serif;font-size:12px}
+                .signs{margin-top:55px;display:flex;justify-content:space-between;gap:40px;font-family:Arial,sans-serif;font-size:12px}
+                .signs div{flex:1}
+                .line{border-top:1px solid #111;margin-top:42px;padding-top:6px}
+                @media print{body{margin:15px auto}.no-print{display:none}}
+            </style>
+        </head>
+        <body>
+            <div class="no-print" style="text-align:right;margin-bottom:12px;">
+                <button onclick="window.print()" style="padding:9px 18px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Print / Save as PDF</button>
+            </div>
+
+            <div class="hdr">
+                <h1>MAK DC Investment Company Limited</h1>
+                <div class="sub">Makete District Council Special Purpose Vehicle (SPV) · P.O. Box Makete, Njombe, Tanzania</div>
+                <div class="sub" style="font-weight:700;color:#0f172a;margin-top:4px;">OFFICE OF THE LEGAL COUNSEL &amp; COMPLIANCE</div>
+            </div>
+
+            <div class="doc-title">
+                ${isClosed ? 'Official Legal Case Closure &amp; Resolution Record' : 'Official Legal Case &amp; Claim Dossier'} — ${E(c.caseNumber)}
+            </div>
+
+            <table>
+                <tr>
+                    <th>Case / Claim Ref</th><td><b>${E(c.caseNumber)}</b></td>
+                    <th>Current Status</th><td><b>${E(st[0].toUpperCase())}</b></td>
+                </tr>
+                <tr>
+                    <th>Matter Category</th><td>${E(CASE_CAT[c.category] || c.category)}</td>
+                    <th>Date Registered</th><td>${dt(c.createdAt)}</td>
+                </tr>
+                <tr>
+                    <th>Claimant / Party</th><td>${E(c.opposingParty)}</td>
+                    <th>Linked Order ID</th><td>${E(c.orderId || 'N/A')}</td>
+                </tr>
+                <tr>
+                    <th>Forum / Tribunal</th><td>${E(c.courtOrForum || 'Internal Legal Desk')}</td>
+                    <th>Claim Exposure</th><td><b>${money(c.claimAmount)}</b></td>
+                </tr>
+                <tr>
+                    <th>External Counsel</th><td>${E(c.externalCounsel || 'In-House Legal Counsel')}</td>
+                    <th>${isClosed ? 'Date Concluded' : 'Next Hearing'}</th><td>${isClosed ? dt(c.updatedAt) : dt(c.nextHearingDate)}</td>
+                </tr>
+            </table>
+
+            <h4>1. Subject Matter</h4>
+            <div class="box" style="font-weight:700;">${E(c.title)}</div>
+
+            <h4>2. Particulars of Claim / Statement of Facts</h4>
+            <div class="box">${E(c.summary || 'No detailed statement recorded.')}</div>
+
+            <h4>3. Legal Findings, Proceedings &amp; ${isClosed ? 'Final Resolution' : 'Current Action Note'}</h4>
+            <div class="box">${E(c.latestUpdate || 'Matter under active legal review.')}</div>
+
+            <div class="stamp">
+                <b>LEGAL CERTIFICATION:</b> This document is an official record generated from the MAK DC Investment Company Limited Legal Management System on <b>${dt(new Date())}</b>.
+            </div>
+
+            <div class="signs">
+                <div>
+                    <div class="line">
+                        <b>Prepared &amp; Certified By:</b><br>
+                        Legal Counsel<br>
+                        MAK DC Investment Company Limited
+                    </div>
+                </div>
+                <div>
+                    <div class="line">
+                        <b>Noted / Approved By:</b><br>
+                        Managing Director / CEO<br>
+                        MAK DC Investment Company Limited
+                    </div>
+                </div>
+            </div>
+
+            <script>window.onload = () => window.print();</script>
+        </body>
+        </html>`);
+        win.document.close();
+    }
 
     function openCaseUpdate(id) {
         const c = LX_EXT.cases.find(x => x.id === id);
@@ -1870,6 +1981,8 @@ function renderModernOverview() {
     window.lxDeleteTemplate = deleteTemplate;
     window.lxRenderModernOverview = renderModernOverview;
     window.lxLoadLegalExtensions = loadAllExtensions;
+    window.lxPrintCase = printCaseDocument;
+
 
     function boot() {
         injectExtensions();
