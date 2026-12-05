@@ -1105,11 +1105,14 @@
                     ${hd !== null && hd >= 0 && hd <= 14 ? `<br><span class="lx-pill orange">In ${hd}d</span>` : ''}
                 </td>
                 <td><span class="lx-pill ${st[1]}">${st[0]}</span></td>
-                <td>
+                <td style="text-align:right;white-space:nowrap;">
+                    <button type="button" class="action-btn primary" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;margin-right:4px;" onclick="lxOpenCaseDetails(${c.id})">👁️ Read Details</button>
+                    <button type="button" style="padding:5px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;font-size:12px;font-weight:700;margin-right:4px;" onclick="lxPrintCase(${c.id})" title="Print or Save as PDF">🖨️ PDF</button>
                     ${c.status === 'closed'
                         ? '<span class="lx-pill gray" style="padding:6px 10px;font-weight:700;">🔒 Closed</span>'
                         : `<button type="button" class="action-btn blue" style="padding:6px 11px;border-radius:7px;border:none;cursor:pointer;font-size:12px;background:#2563eb;color:#fff;" onclick="lxOpenCaseUpdate(${c.id})">✏️ Update</button>`}
                 </td>
+
             </tr>`;
         }).join('');
 
@@ -1294,94 +1297,446 @@
         }
     }
 
-    function printCaseDocument(id) {
-        const c = LX_EXT.cases.find(x => x.id === id);
-        if (!c) return;
+  // ================================================================
+// 🖨️ MODERN EXECUTIVE LEGAL CASE DOSSIER (PRINT / SAVE AS PDF)
+// ================================================================
+function printCaseDocument(id) {
+    const c = LX_EXT.cases.find(x => x.id === id);
+    if (!c) {
+        lxToast('⚠ Kesi haijapatikana.', 'error');
+        return;
+    }
 
-        const st = CASE_STATUS[c.status] || [c.status, 'gray'];
-        const isClosed = c.status === 'closed';
+    const st = CASE_STATUS[c.status] || [c.status, 'gray'];
+    const isClosed = c.status === 'closed';
 
-        const win = window.open('', '_blank');
-        if (!win) {
-            lxToast('⚠ Ruhusu pop-ups kwenye browser yako ili kupakua nyaraka.', 'warning');
-            return;
-        }
+    // Logo — tumia absolute URL
+    let logoUrl = '';
+    try {
+        logoUrl = new URL('assets/makdc-logo.jpg', window.location.href).href;
+    } catch (_) {
+        logoUrl = 'assets/makdc-logo.jpg';
+    }
 
-        win.document.write(`
-<!DOCTYPE html>
-<html>
+    // Rangi za status
+    const statusBg    = isClosed ? '#dcfce7' : '#dbeafe';
+    const statusColor = isClosed ? '#15803d' : '#1d4ed8';
+
+    // Jina la wakili
+    const lawyerName =
+        window.currentUser?.fullName ||
+        document.querySelector('.user-name, #sidebarUserName')?.textContent?.trim() ||
+        'Legal Counsel';
+
+    // Fungua dirisha
+    const win = window.open('', '_blank');
+    if (!win) {
+        lxToast('⚠ Ruhusu pop-ups kwenye browser yako ili kupakua nyaraka.', 'warning');
+        return;
+    }
+
+    // ============================================================
+    // HTML KAMILI
+    // ============================================================
+    win.document.write(`<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <title>Legal Dossier — ${E(c.caseNumber)}</title>
 <style>
-    body{font-family:'Times New Roman',Georgia,serif;max-width:780px;margin:32px auto;color:#111;line-height:1.6;padding:0 20px}
-    .hdr{text-align:center;border-bottom:3px double #0f172a;padding-bottom:14px;margin-bottom:20px}
-    .hdr h1{margin:0;font-size:20px;letter-spacing:.5px;text-transform:uppercase}
-    .hdr .sub{font-size:12px;color:#475569;font-family:Arial,sans-serif;margin-top:3px}
-    .doc-title{background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 14px;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:18px}
-    table{width:100%;border-collapse:collapse;margin-bottom:20px;font-family:Arial,sans-serif;font-size:12.5px}
-    th,td{border:1px solid #94a3b8;padding:9px 12px;text-align:left}
-    th{background:#f8fafc;width:24%;color:#334155;text-transform:uppercase;font-size:11px}
-    h4{font-family:Arial,sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#0f172a;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin:18px 0 8px}
-    .box{border:1px solid #cbd5e1;background:#fafafa;padding:14px 16px;border-radius:4px;white-space:pre-wrap;font-size:13.5px}
-    .stamp{margin-top:22px;padding:12px 16px;border:2px solid ${isClosed ? '#16a34a' : '#0288D1'};background:${isClosed ? '#f0fdf4' : '#f0f9ff'};font-family:Arial,sans-serif;font-size:12px}
-    .signs{margin-top:55px;display:flex;justify-content:space-between;gap:40px;font-family:Arial,sans-serif;font-size:12px}
-    .signs div{flex:1}
-    .line{border-top:1px solid #111;margin-top:42px;padding-top:6px}
-    @media print{body{margin:15px auto}.no-print{display:none}}
+    @page { size: A4; margin: 14mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Segoe UI', Inter, Arial, sans-serif;
+        color: #0f172a;
+        background: #e2e8f0;
+        margin: 0;
+        padding: 24px 12px;
+        line-height: 1.55;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .toolbar {
+        max-width: 800px;
+        margin: 0 auto 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #0f172a;
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(15,23,42,.2);
+    }
+    .toolbar span { font-size: 13px; font-weight: 700; }
+    .toolbar button {
+        background: linear-gradient(135deg, #0288D1, #01579B);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,.25);
+        padding: 8px 18px;
+        border-radius: 8px;
+        font-weight: 800;
+        font-size: 12.5px;
+        cursor: pointer;
+    }
+    .sheet {
+        max-width: 800px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 12px 35px rgba(15,23,42,.12);
+        overflow: hidden;
+        position: relative;
+    }
+    .watermark {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-32deg);
+        font-size: 58px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        color: rgba(15, 23, 42, 0.04);
+        pointer-events: none;
+        white-space: nowrap;
+        z-index: 0;
+    }
+    .banner {
+        background: linear-gradient(135deg, #0f172a 0%, #01579B 65%, #0288D1 100%);
+        color: #fff;
+        padding: 24px 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        border-bottom: 4px solid #d4af37;
+    }
+    .brand-left { display: flex; align-items: center; gap: 15px; }
+    .brand-left img {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2.5px solid #d4af37;
+        background: #fff;
+        padding: 2px;
+    }
+    .company-name { font-size: 18px; font-weight: 900; letter-spacing: .4px; margin: 0; }
+    .company-sub { font-size: 11.5px; color: #e0f2fe; margin-top: 2px; }
+    .dept-tag {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        background: rgba(212,175,55,.22);
+        color: #fde68a;
+        border: 1px solid rgba(212,175,55,.5);
+        padding: 3px 9px;
+        border-radius: 6px;
+    }
+    .doc-meta-right { text-align: right; font-size: 11.5px; }
+    .doc-meta-right .ref-code {
+        font-family: monospace;
+        font-size: 15px;
+        font-weight: 900;
+        background: rgba(255,255,255,.15);
+        padding: 4px 10px;
+        border-radius: 6px;
+        display: inline-block;
+        margin-bottom: 4px;
+    }
+
+    .content { padding: 26px 30px 30px; position: relative; z-index: 1; }
+
+    .doc-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    .doc-heading h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #0f172a;
+    }
+    .status-badge {
+        padding: 5px 13px;
+        border-radius: 99px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        background: ${statusBg};
+        color: ${statusColor};
+        border: 1px solid currentColor;
+    }
+
+    .kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .kpi-mini {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-top: 3px solid #0288D1;
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+    .kpi-mini span {
+        display: block;
+        font-size: 9.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #64748b;
+        letter-spacing: .5px;
+    }
+    .kpi-mini strong {
+        display: block;
+        font-size: 13px;
+        color: #0f172a;
+        margin-top: 3px;
+    }
+
+    .info-grid {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        font-size: 12.5px;
+    }
+    .info-grid th, .info-grid td {
+        border: 1px solid #cbd5e1;
+        padding: 9px 12px;
+        text-align: left;
+    }
+    .info-grid th {
+        background: #f1f5f9;
+        width: 22%;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #334155;
+        letter-spacing: .4px;
+    }
+
+    .section { margin-bottom: 18px; }
+    .sec-title {
+        font-size: 11.5px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: .7px;
+        color: #01579B;
+        margin-bottom: 7px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .sec-box {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #0288D1;
+        border-radius: 8px;
+        padding: 13px 16px;
+        font-size: 13px;
+        color: #1e293b;
+        white-space: pre-wrap;
+    }
+    .sec-box.resolution {
+        background: ${isClosed ? '#f0fdf4' : '#fffbeb'};
+        border-color: ${isClosed ? '#86efac' : '#fde68a'};
+        border-left-color: ${isClosed ? '#16a34a' : '#f59e0b'};
+    }
+
+    .cert-bar {
+        margin-top: 20px;
+        padding: 12px 16px;
+        border-radius: 10px;
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        font-size: 11.5px;
+        color: #0c4a6e;
+    }
+
+    .sign-row {
+        margin-top: 36px;
+        display: grid;
+        grid-template-columns: 1fr 1fr 140px;
+        gap: 24px;
+        align-items: end;
+    }
+    .sign-block { font-size: 11.5px; color: #334155; }
+    .sign-line {
+        border-top: 1.5px solid #0f172a;
+        margin-top: 44px;
+        padding-top: 6px;
+    }
+    .stamp-box {
+        height: 92px;
+        border: 1.5px dashed #94a3b8;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 9.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #94a3b8;
+        letter-spacing: .6px;
+    }
+
+    .doc-footer {
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        padding: 10px 30px;
+        font-size: 10.5px;
+        color: #64748b;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    @media print {
+        body { background: #fff; padding: 0; }
+        .toolbar { display: none !important; }
+        .sheet { box-shadow: none; border-radius: 0; max-width: 100%; }
+    }
 </style>
 </head>
 <body>
-    <div class="hdr">
-        <h1>MAK DC Investment Company Limited</h1>
-        <div class="sub">Makete District Council Special Purpose Vehicle (SPV) · P.O. Box Makete, Njombe, Tanzania</div>
-        <div class="sub" style="font-weight:700;color:#0f172a;">OFFICE OF THE LEGAL COUNSEL &amp; COMPLIANCE</div>
+    <div class="toolbar">
+        <span>📄 Official Legal Document Preview — ${E(c.caseNumber)}</span>
+        <button onclick="window.print()">🖨️ Print / Save as PDF</button>
     </div>
 
-    <div class="doc-title">
-        ${isClosed ? 'Official Legal Case Closure &amp; Resolution Record' : 'Official Legal Case &amp; Claim Dossier'} — ${E(c.caseNumber)}
-    </div>
+    <div class="sheet">
+        <div class="watermark">${isClosed ? 'CLOSED & RESOLVED' : 'LEGAL DOSSIER'}</div>
 
-    <table>
-        <tr><th>Case / Claim Ref</th><td>${E(c.caseNumber)}</td><th>Current Status</th><td>${E(st[0].toUpperCase())}</td></tr>
-        <tr><th>Matter Category</th><td>${E(CASE_CAT[c.category] || c.category)}</td><th>Date Registered</th><td>${dt(c.createdAt)}</td></tr>
-        <tr><th>Claimant / Party</th><td>${E(c.opposingParty)}</td><th>Linked Order ID</th><td>${E(c.orderId || 'N/A')}</td></tr>
-        <tr><th>Forum / Tribunal</th><td>${E(c.courtOrForum || 'Internal Legal Desk')}</td><th>Claim Exposure</th><td>${money(c.claimAmount)}</td></tr>
-        <tr><th>External Counsel</th><td>${E(c.externalCounsel || 'In-House Legal Counsel')}</td><th>${isClosed ? 'Date Concluded' : 'Next Hearing'}</th><td>${isClosed ? dt(c.updatedAt) : dt(c.nextHearingDate)}</td></tr>
-    </table>
+        <header class="banner">
+            <div class="brand-left">
+                <img src="${E(logoUrl)}" alt="MAK DC Logo" onerror="this.style.display='none'">
+                <div>
+                    <h1 class="company-name">MAK DC INVESTMENT COMPANY LIMITED</h1>
+                    <div class="company-sub">Makete District Council Special Purpose Vehicle (SPV) · P.O. Box Makete, Njombe, Tanzania</div>
+                    <span class="dept-tag">⚖️ Office of the Legal Counsel &amp; Compliance</span>
+                </div>
+            </div>
+            <div class="doc-meta-right">
+                <div class="ref-code">${E(c.caseNumber)}</div>
+                <div>Issued: <b>${dt(new Date())}</b></div>
+                <div>Classification: <b>Confidential</b></div>
+            </div>
+        </header>
 
-    <h4>1. Subject Matter</h4>
-    <div class="box">${E(c.title)}</div>
+        <div class="content">
+            <div class="doc-heading">
+                <h2>${isClosed ? 'Legal Case Closure &amp; Resolution Certificate' : 'Official Legal Case &amp; Claim Dossier'}</h2>
+                <span class="status-badge">${E(st[0])}</span>
+            </div>
 
-    <h4>2. Particulars of Claim / Statement of Facts</h4>
-    <div class="box">${E(c.summary || 'No detailed statement recorded.')}</div>
+            <!-- KPI STRIP -->
+            <div class="kpi-strip">
+                <div class="kpi-mini">
+                    <span>Matter Category</span>
+                    <strong>${E(CASE_CAT[c.category] || c.category)}</strong>
+                </div>
+                <div class="kpi-mini">
+                    <span>Claim Exposure</span>
+                    <strong>${money(c.claimAmount)}</strong>
+                </div>
+                <div class="kpi-mini">
+                    <span>Date Registered</span>
+                    <strong>${dt(c.createdAt)}</strong>
+                </div>
+                <div class="kpi-mini">
+                    <span>${isClosed ? 'Date Concluded' : 'Next Hearing'}</span>
+                    <strong>${isClosed ? dt(c.updatedAt) : dt(c.nextHearingDate)}</strong>
+                </div>
+            </div>
 
-    <h4>3. Legal Findings, Proceedings &amp; ${isClosed ? 'Final Resolution' : 'Current Action Note'}</h4>
-    <div class="box">${E(c.latestUpdate || 'Matter under active legal review.')}</div>
+            <!-- INFO GRID -->
+            <table class="info-grid">
+                <tr>
+                    <th>Claimant / Party</th>
+                    <td>${E(c.opposingParty)}</td>
+                    <th>Linked Order Ref</th>
+                    <td>${E(c.orderId || 'N/A')}</td>
+                </tr>
+                <tr>
+                    <th>Forum / Tribunal</th>
+                    <td>${E(c.courtOrForum || 'Internal Legal & Customer Resolution Desk')}</td>
+                    <th>Handling Counsel</th>
+                    <td>${E(c.externalCounsel || 'In-House Legal Counsel')}</td>
+                </tr>
+                <tr>
+                    <th>Origin / Source</th>
+                    <td colspan="3">${E(c.createdByName || 'Legal Department Registry')}</td>
+                </tr>
+            </table>
 
-    <div class="stamp">
-        <b>LEGAL CERTIFICATION:</b> This document is an official record generated from the MAK DC Investment Company Limited Legal Management System on ${dt(new Date())}.
-    </div>
+            <!-- SECTION 1 -->
+            <div class="section">
+                <div class="sec-title">📌 1. Subject Matter of Dispute / Claim</div>
+                <div class="sec-box">${E(c.title)}</div>
+            </div>
 
-    <div class="signs">
-        <div>
-            <div>Prepared &amp; Certified By:</div>
-            <div class="line">Legal Counsel</div>
-            <div style="font-size:11px;color:#64748b;margin-top:4px;">MAK DC Investment Company Limited</div>
+            <!-- SECTION 2 -->
+            <div class="section">
+                <div class="sec-title">📄 2. Particulars of Claim &amp; Statement of Facts</div>
+                <div class="sec-box">${E(c.summary || 'No detailed statement recorded.')}</div>
+            </div>
+
+            <!-- SECTION 3 -->
+            <div class="section">
+                <div class="sec-title">⚖️ 3. Legal Proceedings, Advisory &amp; ${isClosed ? 'Final Determination' : 'Action Taken'}</div>
+                <div class="sec-box ${isClosed ? 'resolution' : ''}">${E(c.latestUpdate || 'Matter under active legal review.')}</div>
+            </div>
+
+            <!-- CERTIFICATION -->
+            <div class="cert-bar">
+                🛡️ <b>OFFICIAL CERTIFICATION:</b> This legal dossier has been duly compiled and verified from the official digital registry of MAK DC Investment Company Limited. Any alteration invalidates this record.
+            </div>
+
+            <!-- SIGNATURES -->
+            <div class="sign-row">
+                <div class="sign-block">
+                    <div>Prepared &amp; Certified By:</div>
+                    <div class="sign-line">${E(lawyerName)}</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:4px;">Legal Counsel — MAK DC Investment Co. Ltd</div>
+                </div>
+                <div class="sign-block">
+                    <div>Noted &amp; Endorsed By:</div>
+                    <div class="sign-line">Managing Director / CEO</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:4px;">MAK DC Investment Co. Ltd</div>
+                </div>
+                <div class="stamp-box">
+                    Official<br>Company<br>Seal / Stamp
+                </div>
+            </div>
         </div>
-        <div>
-            <div>Noted / Approved By:</div>
-            <div class="line">Managing Director / CEO</div>
-            <div style="font-size:11px;color:#64748b;margin-top:4px;">MAK DC Investment Company Limited</div>
-        </div>
+
+        <footer class="doc-footer">
+            <span>MAK DC Investment Company Limited · "Quality service is our priority."</span>
+            <span>Ref: ${E(c.caseNumber)} · Page 1 of 1</span>
+        </footer>
     </div>
 
-    <script>window.onload = () => window.print();</script>
+    <script>
+        window.onload = () => setTimeout(() => window.print(), 350);
+    </script>
 </body>
 </html>`);
-        win.document.close();
-    }
 
+    win.document.close();
+}
     function openCaseUpdate(id) {
         const c = LX_EXT.cases.find(x => x.id === id);
         if (!c) return;
@@ -1948,7 +2303,32 @@
             target.style.boxShadow = '0 0 0 4px rgba(245,158,11,.35)';
             target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
-        // (tour overlay creation would follow here — truncated for brevity but should mirror original)
+               const card = document.createElement('div');
+        card.id = 'lxTourOverlay';
+        card.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:100005;max-width:390px;width:calc(100vw - 48px);background:#0f172a;color:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.18);';
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:.8px;">Hatua ${idx + 1} kati ya ${TOUR_STEPS.length}</span>
+                <button type="button" id="trStop" style="background:none;border:none;color:rgba(255,255,255,.65);cursor:pointer;font-size:12px;font-weight:700;">✕ Maliza</button>
+            </div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:6px;">${step.title}</div>
+            <div style="font-size:13px;color:rgba(255,255,255,.85);line-height:1.55;margin-bottom:16px;">${step.text}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+                <button type="button" id="trPrev" ${idx === 0 ? 'disabled' : ''} style="padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-weight:700;font-size:12px;cursor:pointer;opacity:${idx === 0 ? '.4' : '1'};">← Nyuma</button>
+                <button type="button" id="trNext" style="padding:8px 18px;border-radius:10px;border:none;background:#22c55e;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${idx === TOUR_STEPS.length - 1 ? '✅ Kamilisha' : 'Inayofuata →'}</button>
+            </div>`;
+        document.body.appendChild(card);
+
+        $('trStop').onclick = () => {
+            card.remove();
+            document.querySelectorAll('.lx-tour-highlight').forEach(el => {
+                el.style.outline = '';
+                el.style.boxShadow = '';
+                el.classList.remove('lx-tour-highlight');
+            });
+        };
+        $('trPrev').onclick = () => startInteractiveTour(idx - 1);
+        $('trNext').onclick = () => startInteractiveTour(idx + 1);
     }
 
     // ============================================================
@@ -1976,6 +2356,8 @@
     };
     window.lxDeleteTemplate    = deleteTemplate;
     window.lxOpenSystemGuide   = openSystemGuide;
+    window.lxPrintCase         = printCaseDocument;
+
 
     // ============================================================
     // 15. BOOT

@@ -2480,7 +2480,7 @@ async function openEditOrderModal(orderId) {
                                 <tbody id="editItemsBody"></tbody>
                             </table>
                             
-                            <button onclick="addEditItemRow()" style="padding:8px 18px; background:linear-gradient(135deg,#14b8a6,#0f766e); color:white; border:none; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; margin-bottom:18px;">➕ Add Item</button>
+                            <button onclick="addEditItemRow()" style="padding:8px 18px; background:linear-gradient(135deg,#0288D1,#01579B); color:white; border:none; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; margin-bottom:18px;">➕ Add Item</button>
                             
                             <div style="background:#f0f7f3; border-radius:12px; padding:16px 20px; margin-bottom:18px; border:1.5px solid #d1e0d9;">
                                 <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
@@ -2702,7 +2702,7 @@ async function viewOrder(orderId) {
         if (body) {
             body.innerHTML = `
                 <div style="text-align:center; padding:60px 20px;">
-                    <div style="display:inline-block; width:48px; height:48px; border:4px solid #e5e7eb; border-top-color:#0f766e; border-radius:50%; animation: spin 0.8s linear infinite;"></div>
+                    <div style="display:inline-block; width:48px; height:48px; border:4px solid #e5e7eb; border-top-color:#0288D1; border-radius:50%; animation: spin 0.8s linear infinite;"></div>
                     <div style="margin-top:16px; color:#64748b; font-size:13px; font-weight:600;">⏳ Loading order details...</div>
                 </div>
                 <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
@@ -2753,7 +2753,7 @@ function renderOrderView(order) {
         statusPill.textContent = (order.status || 'pending').toUpperCase();
         const colors = {
             'pending': 'background:#f59e0b;color:white;',
-            'ready-for-finance': 'background:#14b8a6;color:white;',
+            'ready-for-finance': 'background:#0288D1;color:white;',
             'awaiting-payment': 'background:#f59e0b;color:white;',
             'postpaid-approved': 'background:#4f46e5;color:white;',
             'paid': 'background:#22c55e;color:white;',
