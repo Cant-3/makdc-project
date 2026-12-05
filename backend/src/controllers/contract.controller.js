@@ -6,16 +6,13 @@
 //   Reject / Request changes -> Finance EDIT -> RESUBMIT (revision +1)
 // ================================================================
 const { prisma } = require('../config/database');
-
-// Jina la field ya Order inayoshikilia mkataba (kwenye DB ni column `contract_record_id`).
-// Kama kwenye schema.prisma yako ni tofauti, badilisha hapa tu.
+const emailSvc = require('../services/email.service');
 const ORDER_FK = 'contractId';
 
 class HttpError extends Error {
     constructor(status, message) { super(message); this.status = status; }
 }
 
-// ---------- helpers ----------
 const LIGHT_FIELDS = [
     'id', 'contractId', 'revision', 'type', 'category', 'party', 'customerPhone', 'customerEmail',
     'value', 'creditLimit', 'paymentTermsDays', 'startDate', 'endDate', 'details', 'status',
@@ -306,6 +303,8 @@ const createContract = handle(async (req, res) => {
     await notifyRoles(['Lawyer'], '📄 New contract for review',
         `${contract.contractId} — ${contract.party} (oda ${order.orderId}) imewasilishwa na ${a.name} (Finance).`, 'lawyer-dashboard.html');
     res.status(201).json(decorate(contract));
+    emailSvc.sendLegalContractReviewAlert(contract).catch(e => console.error('Email Error (Lawyer Contract):', e.message));
+
 });
 
 // ================================================================
@@ -434,6 +433,8 @@ const sendToManager = handle(async (req, res) => {
     await notifyRoles(['Manager'], '⚖️ Contract awaiting verification',
         `${after.contractId} — ${after.party} (risk: ${after.riskLevel}) imechambuliwa na Legal.`, 'manager-dashboard.html');
     res.json(after);
+    emailSvc.sendContractToManagerAlert(after).catch(e => console.error('Email Error (Manager Contract):', e.message));
+
 });
 
 // ================================================================
@@ -494,6 +495,8 @@ const resubmit = handle(async (req, res) => {
     await notifyRoles(['Lawyer'], '📄 Contract resubmitted',
         `${after.contractId} — ${after.party} imetumwa upya na ${a.name} (revision ${before.revision + 1}): ${note}`, 'lawyer-dashboard.html');
     res.json({ ...after, revision: before.revision + 1 });
+    emailSvc.sendLegalContractReviewAlert(after).catch(e => console.error('Email Error (Lawyer Resubmit):', e.message));
+
 });
 
 // ================================================================
@@ -534,6 +537,7 @@ const managerDecision = handle(async (req, res) => {
         });
         await notifyRoles(['Lawyer'], '↩️ Manager returned a contract', `${after.contractId} — ${after.party}: ${notes}`, 'lawyer-dashboard.html');
         return res.json(after);
+        emailSvc.sendContractToCEOAlert(after).catch(e => console.error('Email Error (CEO Contract):', e.message));
     }
     throw new HttpError(400, 'Decision must be "verify" or "return".');
 });
@@ -564,6 +568,15 @@ const ceoDecision = handle(async (req, res) => {
         });
         await notifyRoles(['Lawyer'], '↩️ CEO returned a contract', `${after.contractId} — ${after.party}: ${notes}`, 'lawyer-dashboard.html');
         return res.json(after);
+        if (process.env.FINANCE_EMAIL) {
+        emailSvc.sendPaymentApprovedAlert({
+            reference: after.contractId,
+            vendor: after.party,
+            amount: after.value || 0
+        }
+).catch(e => console.error('Email Error (Finance Contract Approved):', e.message));
+}
+
     }
     throw new HttpError(400, 'Decision must be "approve" or "return".');
 });

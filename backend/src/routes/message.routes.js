@@ -3,6 +3,8 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const { authenticate } = require('../middleware/auth');
+const emailSvc = require('../services/email.service');
+
 
 // ================================================================
 // HELPERS
@@ -149,6 +151,17 @@ router.post('/', authenticate, async (req, res) => {
             );
 
             createdMessages.push(newMessage);
+            if (receiverUser.email) {
+                emailSvc.sendInternalMailEmailAlert({
+                    toEmail: receiverUser.email,
+                    toName: receiverUser.fullName,
+                    senderName: sender.fullName,
+                    subject: subject.trim(),
+                    isMinute: !!isMinute,
+                    priority: priority || 'normal'
+                }).catch(e => console.error('Email Error (Internal Mail):', e.message));
+            }
+
         }
 
         res.status(201).json({ success: true, count: createdMessages.length, messages: createdMessages });
@@ -396,6 +409,24 @@ router.put('/:id/attend', authenticate, async (req, res) => {
 
         const action = (assignTo && assignTo.length > 0) ? 'assigned' : 'attended';
         await recordAttendance(messageId, req.user, action, comment || 'Attended', assignTo || null);
+        if (assignTo && assignTo.length > 0) {
+            const assignedUsers = await prisma.user.findMany({
+                where: { id: { in: assignTo } },
+                select: { email: true, fullName: true }
+            });
+            for (const u of assignedUsers) {
+                if (u.email) {
+                    emailSvc.sendInternalMailEmailAlert({
+                        toEmail: u.email,
+                        toName: u.fullName,
+                        senderName: req.user.fullName,
+                        subject: `[Assigned] ${message.subject}`,
+                        isMinute: true,
+                        priority: message.priority || 'high'
+                    }).catch(e => console.error('Email Error (Minute Assign):', e.message));
+                }
+            }
+        }
 
         res.json({ success: true, message: updated });
     } catch (error) {
@@ -499,6 +530,16 @@ router.post('/:id/reply', authenticate, async (req, res) => {
 
         await recordAttendance(originalId, req.user, 'replied', `Replied: ${body.substring(0, 100)}`);
         await recordAttendance(reply.id, req.user, 'created', `Reply to message #${originalId}`);
+        if (receiverUser?.email) {
+            emailSvc.sendInternalMailEmailAlert({
+                toEmail: receiverUser.email,
+                toName: receiverUser.fullName,
+                senderName: req.user.fullName,
+                subject: reply.subject,
+                isMinute: false,
+                priority: original.priority || 'normal'
+            }).catch(e => console.error('Email Error (Reply):', e.message));
+        }
 
         res.status(201).json({ success: true, reply });
     } catch (error) {

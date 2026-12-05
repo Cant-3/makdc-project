@@ -422,6 +422,13 @@
 
         try {
             const msg = await API.getInternalMailById(id);
+            if (msg.hasAttachments && (!msg.attachments || !msg.attachments.length)) {
+                try {
+                    const attRes = await API.get(`/messages/${id}/attachments`);
+                    msg.attachments = attRes?.attachments || [];
+                } catch (_) {}
+            }
+
             if (!msg) throw new Error('Message not found');
             IMP.current = msg;
             if (!window.mailCache) window.mailCache = {};
