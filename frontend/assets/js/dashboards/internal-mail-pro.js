@@ -947,8 +947,6 @@
             }
         };
     }
-
-
     // Expose globals
     window.switchMailBox = switchBox;
     window.viewMailDetail = viewDetail;

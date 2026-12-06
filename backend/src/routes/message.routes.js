@@ -41,6 +41,59 @@ async function recordAttendance(messageId, user, action, comment = null, assigne
     });
 }
 
+
+// Mtu anaruhusiwa kugusa ujumbe tu kama ni mtumaji, mpokeaji, CC au aliyekabidhiwa
+// (sheria ile ile inayotumika kwenye GET /:id)
+function isParticipant(message, userId) {
+    return message.senderId === userId
+        || message.receiverId === userId
+        || (message.ccIds || []).includes(userId)
+        || (message.assignedTo || []).includes(userId);
+}
+
+// Inapakia ujumbe na kukagua ruhusa; ikishindwa inajibu yenyewe na kurudisha null
+async function guardMessage(req, res, extraSelect = {}) {
+    const id = parseInt(req.params.id);
+    if (!Number.isInteger(id)) { res.status(400).json({ error: 'Invalid message id' }); return null; }
+    const message = await prisma.internalMessage.findUnique({
+        where: { id },
+        select: { id: true, senderId: true, receiverId: true, ccIds: true, assignedTo: true, ...extraSelect }
+    });
+    if (!message) { res.status(404).json({ error: 'Message not found' }); return null; }
+    if (!isParticipant(message, req.user.userId)) { res.status(403).json({ error: 'Unauthorized' }); return null; }
+    return message;
+}
+
+// Tuma email ya Internal Mail kwa orodha ya watumiaji (kila mmoja mara moja tu).
+// Anayerukwa (hana email / si Active) anarudishwa kwenye `notEmailed` ili mtumaji ajue.
+async function emailUsers(ids, info, opts = {}) {
+    const result = { sent: [], notEmailed: [] };
+    const unique = [...new Set((ids || []).filter(Boolean))];
+    if (!unique.length) return result;
+    try {
+        const users = await prisma.user.findMany({
+            where: { id: { in: unique } },
+            select: { id: true, fullName: true, email: true, status: true }
+        });
+        for (const u of users) {
+            const active = String(u.status || '').toLowerCase() === 'active';
+            const email = String(u.email || '').trim();
+            if (!active || !email) { result.notEmailed.push(u.fullName); continue; }
+            result.sent.push(u.fullName);
+            emailSvc.sendInternalMailEmailAlert({
+                toEmail: email,
+                toName: u.fullName,
+                ...info,
+                subject: opts.subjectPrefix ? `${opts.subjectPrefix} ${info.subject}` : info.subject,
+                note: opts.note
+            }).catch(e => console.error('Email Error (Internal Mail):', e.message));
+        }
+    } catch (e) {
+        console.error('Email notify error:', e.message);
+    }
+    return result;
+}
+
 // ================================================================
 // ROUTES
 // ================================================================
@@ -138,7 +191,11 @@ router.post('/', authenticate, async (req, res) => {
         const assigneeUsers = await getUsersByIds(assigneeIds);
         const assigneeNames = assigneeUsers.map(u => u.fullName);
 
-        for (const receiverId of receivers) {
+        // CC pia hupata nakala kwenye Inbox yao (vinginevyo hawaoni ujumbe)
+        const ccOnly = (cc || []).filter(id => !receivers.includes(id) && id !== sender.userId);
+        const targets = [...receivers, ...ccOnly];
+
+        for (const receiverId of targets) {
             const receiverUser = await prisma.user.findUnique({ where: { id: receiverId } });
             if (!receiverUser) continue;
 
@@ -175,20 +232,26 @@ router.post('/', authenticate, async (req, res) => {
             );
 
             createdMessages.push(newMessage);
-            if (receiverUser.email) {
-                emailSvc.sendInternalMailEmailAlert({
-                    toEmail: receiverUser.email,
-                    toName: receiverUser.fullName,
-                    senderName: sender.fullName,
-                    subject: subject.trim(),
-                    isMinute: !!isMinute,
-                    priority: priority || 'normal'
-                }).catch(e => console.error('Email Error (Internal Mail):', e.message));
-            }
-
         }
 
-        res.status(201).json({ success: true, count: createdMessages.length, messages: createdMessages });
+        // Email: To, CC na waliokabidhiwa Minute (ambao si wapokeaji) — kila mmoja mara moja
+        const delivered = new Set(createdMessages.map(m => m.receiverId));
+        const mailInfo = { senderName: sender.fullName, subject: subject.trim(), isMinute: !!isMinute, priority: priority || 'normal' };
+        const mailTo = await emailUsers(receivers.filter(id => delivered.has(id)), mailInfo);
+        const mailCc = await emailUsers(ccOnly.filter(id => delivered.has(id)), mailInfo,
+            { note: 'Umewekwa kama nakala (CC) kwenye ujumbe huu.' });
+        const mailAssigned = isMinute
+            ? await emailUsers((assignedTo || []).filter(id => !delivered.has(id) && id !== sender.userId), mailInfo,
+                { note: 'Umekabidhiwa kutekeleza Minute hii.' })
+            : { notEmailed: [] };
+        const notEmailed = [...mailTo.notEmailed, ...mailCc.notEmailed, ...mailAssigned.notEmailed];
+
+        res.status(201).json({
+            success: true,
+            count: createdMessages.filter(m => receivers.includes(m.receiverId)).length,
+            messages: createdMessages,
+            ...(notEmailed.length && { notEmailed })   // majina ya wasiopata email (hawana email / si Active)
+        });
     } catch (error) {
         console.error('Send message error:', error);
         res.status(500).json({ error: 'Failed to send message: ' + error.message });
@@ -309,16 +372,9 @@ router.get('/list', authenticate, async (req, res) => {
 // 4b. VUTA ATTACHMENTS PEKEE
 router.get('/:id/attachments', authenticate, async (req, res) => {
     try {
-        const message = await prisma.internalMessage.findUnique({
-            where: { id: parseInt(req.params.id) },
-            select: { attachments: true, hasAttachments: true }
-        });
-
-        if (!message) return res.status(404).json({ error: 'Message not found' });
-
-        const safeAttachments = Array.isArray(message.attachments) ? message.attachments : [];
-        
-        res.json({ attachments: safeAttachments });
+        const message = await guardMessage(req, res, { attachments: true });
+        if (!message) return;
+        res.json({ attachments: Array.isArray(message.attachments) ? message.attachments : [] });
     } catch (error) {
         console.error('Attachments error:', error);
         res.status(500).json({ error: 'Failed to fetch attachments: ' + error.message });
@@ -380,10 +436,15 @@ router.get('/:id', authenticate, async (req, res) => {
 // 5. MARK AS READ
 router.put('/:id/read', authenticate, async (req, res) => {
     try {
-        await prisma.internalMessage.update({
-            where: { id: parseInt(req.params.id) },
-            data: { status: 'read', readAt: new Date() }
-        });
+        const message = await guardMessage(req, res);
+        if (!message) return;
+        // Ni mpokeaji tu anayebadilisha "unread" -> "read"; hali nyingine (in-progress/closed) haziguswi
+        if (message.receiverId === req.user.userId) {
+            await prisma.internalMessage.updateMany({
+                where: { id: message.id, status: 'unread' },
+                data: { status: 'read', readAt: new Date() }
+            });
+        }
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Failed to mark as read: ' + error.message });
@@ -434,22 +495,11 @@ router.put('/:id/attend', authenticate, async (req, res) => {
         const action = (assignTo && assignTo.length > 0) ? 'assigned' : 'attended';
         await recordAttendance(messageId, req.user, action, comment || 'Attended', assignTo || null);
         if (assignTo && assignTo.length > 0) {
-            const assignedUsers = await prisma.user.findMany({
-                where: { id: { in: assignTo } },
-                select: { email: true, fullName: true }
-            });
-            for (const u of assignedUsers) {
-                if (u.email) {
-                    emailSvc.sendInternalMailEmailAlert({
-                        toEmail: u.email,
-                        toName: u.fullName,
-                        senderName: req.user.fullName,
-                        subject: `[Assigned] ${message.subject}`,
-                        isMinute: true,
-                        priority: message.priority || 'high'
-                    }).catch(e => console.error('Email Error (Minute Assign):', e.message));
-                }
-            }
+            await emailUsers(
+                assignTo.filter(id => id !== req.user.userId),
+                { senderName: req.user.fullName, subject: message.subject, isMinute: !!message.isMinute, priority: message.priority || 'normal' },
+                { subjectPrefix: '[Assigned]', note: `Umekabidhiwa kazi hii na ${req.user.fullName}.` }
+            );
         }
 
         res.json({ success: true, message: updated });
@@ -501,6 +551,20 @@ router.put('/:id/close', authenticate, async (req, res) => {
 
         // Rekodi kwenye attendance
         await recordAttendance(messageId, req.user, 'closed', comment || 'Closed', assignTo || null);
+
+        // Email: waliokabidhiwa upya wakati wa kufunga + aliyeunda ujumbe (kumjulisha umefungwa)
+        const closeInfo = { senderName: req.user.fullName, subject: message.subject, isMinute: !!message.isMinute, priority: message.priority || 'normal' };
+        if (assignTo && assignTo.length > 0) {
+            await emailUsers(
+                assignTo.filter(id => id !== req.user.userId && id !== message.senderId),
+                closeInfo,
+                { subjectPrefix: '[Assigned]', note: `Umekabidhiwa kazi hii na ${req.user.fullName}.` }
+            );
+        }
+        if (message.senderId !== req.user.userId) {
+            await emailUsers([message.senderId], closeInfo,
+                { subjectPrefix: '[Closed]', note: `${req.user.fullName} amefunga ujumbe huu.${comment ? ` Maoni: ${comment}` : ''}` });
+        }
         
         res.json({ success: true });
     } catch (error) {
@@ -528,44 +592,51 @@ router.post('/:id/reply', authenticate, async (req, res) => {
         const receiverIds = Array.from(replyReceivers);
         if (receiverIds.length === 0) return res.status(400).json({ error: 'No recipients for reply' });
 
-        const receiverUser = await prisma.user.findUnique({ where: { id: receiverIds[0] } });
-
-        const reply = await prisma.internalMessage.create({
-            data: {
-                senderId: req.user.userId,
-                senderName: req.user.fullName,
-                senderRole: req.user.role,
-                receiverId: receiverIds[0],
-                receiverName: receiverUser?.fullName || 'Group',
-                ccIds: receiverIds.slice(1),
-                subject: original.subject.startsWith('Re:') ? original.subject : `Re: ${original.subject}`,
-                body: body.trim(),
-                type: original.type,
-                priority: original.priority,
-                attachments: attachments || [],
-                hasAttachments: (attachments || []).length > 0,
-                isMinute: false,
-                replyToId: originalId,
-                status: 'unread',
-                assignedTo: original.assignedTo || [],
-                assignedToNames: original.assignedToNames || []
-            }
+        const receiverUsers = await prisma.user.findMany({
+            where: { id: { in: receiverIds } },
+            select: { id: true, fullName: true }
         });
+        const nameOf = id => receiverUsers.find(u => u.id === id)?.fullName || 'User';
+        const subject = original.subject.startsWith('Re:') ? original.subject : `Re: ${original.subject}`;
 
-        await recordAttendance(originalId, req.user, 'replied', `Replied: ${body.substring(0, 100)}`);
-        await recordAttendance(reply.id, req.user, 'created', `Reply to message #${originalId}`);
-        if (receiverUser?.email) {
-            emailSvc.sendInternalMailEmailAlert({
-                toEmail: receiverUser.email,
-                toName: receiverUser.fullName,
-                senderName: req.user.fullName,
-                subject: reply.subject,
-                isMinute: false,
-                priority: original.priority || 'normal'
-            }).catch(e => console.error('Email Error (Reply):', e.message));
+        // Nakala moja kwa kila mpokeaji (kama POST /), ili wote waione kwenye Inbox yao
+        const replies = [];
+        for (const receiverId of receiverIds) {
+            const copy = await prisma.internalMessage.create({
+                data: {
+                    senderId: req.user.userId,
+                    senderName: req.user.fullName,
+                    senderRole: req.user.role,
+                    receiverId,
+                    receiverName: nameOf(receiverId),
+                    ccIds: receiverIds.filter(id => id !== receiverId),
+                    subject,
+                    body: body.trim(),
+                    type: original.type,
+                    priority: original.priority,
+                    attachments: attachments || [],
+                    hasAttachments: (attachments || []).length > 0,
+                    isMinute: false,
+                    replyToId: originalId,
+                    status: 'unread',
+                    assignedTo: original.assignedTo || [],
+                    assignedToNames: original.assignedToNames || []
+                }
+            });
+            await recordAttendance(copy.id, req.user, 'created', `Reply to message #${originalId}`);
+            replies.push(copy);
         }
+        await recordAttendance(originalId, req.user, 'replied', `Replied: ${body.substring(0, 100)}`);
 
-        res.status(201).json({ success: true, reply });
+        const mail = await emailUsers(receiverIds,
+            { senderName: req.user.fullName, subject, isMinute: false, priority: original.priority || 'normal' });
+
+        res.status(201).json({
+            success: true,
+            reply: replies[0],
+            replies,
+            ...(mail.notEmailed.length && { notEmailed: mail.notEmailed })
+        });
     } catch (error) {
         console.error('Reply error:', error);
         res.status(500).json({ error: 'Failed to reply: ' + error.message });
@@ -575,12 +646,10 @@ router.post('/:id/reply', authenticate, async (req, res) => {
 // 9. STAR
 router.put('/:id/star', authenticate, async (req, res) => {
     try {
-        const messageId = parseInt(req.params.id);
-        const message = await prisma.internalMessage.findUnique({ where: { id: messageId } });
-        if (!message) return res.status(404).json({ error: 'Message not found' });
-
+        const message = await guardMessage(req, res, { isStarred: true });
+        if (!message) return;
         await prisma.internalMessage.update({
-            where: { id: messageId },
+            where: { id: message.id },
             data: { isStarred: !message.isStarred }
         });
         res.json({ success: true, isStarred: !message.isStarred });
@@ -592,12 +661,10 @@ router.put('/:id/star', authenticate, async (req, res) => {
 // 10. ARCHIVE
 router.put('/:id/archive', authenticate, async (req, res) => {
     try {
-        const messageId = parseInt(req.params.id);
-        const message = await prisma.internalMessage.findUnique({ where: { id: messageId } });
-        if (!message) return res.status(404).json({ error: 'Message not found' });
-
+        const message = await guardMessage(req, res, { isArchived: true });
+        if (!message) return;
         await prisma.internalMessage.update({
-            where: { id: messageId },
+            where: { id: message.id },
             data: { isArchived: !message.isArchived }
         });
         res.json({ success: true, isArchived: !message.isArchived });
@@ -609,8 +676,13 @@ router.put('/:id/archive', authenticate, async (req, res) => {
 // 11. DELETE
 router.delete('/:id', authenticate, async (req, res) => {
     try {
+        const message = await guardMessage(req, res);
+        if (!message) return;
+        if (message.senderId !== req.user.userId && message.receiverId !== req.user.userId) {
+            return res.status(403).json({ error: 'Only the sender or receiver can delete this message' });
+        }
         await prisma.internalMessage.update({
-            where: { id: parseInt(req.params.id) },
+            where: { id: message.id },
             data: { isDeleted: true }
         });
         res.json({ success: true });

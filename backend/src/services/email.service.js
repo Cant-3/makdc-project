@@ -2,7 +2,16 @@
 // MAK DC INVESTMENT — EMAIL SERVICE
 // ================================================================
 const { Resend } = require('resend');
-const resend = new Resend(process.env.RESEND_API_KEY);
+
+// Client huundwa wakati wa kutuma (lazy). Kama RESEND_API_KEY haipo, seva haianguki
+// wakati wa kuanza; kila email inaandika kosa lililo wazi badala yake.
+let _resend = null;
+function getResend() {
+    if (_resend) return _resend;
+    if (!process.env.RESEND_API_KEY) return null;
+    _resend = new Resend(process.env.RESEND_API_KEY);
+    return _resend;
+}
 
 const SITE = 'https://makdcinvestments.co.tz';
 const PORTAL_URL = `${SITE}/customer-portal.html`;
@@ -39,20 +48,129 @@ const isCompanyDelivery = o => ['Company Delivery', 'company'].includes(o.delive
 const agreedFee = o => o.transportFeeStatus === 'agreed' ? Number(o.transportFee || 0) : 0;
 const orderTotal = o => Number(o.totalAmount || 0) + agreedFee(o);
 
-// Resend huweka kikomo cha maombi kwa sekunde, hivyo barua zinatumwa moja moja
+// ================================================================
+// WAPOKEAJI WA ALERTS
+// Kila alert ina "ufunguo" wa idara (mf. 'SALES_EMAIL'). Wapokeaji ni mchanganyiko wa:
+//   1. Anwani kwenye .env (zaidi ya moja zinaruhusiwa, zitenganishwe kwa koma): SALES_EMAIL=a@x.com,b@x.com
+//   2. Watumiaji Active wa database wenye role iliyoorodheshwa kwenye NOTIFY_ROLES_<UFUNGUO>
+//      mf. NOTIFY_ROLES_SALES_EMAIL=Sales,Sales Officer   (majina ya role lazima yalingane kabisa)
+// Kama NOTIFY_ROLES_* haijawekwa, mfumo unatumia .env tu (tabia ya zamani).
+// ================================================================
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const splitList = v => (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/))
+    .map(s => String(s || '').trim()).filter(Boolean);
+const uniqueEmails = list => {
+    const seen = new Set();
+    return (list || []).filter(address => {
+        const key = String(address || '').trim().toLowerCase();
+        if (!EMAIL_RE.test(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+
+let _prisma;
+function getPrisma() {
+    if (_prisma === undefined) {
+        try {
+            const { PrismaClient } = require('@prisma/client');
+            _prisma = new PrismaClient();
+        } catch (err) {
+            console.warn('⚠️ Prisma haipatikani kwenye email_service, nitatumia .env pekee:', err.message);
+            _prisma = null;
+        }
+    }
+    return _prisma;
+}
+
+const ROLE_CACHE_MS = 60 * 1000;
+let activeUsersCache = { at: 0, users: [] };
+
+async function activeUsers() {
+    if (Date.now() - activeUsersCache.at < ROLE_CACHE_MS) return activeUsersCache.users;
+    const prisma = getPrisma();
+    if (!prisma) return [];
+    const users = await prisma.user.findMany({ select: { email: true, role: true, status: true } });
+    activeUsersCache = {
+        at: Date.now(),
+        users: users.filter(u => u.email && String(u.status || '').toLowerCase() === 'active')
+    };
+    return activeUsersCache.users;
+}
+
+async function emailsFromRoles(envKey) {
+    const configured = String(process.env[`NOTIFY_ROLES_${envKey}`] || '')
+        .split(',').map(r => r.trim().toLowerCase()).filter(Boolean);
+    if (!configured.length) return [];
+    const users = await activeUsers();
+    return users.filter(u => configured.includes(String(u.role || '').toLowerCase())).map(u => u.email);
+}
+
+async function recipients(envKey) {
+    const fromEnv = splitList(process.env[envKey]);
+    let fromRoles = [];
+    try { fromRoles = await emailsFromRoles(envKey); }
+    catch (err) { console.error(`❌ Imeshindwa kusoma wapokeaji wa ${envKey} kutoka database:`, err.message); }
+    return uniqueEmails([...fromEnv, ...fromRoles]);
+}
+
+// dest('SALES_EMAIL')                    -> wapokeaji wa Mauzo
+// destFirst('QA_EMAIL','MANAGER_EMAIL')  -> wa kwanza wenye wapokeaji (fallback)
+// destAll('CEO_EMAIL','PRODUCTION_EMAIL')-> wote kwa pamoja (kwa CC)
+const dest = envKey => recipients(envKey);
+const destFirst = async (...keys) => {
+    for (const key of keys) {
+        const list = await recipients(key);
+        if (list.length) return list;
+    }
+    return [];
+};
+const destAll = async (...keys) => uniqueEmails((await Promise.all(keys.map(recipients))).flat());
+
+// ================================================================
+// KUTUMA (Resend huweka kikomo cha maombi kwa sekunde, hivyo barua zinatumwa moja moja)
+// Makosa ya muda mfupi (429 / 5xx / mtandao) yanarudiwa mara 3 kabla ya kukata tamaa.
+// ================================================================
+const MAX_ATTEMPTS = 3;
+const RETRYABLE_NAMES = new Set(['rate_limit_exceeded', 'application_error', 'internal_server_error']);
+const isRetryable = e => !!e && (e.statusCode === 429 || e.statusCode >= 500 || RETRYABLE_NAMES.has(e.name));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 let queue = Promise.resolve();
 
 function send(label, message) {
     const job = queue.then(async () => {
-        try {
-            const { data, error } = await resend.emails.send(message);
-            if (error) console.error(`❌ Email Error (${label}):`, error);
-            else console.log(`✅ Email imetumwa (${label}):`, data?.id);
-        } catch (err) {
-            console.error(`❌ Kosa la mfumo (${label}):`, err.message);
+        const client = getResend();
+        if (!client) {
+            console.error(`❌ Email haikutumwa (${label}): RESEND_API_KEY haipo kwenye .env`);
+            return { ok: false, error: 'RESEND_API_KEY missing' };
+        }
+        for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                const { data, error } = await client.emails.send(message);
+                if (!error) {
+                    console.log(`✅ Email imetumwa (${label}):`, data?.id);
+                    return { ok: true, id: data?.id };
+                }
+                if (isRetryable(error) && attempt < MAX_ATTEMPTS) {
+                    console.warn(`⚠️ Email (${label}) jaribio ${attempt} limeshindwa (${error.name || error.statusCode}), narudia...`);
+                    await sleep(1500 * attempt);
+                    continue;
+                }
+                console.error(`❌ Email Error (${label}):`, error);
+                return { ok: false, error };
+            } catch (err) {
+                if (attempt < MAX_ATTEMPTS) {
+                    console.warn(`⚠️ Kosa la mtandao (${label}) jaribio ${attempt}: ${err.message}. Narudia...`);
+                    await sleep(1500 * attempt);
+                    continue;
+                }
+                console.error(`❌ Kosa la mfumo (${label}):`, err.message);
+                return { ok: false, error: err.message };
+            }
         }
     });
-    queue = job.then(() => new Promise(resolve => setTimeout(resolve, 600)));
+    queue = job.then(() => sleep(600));
     return job;
 }
 
@@ -330,9 +448,18 @@ function buildCustomerEmail(order, event, extra = {}) {
 }
 
 async function sendCustomerUpdate(order, event, extra) {
-    if (!order?.email) return;
-    const { subject, html } = buildCustomerEmail(order, event, extra);
-    await send(`Mteja: ${event}`, { from: FROM_CUSTOMER, to: [order.email], subject, html });
+    const address = String(order?.email || '').trim();
+    if (!address) return;
+    if (!EMAIL_RE.test(address)) {
+        console.warn(`⚠️ Email ya mteja si sahihi ("${address}") — haijatumwa (${event}, ${order?.orderId || '-'})`);
+        return;
+    }
+    try {
+        const { subject, html } = buildCustomerEmail(order, event, extra);
+        await send(`Mteja: ${event}`, { from: FROM_CUSTOMER, to: [address], subject, html });
+    } catch (err) {
+        console.error(`❌ Imeshindwa kuandaa email ya mteja (${event}):`, err.message);
+    }
 }
 
 const sendCustomerReceipt = order => sendCustomerUpdate(order, 'received');
@@ -340,79 +467,87 @@ const sendCustomerReceipt = order => sendCustomerUpdate(order, 'received');
 // ================================================================
 // JUMBE ZA WAFANYAKAZI
 // ================================================================
-async function sendWorkflowEmail({ to, cc, subject, title, message, order, actionUrl, actionText, badgeColor, theme }) {
-    if (!to) {
-        console.warn(`⚠️ Barua pepe ya mpokeaji haipo kwa ajili ya: ${title}. Haijatumwa.`);
-        return;
+async function sendWorkflowEmail({ to, cc, subject, title, message, order = {}, actionUrl, actionText, badgeColor, theme }) {
+    try {
+        // `to` na `cc` zinaweza kuwa string, orodha ya koma, array, au Promise (kutoka dest())
+        const toList = uniqueEmails(splitList(await to));
+        if (!toList.length) {
+            console.warn(`⚠️ Hakuna mpokeaji halali kwa ajili ya: ${title}. Haijatumwa. (Angalia .env au NOTIFY_ROLES_*)`);
+            return;
+        }
+        const ccRaw = cc === undefined ? await recipients('CEO_EMAIL') : splitList(await cc);
+        const toKeys = new Set(toList.map(a => a.toLowerCase()));
+        const copies = uniqueEmails(ccRaw).filter(a => !toKeys.has(a.toLowerCase()));
+        const company = order.deliveryType && isCompanyDelivery(order);
+
+        const body = paragraph(`Kwa heshima, <b>${esc(title)}</b>,`)
+            + paragraph(esc(message))
+            + details([
+                ['Namba ya kumbukumbu', esc(order.orderId)],
+                order.customerName && ['Mhusika', esc(order.customerName)],
+                order.phone && ['Simu', esc(order.phone)],
+                order.deliveryType && ['Delivery', esc(order.deliveryType)],
+                company && ['Usafiri', order.transportFeeStatus === 'agreed' ? money(order.transportFee) : 'Bado haujakubaliwa'],
+                order.hasProductionItems && ['Uzalishaji', '⏳ Ina bidhaa za kuandaliwa (siku 10 au chini)'],
+                Number(order.totalAmount) > 0 && ['Jumla', money(orderTotal(order))]
+            ])
+            + (order.items?.length ? heading('Bidhaa') + itemsTable(order.items) : '');
+
+        await send(`${title} · ${order.orderId}`, {
+            from: theme === 'executive' ? FROM_EXECUTIVE : FROM_SYSTEM,
+            to: toList,
+            ...(copies.length && { cc: copies }),
+            subject,
+            html: layout({
+                theme, preheader: message, badge: title, badgeColor,
+                title: subject.replace(/^[^\p{L}\p{N}]+/u, ''), body,
+                action: { url: actionUrl, text: actionText }
+            })
+        });
+    } catch (err) {
+        console.error(`❌ Imeshindwa kuandaa email ya wafanyakazi (${title}):`, err.message);
     }
-    const copies = [...new Set(cc || [process.env.CEO_EMAIL])].filter(address => address && address !== to);
-    const company = order.deliveryType && isCompanyDelivery(order);
-
-    const body = paragraph(`Kwa heshima, <b>${esc(title)}</b>,`)
-        + paragraph(esc(message))
-        + details([
-            ['Namba ya kumbukumbu', esc(order.orderId)],
-            order.customerName && ['Mhusika', esc(order.customerName)],
-            order.phone && ['Simu', esc(order.phone)],
-            order.deliveryType && ['Delivery', esc(order.deliveryType)],
-            company && ['Usafiri', order.transportFeeStatus === 'agreed' ? money(order.transportFee) : 'Bado haujakubaliwa'],
-            order.hasProductionItems && ['Uzalishaji', '⏳ Ina bidhaa za kuandaliwa (siku 10 au chini)'],
-            Number(order.totalAmount) > 0 && ['Jumla', money(orderTotal(order))]
-        ])
-        + (order.items?.length ? heading('Bidhaa') + itemsTable(order.items) : '');
-
-    await send(`${title} · ${order.orderId}`, {
-        from: theme === 'executive' ? FROM_EXECUTIVE : FROM_SYSTEM,
-        to: [to],
-        ...(copies.length && { cc: copies }),
-        subject,
-        html: layout({
-            theme, preheader: message, badge: title, badgeColor,
-            title: subject.replace(/^[^\p{L}\p{N}]+/u, ''), body,
-            action: { url: actionUrl, text: actionText }
-        })
-    });
 }
 
 // Njia fupi kwa jumbe za ndani
 const staff = (to, title, badgeColor, subject, message, order, actionText, extra = {}) =>
     sendWorkflowEmail({ to, title, badgeColor, subject, message, order, actionText, actionUrl: STAFF_URL, ...extra });
 
-const sendCEOAlert = order => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+const sendCEOAlert = order => staff(dest('CEO_EMAIL'), 'Mkurugenzi Mkuu (CEO)', '#b45309',
     `👑 Oda mpya #${order.orderId} imeingia`,
     'Kuna oda mpya imeingia kupitia mfumo. Huu ni muhtasari kwa ajili ya uangalizi wako.',
     order, 'Fungua Dashboard ya CEO', { theme: 'executive', actionUrl: `${SITE}/super-admin-dashboard.html` });
 
-const sendSalesNewOrder = order => staff(process.env.SALES_EMAIL, 'Mkuu wa Kitengo cha Mauzo', '#d97706',
+const sendSalesNewOrder = order => staff(dest('SALES_EMAIL'), 'Mkuu wa Kitengo cha Mauzo', '#d97706',
     `🔔 Oda mpya: ${order.orderId}`,
     isCompanyDelivery(order) && order.transportFeeStatus !== 'agreed'
         ? 'Kuna oda mpya. Kagua taarifa za mteja na bidhaa, mkubaliane gharama ya usafiri, kisha uiwasilishe Idara ya Fedha.'
         : 'Kuna oda mpya. Kagua taarifa za mteja na bidhaa, kisha uiwasilishe Idara ya Fedha.',
     order, 'Fungua Dashboard ya Mauzo');
 
-const sendFinanceNewOrder = order => staff(process.env.FINANCE_EMAIL, 'Mkuu wa Idara ya Fedha', '#dc2626',
+const sendFinanceNewOrder = order => staff(dest('FINANCE_EMAIL'), 'Mkuu wa Idara ya Fedha', '#dc2626',
     `💰 Oda imewasilishwa kwa Fedha: ${order.orderId}`,
     'Oda hii imekaguliwa na timu ya Mauzo. Kagua malipo na uthibitishe ili iende kwa Meneja Uendeshaji.',
     order, 'Fungua Dashboard ya Fedha');
 
-const sendPostpaidOrderReleased = order => staff(process.env.SALES_EMAIL, 'Mkuu wa Kitengo cha Mauzo', '#15803d',
+const sendPostpaidOrderReleased = order => staff(dest('SALES_EMAIL'), 'Mkuu wa Kitengo cha Mauzo', '#15803d',
     `✅ Order ya postpaid imeachiliwa: ${order.orderId}`,
     'Mkataba wa order hii umepitiwa na kuidhinishwa na Mwanasheria, Meneja na CEO. Finance imeachia order; unaweza kuendelea na hatua za mauzo.',
     order, 'Fungua Dashboard ya Mauzo');
 
-const sendManagerApproval = order => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#7c3aed',
+const sendManagerApproval = order => staff(dest('MANAGER_EMAIL'), 'Meneja Uendeshaji', '#7c3aed',
     `📝 Oda inahitaji idhini: ${order.orderId}`,
     'Malipo ya oda hii yamethibitishwa na Idara ya Fedha. Pitia taarifa na utoe idhini ili iende kwa CEO.',
     order, 'Fungua Dashboard ya Meneja');
 
-const sendCEOApproval = order => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+const sendCEOApproval = order => staff(dest('CEO_EMAIL'), 'Mkurugenzi Mkuu (CEO)', '#b45309',
     `👑 Idhini ya mwisho: Oda ${order.orderId}`,
     'Meneja Uendeshaji ameidhinisha oda hii. Inasubiri idhini yako ya mwisho.',
     order, 'Fungua Dashboard ya CEO', { theme: 'executive' });
 
 const sendOrderApprovedForDelivery = order => {
     const pickup = isSelfPickup(order);
-    return staff(process.env.SALES_EMAIL, pickup ? 'Timu ya Mauzo' : 'Timu ya Usafirishaji', '#0288D1',
+    return staff(dest('SALES_EMAIL'), pickup ? 'Timu ya Mauzo' : 'Timu ya Usafirishaji', '#0288D1',
         pickup ? `✅ Oda imeidhinishwa (Self Pickup): ${order.orderId}` : `📦 Oda tayari kusafirishwa: ${order.orderId}`,
         pickup
             ? 'CEO ameidhinisha oda hii. Mteja atachukua mwenyewe, hakuna delivery ya kuseti.'
@@ -420,7 +555,7 @@ const sendOrderApprovedForDelivery = order => {
         order, 'Fungua Dashboard ya Mauzo');
 };
 
-const sendOrderPaidAlert = order => staff(process.env.SALES_EMAIL, 'Timu ya Mauzo', '#16a34a',
+const sendOrderPaidAlert = order => staff(dest('SALES_EMAIL'), 'Timu ya Mauzo', '#16a34a',
     `✅ Malipo yamekamilika: Oda ${order.orderId}`,
     isSelfPickup(order)
         ? 'Malipo ya oda hii yamekamilika. Mteja atachukua mzigo mwenyewe.'
@@ -436,24 +571,28 @@ const asRequest = p => ({
     items: p.items || []
 });
 
-const sendProcurementNewRequest = p => staff(process.env.PROCUREMENT_EMAIL, 'Afisa Manunuzi', '#d97706',
+const sendProcurementNewRequest = p => staff(dest('PROCUREMENT_EMAIL'), 'Afisa Manunuzi', '#d97706',
     `📥 Ombi jipya la ununuzi: ${requestNo(p)}`,
     `Kuna ombi jipya la ununuzi kutoka idara ya ${p.department}. Lipitie na ulipeleke kwa Meneja kwa idhini.`,
     asRequest(p), 'Fungua Dashboard ya Manunuzi');
 
-const sendProcurementToManager = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#2563eb',
+const sendProcurementToManager = p => staff(dest('MANAGER_EMAIL'), 'Meneja Uendeshaji', '#2563eb',
     `📝 Idhini ya ombi la ununuzi: ${requestNo(p)}`,
     `Ombi la ununuzi kutoka idara ya ${p.department} limekaguliwa na Manunuzi. Lipitie na utoe idhini ili liende kwa CEO.`,
     asRequest(p), 'Fungua Dashboard ya Meneja');
 
-const sendProcurementToCEO = p => staff(process.env.CEO_EMAIL, 'Mkurugenzi Mkuu (CEO)', '#b45309',
+const sendProcurementToCEO = p => staff(dest('CEO_EMAIL'), 'Mkurugenzi Mkuu (CEO)', '#b45309',
     `👑 Idhini ya mwisho: Ombi la ununuzi ${requestNo(p)}`,
     `Meneja Uendeshaji amethibitisha ombi la ununuzi kutoka idara ya ${p.department}. Toa idhini ya mwisho ili manunuzi yaanze.`,
     asRequest(p), 'Fungua Dashboard ya CEO', { theme: 'executive', actionUrl: `${SITE}/ceo-dashboard.html` });
 
 // ---------------- MAFUTA ----------------
 async function sendFuelIssuedAlert(fuel) {
-    if (!process.env.CEO_EMAIL) return;
+    const ceoList = await recipients('CEO_EMAIL');
+    if (!ceoList.length) {
+        console.warn('⚠️ CEO_EMAIL haijawekwa — taarifa ya mafuta haijatumwa.');
+        return;
+    }
     const body = paragraph('Kwa heshima, <b>Mkurugenzi Mkuu (CEO)</b>,')
         + paragraph('Mafuta yametolewa. Huu ni muhtasari kwa ajili ya uangalizi wako.')
         + highlight('Kiasi', `${esc(fuel.quantity)} L`, esc(fuel.fuelType))
@@ -464,7 +603,7 @@ async function sendFuelIssuedAlert(fuel) {
         ]);
     await send('Mafuta', {
         from: FROM_EXECUTIVE,
-        to: [process.env.CEO_EMAIL],
+        to: ceoList,
         subject: `⛽ Mafuta yametolewa: ${fuel.fuelType}`,
         html: layout({
             theme: 'executive', badge: 'Taarifa ya Mafuta', badgeColor: '#ea580c', title: 'Mafuta yametolewa', body,
@@ -474,7 +613,7 @@ async function sendFuelIssuedAlert(fuel) {
 }
 
 // ---------------- UZALISHAJI ----------------
-const sendRawMaterialReceivedAlert = data => staff(process.env.PROCUREMENT_EMAIL, 'Afisa Manunuzi / Ghala', '#0288D1',
+const sendRawMaterialReceivedAlert = data => staff(dest('PROCUREMENT_EMAIL'), 'Afisa Manunuzi / Ghala', '#0288D1',
     `📦 Malighafi imepokelewa: ${data.materialName}`,
     'Idara ya Uzalishaji imepokea malighafi mpya. Hakikisha taarifa za stock zimesasishwa.',
     {
@@ -488,21 +627,21 @@ const asBatch = (batch, customerName) => ({
     items: [{ item_name: batch.productName, quantity: batch.quantityGood, estimated_price: 0 }]
 });
 
-const sendProductionBatchCreatedAlert = batch => staff(process.env.QA_EMAIL || process.env.MANAGER_EMAIL, 'Timu ya Ubora (QA)', '#d97706',
+const sendProductionBatchCreatedAlert = batch => staff(destFirst('QA_EMAIL', 'MANAGER_EMAIL'), 'Timu ya Ubora (QA)', '#d97706',
     `🏭 Batch mpya ya uzalishaji: ${batch.batchNo}`,
     'Batch mpya ya uzalishaji imeundwa. Kagua ubora (QC) kabla ya kupeleka kwa Mauzo.',
     asBatch(batch, batch.producedBy || 'Engineer'), 'Fungua Dashboard ya Uzalishaji');
 
-const sendQCResultAlert = (batch, status) => staff(process.env.MANAGER_EMAIL, 'Uongozi',
+const sendQCResultAlert = (batch, status) => staff(dest('MANAGER_EMAIL'), 'Uongozi',
     status === 'passed' ? '#16a34a' : '#dc2626',
     `🔍 Matokeo ya QC: ${batch.batchNo} - ${status.toUpperCase()}`,
     status === 'passed'
         ? `Batch ${batch.batchNo} imepita ukaguzi wa ubora. Ruhusu ipelekwe Mauzo.`
         : `Batch ${batch.batchNo} imekataliwa kwenye ukaguzi wa ubora. Angalia sababu na uchukue hatua.`,
     asBatch(batch, 'QA Team'), 'Angalia Batch',
-    { actionUrl: `${SITE}/engineer-dashboard.html`, cc: [process.env.CEO_EMAIL, process.env.PRODUCTION_EMAIL] });
+    { actionUrl: `${SITE}/engineer-dashboard.html`, cc: destAll('CEO_EMAIL', 'PRODUCTION_EMAIL') });
 
-const sendStockReleasedToSalesAlert = data => staff(process.env.SALES_EMAIL, 'Meneja Mauzo', '#16a34a',
+const sendStockReleasedToSalesAlert = data => staff(dest('SALES_EMAIL'), 'Meneja Mauzo', '#16a34a',
     `📤 Bidhaa zimetolewa kwa Mauzo: ${data.productName}`,
     'Bidhaa zifuatazo zimetolewa kutoka Uzalishaji kwenda Mauzo. Kagua orders zinazosubiri bidhaa hizi.',
     {
@@ -514,28 +653,28 @@ const sendStockReleasedToSalesAlert = data => staff(process.env.SALES_EMAIL, 'Me
 // ---------------- FEDHA ----------------
 const asMoney = (reference, customerName, totalAmount) => ({ orderId: reference, customerName, totalAmount: totalAmount || 0, items: [] });
 
-const sendPaymentToManagerAlert = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#2563eb',
+const sendPaymentToManagerAlert = p => staff(dest('MANAGER_EMAIL'), 'Meneja Uendeshaji', '#2563eb',
     `💰 Malipo yanahitaji idhini: ${p.reference}`,
     'Malipo mapya yameundwa na Fedha. Pitia na utoe idhini ili yaende kwa CEO.',
     asMoney(p.reference, p.vendor || 'Vendor', p.amount), 'Fungua Dashboard ya Meneja');
 
-const sendPaymentApprovedAlert = p => staff(process.env.FINANCE_EMAIL, 'Afisa Fedha', '#16a34a',
+const sendPaymentApprovedAlert = p => staff(dest('FINANCE_EMAIL'), 'Afisa Fedha', '#16a34a',
     `✅ Malipo yameidhinishwa: ${p.reference}`,
     `CEO ameidhinisha malipo ${p.reference}. Unaweza kulipa sasa.`,
     asMoney(p.reference, p.vendor || 'Vendor', p.amount), 'Fungua Dashboard ya Fedha');
 
-const sendPayrollToManagerAlert = p => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#d97706',
+const sendPayrollToManagerAlert = p => staff(dest('MANAGER_EMAIL'), 'Meneja Uendeshaji', '#d97706',
     `📋 Payroll inahitaji idhini: ${p.payrollId}`,
     `Payroll ya mwezi ${p.month}/${p.year} imeundwa na Fedha. Pitia na utoe idhini.`,
     asMoney(p.payrollId, `Payroll ${p.month}/${p.year}`, p.totalAmount), 'Fungua Dashboard ya Meneja');
 
-const sendFundTransferToManagerAlert = t => staff(process.env.MANAGER_EMAIL, 'Meneja Uendeshaji', '#7c3aed',
+const sendFundTransferToManagerAlert = t => staff(dest('MANAGER_EMAIL'), 'Meneja Uendeshaji', '#7c3aed',
     `💸 Uhamisho wa fedha unahitaji idhini: ${t.reference}`,
     'Uhamisho mpya wa fedha umeundwa na Fedha. Pitia na utoe idhini.',
     asMoney(t.reference, t.fromAccount || 'Account', t.amount), 'Fungua Dashboard ya Meneja');
 // ---------------- KITENGO CHA SHERIA (LEGAL & COMPLIANCE) ----------------
 const sendLegalContractReviewAlert = contract => staff(
-    process.env.LAWYER_EMAIL,
+    dest('LAWYER_EMAIL'),
     'Mwanasheria wa Kampuni (Legal Counsel)',
     '#01579B',
     `⚖️ Mkataba unahitaji maoni ya kisheria: ${contract.contractId}`,
@@ -546,7 +685,7 @@ const sendLegalContractReviewAlert = contract => staff(
 );
 
 const sendContractToManagerAlert = contract => staff(
-    process.env.MANAGER_EMAIL,
+    dest('MANAGER_EMAIL'),
     'Meneja Uendeshaji',
     '#0288D1',
     `📑 Mkataba umepitiwa na Mwanasheria: ${contract.contractId}`,
@@ -557,7 +696,7 @@ const sendContractToManagerAlert = contract => staff(
 );
 
 const sendContractToCEOAlert = contract => staff(
-    process.env.CEO_EMAIL,
+    dest('CEO_EMAIL'),
     'Mkurugenzi Mkuu (CEO)',
     '#b45309',
     `👑 Mkataba unasubiri idhini ya mwisho: ${contract.contractId}`,
@@ -568,7 +707,7 @@ const sendContractToCEOAlert = contract => staff(
 );
 
 const sendLawyerNewClaimAlert = legalCase => staff(
-    process.env.LAWYER_EMAIL,
+    dest('LAWYER_EMAIL'),
     'Mwanasheria wa Kampuni (Legal Counsel)',
     '#dc2626',
     `🚨 Lalamiko jipya la mteja: ${legalCase.caseNumber}`,
@@ -605,30 +744,86 @@ async function sendCustomerFeedbackReceipt({ email, fullName, reference, type, s
 }
 
 // ---------------- INTERNAL MAIL & MINUTES EMAIL NOTIFICATION ----------------
-async function sendInternalMailEmailAlert({ toEmail, toName, senderName, subject, isMinute, priority }) {
-    if (!toEmail) return;
-    const isUrgent = isMinute || ['urgent', 'high'].includes(priority);
-    const title = isMinute ? `Minute Mpya kutoka kwa ${senderName}` : `Ujumbe Mpya wa Ndani kutoka kwa ${senderName}`;
-    const body = paragraph(`Ndugu <b>${esc(toName || 'Mtumishi')}</b>,`)
-        + paragraph(`Umepokea ${isMinute ? '<b>Official Minute / Maelekezo ya Kiofisi</b>' : '<b>ujumbe mpya wa ndani</b>'} kutoka kwa <b>${esc(senderName)}</b>.`)
-        + details([
-            ['Mada (Subject)', esc(subject)],
-            ['Kipaumbele', isUrgent ? '🔴 Muhimu / Haraka' : 'Kawaida']
-        ])
-        + paragraph('Ingia kwenye dashboard yako (sehemu ya <b>Internal Mail</b>) kusoma maelezo kamili, kupakua viambatanisho, na kujibu.');
+async function sendInternalMailEmailAlert({ toEmail, toName, senderName, subject, isMinute, priority, note }) {
+    const address = String(toEmail || '').trim();
+    if (!EMAIL_RE.test(address)) return;
+    try {
+        const isUrgent = isMinute || ['urgent', 'high'].includes(priority);
+        const title = isMinute ? `Minute Mpya kutoka kwa ${senderName}` : `Ujumbe Mpya wa Ndani kutoka kwa ${senderName}`;
+        const body = paragraph(`Ndugu <b>${esc(toName || 'Mtumishi')}</b>,`)
+            + paragraph(`Umepokea ${isMinute ? '<b>Official Minute / Maelekezo ya Kiofisi</b>' : '<b>ujumbe mpya wa ndani</b>'} kutoka kwa <b>${esc(senderName)}</b>.`)
+            + (note ? notice('info', 'Maelezo', esc(note)) : '')
+            + details([
+                ['Mada (Subject)', esc(subject)],
+                ['Kipaumbele', isUrgent ? '🔴 Muhimu / Haraka' : 'Kawaida']
+            ])
+            + paragraph('Ingia kwenye dashboard yako (sehemu ya <b>Internal Mail</b>) kusoma maelezo kamili, kupakua viambatanisho, na kujibu.');
 
-    await send(`Internal Mail -> ${toEmail}`, {
+        return await send(`Internal Mail -> ${address}`, {
+            from: FROM_SYSTEM,
+            to: [address],
+            subject: `${isMinute ? '📝 MINUTE:' : '✉️ MAIL:'} ${subject}`,
+            html: layout({
+                preheader: title,
+                badge: isMinute ? 'Official Minute' : 'Internal Correspondence',
+                badgeColor: isMinute ? '#b45309' : '#0288D1',
+                title,
+                body,
+                action: { url: STAFF_URL, text: 'Fungua Internal Mail' }
+            })
+        });
+    } catch (err) {
+        console.error(`❌ Imeshindwa kuandaa Internal Mail email (${address}):`, err.message);
+    }
+}
+
+// ---------------- TAARIFA YA UAMUZI (kuidhinishwa / kukataliwa) ----------------
+// Njia moja ya jumla kwa hatua zisizo na email bado: mfano
+//   sendDecisionAlert({ toKey: 'PROCUREMENT_EMAIL', title: 'Afisa Manunuzi', subjectLabel: 'Ombi la ununuzi',
+//                       reference: p.requestNumber, approved: true, by: 'CEO', amount: p.totalAmount })
+//   sendDecisionAlert({ toKey: 'FINANCE_EMAIL', title: 'Mkuu wa Idara ya Fedha', subjectLabel: 'Uhamisho wa fedha',
+//                       reference: t.reference, approved: true, by: 'Meneja', amount: t.amount })
+const sendDecisionAlert = ({ toKey, title, subjectLabel, reference, approved, by, reason, amount, party, actionUrl, theme }) => {
+    const verdict = approved ? 'Imeidhinishwa' : 'Imekataliwa';
+    return staff(dest(toKey), title, approved ? '#16a34a' : '#dc2626',
+        `${approved ? '✅' : '❌'} ${subjectLabel} ${reference} — ${verdict}`,
+        `Uamuzi kuhusu ${subjectLabel.toLowerCase()} ${reference}: ${verdict}${by ? ` (na ${by})` : ''}.${reason ? ` Sababu: ${reason}` : ''}`,
+        asMoney(reference, party || '', amount), 'Fungua Dashboard',
+        { ...(actionUrl && { actionUrl }), ...(theme && { theme }) });
+};
+
+// ---------------- UKAGUZI WA MFUMO ----------------
+async function emailHealth() {
+    const keys = ['CEO_EMAIL', 'MANAGER_EMAIL', 'FINANCE_EMAIL', 'SALES_EMAIL', 'PROCUREMENT_EMAIL', 'LAWYER_EMAIL', 'QA_EMAIL', 'PRODUCTION_EMAIL'];
+    const report = { apiKeyPresent: !!process.env.RESEND_API_KEY, domains: null, recipients: {} };
+    for (const key of keys) {
+        const list = await recipients(key);
+        report.recipients[key] = {
+            count: list.length,
+            list,
+            fromEnv: splitList(process.env[key]).length,
+            rolesConfigured: process.env[`NOTIFY_ROLES_${key}`] || null
+        };
+    }
+    const client = getResend();
+    if (client) {
+        try {
+            const res = await client.domains.list();
+            const rows = res?.data?.data || res?.data || [];
+            report.domains = Array.isArray(rows) ? rows.map(d => ({ name: d.name, status: d.status })) : rows;
+        } catch (err) {
+            report.domains = { error: err.message };
+        }
+    }
+    return report;
+}
+
+async function sendTestEmail(to) {
+    return send('TEST', {
         from: FROM_SYSTEM,
-        to: [toEmail],
-        subject: `${isMinute ? '📝 MINUTE:' : '✉️ MAIL:'} ${subject}`,
-        html: layout({
-            preheader: title,
-            badge: isMinute ? 'Official Minute' : 'Internal Correspondence',
-            badgeColor: isMinute ? '#b45309' : '#0288D1',
-            title,
-            body,
-            action: { url: STAFF_URL, text: 'Fungua Internal Mail' }
-        })
+        to: uniqueEmails(splitList(to)),
+        subject: '✅ Jaribio la mfumo wa email — MAK DC',
+        html: layout({ title: 'Jaribio la mfumo wa email', badge: 'Test', body: paragraph('Ukiona barua hii, Resend na domain yako vinafanya kazi.') })
     });
 }
 
@@ -662,5 +857,8 @@ module.exports = {
     sendLawyerNewClaimAlert,
     sendCustomerFeedbackReceipt,
     sendInternalMailEmailAlert,
-
+    sendDecisionAlert,
+    recipients,
+    emailHealth,
+    sendTestEmail
 };
