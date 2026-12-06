@@ -3,6 +3,7 @@
 // Debt Recovery | Regulatory & SPV Vault | Cases & Claims | Templates
 // ================================================================
 const { prisma } = require('../config/database');
+const emailSvc = require('../services/email.service');
 
 class HttpError extends Error {
     constructor(status, message) { super(message); this.status = status; }
@@ -385,30 +386,17 @@ const submitPublicFeedback = handle(async (req, res) => {
                 });
             }
         } catch (_) { /* silent */ }
-                const emailSvc = require('../services/email.service');
-
-        if (kind === 'complaint') {
-            emailSvc.sendLawyerNewClaimAlert(createdCase).catch(e => console.error('Email Error (Lawyer Claim):', e.message));
-            if (clean(b.email)) {
-                emailSvc.sendCustomerFeedbackReceipt({
-                    email: clean(b.email),
-                    fullName: name,
-                    reference: caseNumber,
-                    type: 'complaint',
-                    subject: clean(b.subject) || 'Lalamiko la Mteja'
-                }).catch(e => console.error('Email Error (Customer Claim):', e.message));
-            }
-        } else {
-            if (clean(b.email)) {
-                emailSvc.sendCustomerFeedbackReceipt({
-                    email: clean(b.email),
-                    fullName: name,
-                    reference: refCode,
-                    type: 'compliment',
-                    subject: clean(b.subject) || 'Pongezi za Mteja'
-                }).catch(e => console.error('Email Error (Customer Compliment):', e.message));
-            }
+        // Risiti kwa mteja (kama ameweka email)
+        if (email) {
+            emailSvc.sendCustomerFeedbackReceipt({
+                email,
+                fullName,
+                reference: `FB-${saved.id}`,
+                type: 'compliment',
+                subject: subject || 'Pongezi za Mteja'
+            }).catch(e => console.error('Email Error (Customer Compliment):', e.message));
         }
+
         return res.status(201).json({
             kind: 'compliment',
             reference: `FB-${saved.id}`,
@@ -455,6 +443,19 @@ const submitPublicFeedback = handle(async (req, res) => {
             });
         }
     } catch (_) { /* silent */ }
+
+    // Email: Mwanasheria (LAWYER_EMAIL na/au role 'Lawyer', CEO yuko CC) + risiti kwa mteja
+    emailSvc.sendLawyerNewClaimAlert(createdCase)
+        .catch(e => console.error('Email Error (Lawyer Claim):', e.message));
+    if (email) {
+        emailSvc.sendCustomerFeedbackReceipt({
+            email,
+            fullName,
+            reference: createdCase.caseNumber,
+            type: 'complaint',
+            subject: subject || 'Lalamiko la Mteja'
+        }).catch(e => console.error('Email Error (Customer Claim):', e.message));
+    }
 
     res.status(201).json({
         kind: 'complaint',

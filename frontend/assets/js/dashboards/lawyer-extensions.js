@@ -1033,10 +1033,17 @@
         });
         const exposure = active.reduce((s, c) => s + Number(c.claimAmount || 0), 0);
 
+        // Malalamiko mapya ya wateja (Customer Portal) ambayo bado "open" — yanasubiri hatua ya Mwanasheria
+        const newClaims = active.filter(c => c.status === 'open'
+            && c.category === 'product-claim'
+            && /Customer Portal/i.test(c.createdByName || ''));
+        const attention = new Set([...upcoming, ...newClaims]);
+
         const badge = $('navCaseBadge');
         if (badge) {
-            badge.textContent = upcoming.length;
-            badge.style.display = upcoming.length ? '' : 'none';
+            badge.textContent = attention.size;
+            badge.title = `${newClaims.length} new customer claim(s) · ${upcoming.length} hearing(s) within 14 days`;
+            badge.style.display = attention.size ? '' : 'none';
         }
 
         if ($('caseKpis')) {
@@ -2372,5 +2379,8 @@ function printCaseDocument(id) {
         injectExtensions();
         loadAllExtensions();
     }
+
+    // Sasisha kila dakika 2 (ukurasa ukionekana) ili malalamiko mapya yaonekane bila kurefresh
+    setInterval(() => { if (!document.hidden) loadAllExtensions(); }, 120000);
 
 })();
