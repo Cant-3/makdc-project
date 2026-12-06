@@ -1,13 +1,6 @@
 /* ================================================================
-   MAK DC — SUPER ADMIN UX LAYER
+   MAK DC — SUPER ADMIN UX LAYER (FAST EDITION)
    Pakia BAADA ya assets/js/dashboards/super-admin.js
-   Inafanya:
-   1. Loading indicator (top bar + spinner kwenye button) kwa kila action
-   2. Zuio la double-click (kwa action na kwa button zote)
-   3. Success dialog nzuri kwenye kila action iliyofanikiwa
-   4. Confirm dialog ya kisasa badala ya confirm() ya browser
-   5. Cache ya API (kufungua modal/tab kwa kasi) + invalidation baada ya mabadiliko
-   6. Marekebisho ya bugs (Mail Center, About Us DOM)
    ================================================================ */
 (function () {
     'use strict';
@@ -20,10 +13,18 @@
     const Prog = {
         n: 0, el: null,
         start() {
-            if (!this.el) { this.el = document.createElement('div'); this.el.id = 'uxProgress'; document.body.appendChild(this.el); }
-            this.n++; this.el.classList.add('on');
+            if (!this.el) {
+                this.el = document.createElement('div');
+                this.el.id = 'uxProgress';
+                document.body.appendChild(this.el);
+            }
+            this.n++;
+            this.el.classList.add('on');
         },
-        done() { this.n = Math.max(0, this.n - 1); if (!this.n && this.el) this.el.classList.remove('on'); }
+        done() {
+            this.n = Math.max(0, this.n - 1);
+            if (!this.n && this.el) this.el.classList.remove('on');
+        }
     };
 
     // ============================================================
@@ -113,14 +114,14 @@
         open,
         success(message, title) {
             lastSuccessAt = Date.now();
-            return open({ type: 'success', title: title || successTitle(message || ''), message, auto: 2600, ok: 'Sawa' });
+            return open({ type: 'success', title: title || successTitle(message || ''), message, auto: 2400, ok: 'Sawa' });
         },
         error(message, title) { return open({ type: 'error', title, message, ok: 'Funga' }); },
         confirm(o) { return open({ type: 'danger', cancel: 'Ghairi', ok: 'Ndiyo, endelea', ...o }); }
     };
     window.UX = UX;
 
-    // ---- Route every success toast into the success dialog ----
+    // Route success toasts into dialog
     const cleanMsg = m => String(m || '').replace(/^[\s\p{Extended_Pictographic}\u2713\u2714\uFE0F\u200d]+/u, '').trim() || 'Imekamilika';
     try {
         if (window.Toast && typeof Toast.success === 'function') Toast.success = m => { UX.success(cleanMsg(m)); };
@@ -134,7 +135,7 @@
     }
 
     // ============================================================
-    // 3. DOUBLE-CLICK GUARD + LAST CLICKED BUTTON TRACKING
+    // 3. DOUBLE-CLICK GUARD
     // ============================================================
     let last = { b: null, t: 0 };
     document.addEventListener('click', e => {
@@ -143,7 +144,7 @@
         if (b) {
             if (b.classList.contains('ux-busy') || b.disabled) { e.preventDefault(); e.stopImmediatePropagation(); return; }
             const t = Date.now();
-            if (b._uxT && t - b._uxT < 450 && !b.matches('.modal-close,.mc-close')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+            if (b._uxT && t - b._uxT < 400 && !b.matches('.modal-close,.mc-close')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
             b._uxT = t;
         }
         last = { b: b || null, t: Date.now() };
@@ -151,7 +152,7 @@
     const lastBtn = () => (last.b && Date.now() - last.t < 1500 && document.contains(last.b)) ? last.b : null;
 
     // ============================================================
-    // 4. ACTION WRAPPERS
+    // 4. ACTION WRAPPERS (Mepesi na bila kukwama)
     // ============================================================
     const busy = new Set();
     const keyOf = a => a.map(x => (x && typeof x === 'object') ? 'o' : String(x)).join(',');
@@ -162,13 +163,16 @@
             if (busy.has(key)) return;
             busy.add(key);
             const started = Date.now();
-            const btn = UX._btn || lastBtn(); UX._btn = null;
+            const btn = UX._btn || lastBtn();
+            UX._btn = null;
             if (btn) btn.classList.add('ux-busy');
             Prog.start();
             const release = () => {
-                // baada ya mafanikio, shikilia lock hadi modal ifungwe (inazuia double-submit)
                 const extra = (lastSuccessAt >= started) ? cooldown : 0;
-                setTimeout(() => { busy.delete(key); if (btn) btn.classList.remove('ux-busy'); }, extra);
+                setTimeout(() => {
+                    busy.delete(key);
+                    if (btn) btn.classList.remove('ux-busy');
+                }, extra);
                 Prog.done();
             };
             let r;
@@ -185,8 +189,7 @@
         window[name] = w;
     }
 
-    // Functions that call confirm(): intercept the message, show the modern dialog, then run for real
-    function confirmable(name, cooldown = 1400) {
+    function confirmable(name, cooldown = 1000) {
         const orig = window[name];
         if (typeof orig !== 'function' || orig.__ux) return;
         const guarded = makeGuard(name, orig, cooldown);
@@ -223,27 +226,27 @@
         window[name] = w;
     }
 
-    // Save / submit / toggle actions  → loading + lock + success dialog
+    // Save / submit / toggle actions
     ['saveNewUser', 'saveEditUser', 'saveContentChanges', 'saveNewContent', 'saveLeader', 'saveLeadershipSettings',
      'saveProduct', 'saveTestimonial', 'saveNews', 'saveProject', 'saveHeroSlide', 'saveStat', 'saveUserProfile',
      'submitChangePassword', 'saveAboutUsContent', 'sendMail', 'saveMailDraft', 'sendMinute', 'submitAttend',
      'submitCloseWorkflow', 'submitReply', 'toggleLeaderActive', 'moveLeader', 'toggleStarCurrentMail',
      'toggleArchiveCurrentMail', 'exportUsersToCSV'
-    ].forEach(n => guard(n, 1500));
+    ].forEach(n => guard(n, 1200));
 
-    // Delete / import actions → modern confirm + loading + success dialog
-    ['deleteUser', 'deleteLeader', 'deleteProduct', 'deleteTestimonial', 'deleteNews', 'deleteProject',
+    // Delete / resend / import actions
+    ['deleteUser', 'resendActivation', 'deleteLeader', 'deleteProduct', 'deleteTestimonial', 'deleteNews', 'deleteProject',
      'deleteHeroSlide', 'deleteStat', 'deleteCurrentMail', 'seedDefaultLeadership'
     ].forEach(n => confirmable(n));
 
-    // Modal openers / viewers → indicator + no double open
-    ['openEditUserModal', 'openViewUserModal', 'openEditContent', 'openEditLeaderModal', 'openEditProductModal',
+    // Modal openers (usiweke openViewUserModal/openEditUserModal hapa ili zifunguke papo hapo!)
+    ['openEditContent', 'openEditLeaderModal', 'openEditProductModal',
      'openEditTestimonialModal', 'openEditNewsModal', 'openEditProjectModal', 'openEditHeroModal', 'openEditStatModal',
      'openReplyModal', 'openAttendModal', 'closeCurrentMail', 'openComposeMailModal', 'openMinuteComposeModal',
      'viewMailDetail', 'openLeadershipSettings'
     ].forEach(n => guard(n, 0));
 
-    // Logout → modern dialog
+    // Logout
     window.handleLogoutClick = async function (e) {
         if (e && e.preventDefault) e.preventDefault();
         if (typeof closeUserDropdown === 'function') closeUserDropdown();
@@ -252,17 +255,17 @@
             message: 'Utahitaji kuingia tena ili kutumia Super Admin Dashboard.',
             cancel: 'Baki Ndani', ok: 'Ndiyo, Toka'
         });
-        if (ok) { Prog.start(); setTimeout(() => Auth.logout(), 350); }
+        if (ok) { Prog.start(); setTimeout(() => Auth.logout(), 300); }
     };
 
     // ============================================================
-    // 5. API CACHE (kasi) + invalidation
+    // 5. API CACHE
     // ============================================================
     (function patchAPI() {
         if (typeof API === 'undefined') return;
         const TTL = 20000, store = {};
         const READ = ['getUsers', 'getOrders', 'getPayments', 'getSiteContent', 'getLeadershipAdmin', 'getProductsAdmin',
-                      'getTestimonialsAdmin', 'getNewsAdmin', 'getProjectsAdmin', 'getHeroSlidesAdmin', 'getStatsAdmin'];
+            'getTestimonialsAdmin', 'getNewsAdmin', 'getProjectsAdmin', 'getHeroSlidesAdmin', 'getStatsAdmin'];
         const clear = () => { for (const k in store) delete store[k]; };
         READ.forEach(n => {
             const f = API[n];
@@ -279,7 +282,7 @@
         const names = new Set([...Object.getOwnPropertyNames(API)]);
         for (const n in API) names.add(n);
         names.forEach(n => {
-            if (!/^(create|update|delete|send|attend|close|reply|save|seed|toggle|upload|change|mark|star|archive)/i.test(n)) return;
+            if (!/^(create|update|delete|send|attend|close|reply|save|seed|toggle|upload|change|mark|star|archive|resend)/i.test(n)) return;
             const f = API[n];
             if (typeof f !== 'function') return;
             API[n] = function (...a) {
@@ -292,7 +295,6 @@
     // ============================================================
     // 6. BUG REPAIRS
     // ============================================================
-    // (a) Mail Center: hook ya zamani ilikagua 'tab-mail-center' wakati switchTab inapokea 'mail-center'
     (function fixMailTab() {
         const st = window.switchTab;
         if (typeof st !== 'function') return;
@@ -307,36 +309,30 @@
         };
     })();
 
-    // (b) About Us DOM: IDs zilizojirudia (activity1* mara 4), Stats ndani ya Activities, na #statsContainer mbili
     (function repairAboutUsDom() {
         const act = document.getElementById('about-subtab-activities');
         const stats = document.getElementById('about-subtab-stats');
         if (act && stats && act.contains(stats)) act.parentNode.insertBefore(stats, act.nextSibling);
         const sc = stats && stats.querySelector('#statsContainer');
-        if (sc) sc.id = 'aboutStatsContainer';           // iache loadStats() isifute fomu ya Stats
-
+        if (sc) sc.id = 'aboutStatsContainer';
         const box = document.getElementById('activitiesContainer');
         if (!box) return;
-        const card = n => `
-            <div style="border:1px solid #e2e8f0;padding:16px;border-radius:12px;background:#fff;">
-                <h4 style="margin-bottom:12px;color:#0288D1;">Mradi Unaosimamiwa na Mak Dc Inv Co Ltd ${n}</h4>
-                <div class="form-group"><label>Kichwa cha Habari</label><input type="text" id="activity${n}Title" placeholder="Mfano: Ujenzi wa Ofisi Mpya"></div>
-                <div class="form-group"><label>Maelezo</label><textarea id="activity${n}Desc" rows="2" placeholder="Maelezo..."></textarea></div>
-                <div class="form-group"><label>Picha (Optional)</label>
-                    <div style="display:flex;gap:10px;align-items:center;">
-                        <button type="button" class="btn-secondary" onclick="document.getElementById('activity${n}ImageInput').click()" style="padding:6px 12px;font-size:12px;">📷 Chagua Picha</button>
-                        <input type="file" id="activity${n}ImageInput" accept="image/*" onchange="handleActivityImageUpload(event, ${n})" style="display:none;">
-                        <input type="hidden" id="activity${n}Image" value="">
-                        <span id="activity${n}ImageName" style="font-size:11px;color:#64748b;">Hakuna picha</span>
-                    </div>
+        const card = n => `<div style="border:1px solid #e2e8f0;padding:16px;border-radius:12px;background:#fff;">
+            <h4 style="margin-bottom:12px;color:#0288D1;">Mradi Unaosimamiwa na Mak Dc Inv Co Ltd ${n}</h4>
+            <div class="form-group"><label>Kichwa cha Habari</label><input type="text" id="activity${n}Title" placeholder="Mfano: Ujenzi wa Ofisi Mpya"></div>
+            <div class="form-group"><label>Maelezo</label><textarea id="activity${n}Desc" rows="2" placeholder="Maelezo..."></textarea></div>
+            <div class="form-group"><label>Picha (Optional)</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <button type="button" class="btn-secondary" onclick="document.getElementById('activity${n}ImageInput').click()" style="padding:6px 12px;font-size:12px;">📷 Chagua Picha</button>
+                    <input type="file" id="activity${n}ImageInput" accept="image/*" onchange="handleActivityImageUpload(event, ${n})" style="display:none;">
+                    <input type="hidden" id="activity${n}Image" value="">
+                    <span id="activity${n}ImageName" style="font-size:11px;color:#64748b;">Hakuna picha</span>
                 </div>
-            </div>`;
+            </div>
+        </div>`;
         box.innerHTML = card(1) + card(2) + card(3);
     })();
 
-    // ============================================================
-    // 7. BOOT: modal kufungwa kwa Esc haifungi dialog ya UX
-    // ============================================================
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && document.querySelector('.ux-ov')) e.stopPropagation();
     }, true);

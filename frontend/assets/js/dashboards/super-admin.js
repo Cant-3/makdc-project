@@ -6,6 +6,7 @@
 // STATE
 // ================================================================
 let currentUser = null;
+let usersCache = [];
 let currentContentKey = null;
 let currentContentValue = '';
 let currentProfilePic = null;
@@ -18,7 +19,7 @@ let currentHeroId = null;
 let currentStatId = null;
 
 // ================================================================
-// INITIALIZE DASHBOARD
+// INITIALIZE DASHBOARD (FAST PRIORITY LOADING)
 // ================================================================
 document.addEventListener('DOMContentLoaded', async function() {
     if (!Auth.requireSuperAdmin()) return;
@@ -27,28 +28,18 @@ document.addEventListener('DOMContentLoaded', async function() {
     updateUserInfo();
     renderUserDropdown();
 
-    // Load overview stats
-    await loadOverview();
-
-    // Pre-load data zote ili "Loading..." isionekane
-    Promise.all([
-        loadSiteContent().catch(err => console.warn('Site content preload:', err)),
-        loadTestimonials().catch(err => console.warn('Testimonials preload:', err)),
-        loadNews().catch(err => console.warn('News preload:', err)),
-        loadProjects().catch(err => console.warn('Projects preload:', err)),
-        loadHeroSlides().catch(err => console.warn('Hero preload:', err)),
-        loadStats().catch(err => console.warn('Stats preload:', err)),
-        loadUsers().catch(err => console.warn('Users preload:', err)),
-        loadLeadership().catch(err => console.warn('Leadership preload:', err)),
-        loadProducts().catch(err => console.warn('Products preload:', err)),
-        loadOrders().catch(err => console.warn('Orders preload:', err)),
-        loadPayments().catch(err => console.warn('Payments preload:', err)),
-        loadAuditLogs().catch(err => console.warn('Audit logs preload:', err))
+    // 1. Tanguliza Users na Leadership kwanza (nyepesi na muhimu)
+    await Promise.all([
+        loadUsers().catch(err => console.warn('Users load:', err)),
+        loadLeadership().catch(err => console.warn('Leadership load:', err))
     ]);
 
-    console.log('✅ All data preloaded');
+    // 2. Kisha pakia Overview na Audit Logs
+    await Promise.all([
+        loadOverview().catch(err => console.warn('Overview load:', err)),
+        loadAuditLogs().catch(err => console.warn('Audit logs load:', err))
+    ]);
 });
-
 // ================================================================
 // 🆕 LIVE CLOCK
 // ================================================================
@@ -428,10 +419,7 @@ function loadTabData(tabName) {
         case 'overview': loadOverview(); break;
         case 'users': loadUsers(); break;
         case 'leadership': loadLeadership(); break;
-        case 'products': loadProducts(); break;
         case 'content': loadSiteContent(); break;
-        case 'orders': loadOrders(); break;
-        case 'payments': loadPayments(); break;
         case 'audit': loadAuditLogs(); break;
         case 'about-us-manager': loadAboutUsContent(); break;
     }
@@ -471,146 +459,6 @@ function switchContentSubTab(subtab, btnElement) {
             loadHeroSlides();
             loadStats();
             break;
-    }
-}
-
-
-// ================================================================
-// LOAD USERS
-// ================================================================
-async function loadUsers() {
-    const container = document.getElementById('usersContainer');
-    if (!container) return;
-
-    container.innerHTML = '<div class="loading-state">⏳ Loading users...</div>';
-
-    try {
-        const users = await API.getUsers();
-
-        if (!users || users.length === 0) {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <span class="empty-icon">👥</span>
-                    <div class="empty-title">No Users Found</div>
-                    <div class="empty-desc">Click "Add User" to create one.</div>
-                </div>
-            `;
-            return;
-        }
- 
-        container.innerHTML = `
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Department</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${users.map((user, index) => `
-                        <tr>
-                            <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
-                            <td>
-                                <div style="font-weight:700;">${esc(user.fullName)}</div>
-                                <div style="font-size:11px;color:#64748b;font-family:monospace;">${esc(user.employeeId || 'N/A')}</div>
-                            </td>
-                            <td>${esc(user.email)}</td>
-                            <td><span class="status-badge role-badge">${esc(user.role)}</span></td>
-                            <td>${esc(user.department || 'N/A')}</td>
-                            <td><span class="status-badge ${esc((user.status || '').toLowerCase())}">${esc(user.status)}</span></td>
-                            <td style="white-space:nowrap;">
-                                ${user.status === 'Pending' ? `<button class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.35); margin-right: 4px;">📧</button>` : ''}
-                                <button class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.2); margin-right: 4px;">👁️</button>
-                                <button class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
-                                <button class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-
-        setEl('navUsersBadge', users.length);
-    } catch (err) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <span class="empty-icon">❌</span>
-                <div class="empty-title">Failed to Load Users</div>
-                <div class="empty-desc">${esc(err.message)}</div>
-            </div>
-        `;
-    }
-}
-
-// ================================================================
-// 🆕 VIEW USER PROFILE
-// ================================================================
-async function openViewUserModal(userId) {
-    try {
-        // Vuta data za mtumiaji kutoka API
-        const users = await API.getUsers();
-        const user = users.find(u => String(u.id) === String(userId));
-
-        if (!user) {
-            Toast.error('User not found');
-            return;
-        }
-
-        // Jaza data kwenye Modal
-        setEl('viewUserName', user.fullName);
-        setEl('viewUserEmail', user.email || '—');
-        setEl('viewUserPhone', user.phone || '—');
-        setEl('viewUserDept', user.department || '—');
-        setEl('viewUserEmpId', user.employeeId || '—');
-        
-        // Role Badge
-        const roleBadge = document.getElementById('viewUserRoleBadge');
-        if (roleBadge) {
-            roleBadge.textContent = user.role || 'User';
-        }
-
-        // Status
-        const statusEl = document.getElementById('viewUserStatus');
-        if (statusEl) {
-            if (user.status === 'Active') {
-                statusEl.innerHTML = '✅ ACTIVE';
-                statusEl.style.color = '#16a34a';
-            } else if (user.status === 'Pending') {
-                statusEl.innerHTML = '⏳ PENDING ACTIVATION';
-                statusEl.style.color = '#b45309';
-            } else {
-                statusEl.innerHTML = '⏸ INACTIVE';
-                statusEl.style.color = '#dc2626';
-            }
-        }
-
-        // Avatar (Profile Pic au Initials)
-        const avatarEl = document.getElementById('viewUserAvatar');
-        if (avatarEl) {
-            if (user.profilePic) {
-                avatarEl.innerHTML = `<img src="${user.profilePic}" style="width:100%;height:100%;object-fit:cover;">`;
-            } else {
-                const initials = user.fullName
-                    .split(' ')
-                    .map(n => n[0])
-                    .join('')
-                    .toUpperCase()
-                    .slice(0, 2);
-                avatarEl.innerHTML = `<span>${initials}</span>`;
-            }
-        }
-
-        // Fungua Modal
-        showModal('viewUserModal');
-
-    } catch (err) {
-        console.error('View user error:', err);
-        Toast.error('Failed to load user profile');
     }
 }
 
@@ -1024,11 +872,244 @@ async function saveNewUser() {
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save User'; }
     }
 }
+async function loadUsers(forceFresh = false) {
+    const container = document.getElementById('usersContainer');
+    if (!container) return;
+
+    if (!forceFresh && usersCache.length > 0) {
+        renderUsersTable(usersCache);
+    } else {
+        container.innerHTML = '<div class="loading-state">⏳ Loading users...</div>';
+    }
+
+    try {
+        const raw = await API.get('/users');
+        const users = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+        usersCache = users;
+        renderUsersTable(users);
+    } catch (err) {
+        if (!usersCache.length) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <span class="empty-icon">❌</span>
+                    <div class="empty-title">Failed to Load Users</div>
+                    <div class="empty-desc">${esc(err.message)}</div>
+                </div>
+            `;
+        }
+    }
+}
+
+function renderUsersTable(users) {
+    const container = document.getElementById('usersContainer');
+    if (!container) return;
+
+    setEl('navUsersBadge', users.length);
+
+    if (!users || users.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <span class="empty-icon">👥</span>
+                <div class="empty-title">No Users Found</div>
+                <div class="empty-desc">Click "Add User" to create one.</div>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${users.map((user, index) => {
+                    const isPending = user.status === 'Pending';
+                    const statusHtml = isPending
+                        ? `<span class="status-badge pending" style="background:rgba(245,158,11,0.15);color:#b45309;">⏳ Pending Activation</span>`
+                        : `<span class="status-badge ${esc((user.status || 'active').toLowerCase())}">${esc(user.status || 'Active')}</span>`;
+
+                    return `
+                        <tr>
+                            <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
+                            <td>
+                                <div style="font-weight:700;">${esc(user.fullName)}</div>
+                                <div style="font-size:11px;color:#64748b;font-family:monospace;">${esc(user.employeeId || 'N/A')}</div>
+                            </td>
+                            <td>${esc(user.email)}</td>
+                            <td><span class="status-badge role-badge">${esc(user.role)}</span></td>
+                            <td>${esc(user.department || 'N/A')}</td>
+                            <td>${statusHtml}</td>
+                            <td style="white-space:nowrap;">
+                                ${isPending ? `<button type="button" class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background:rgba(245,158,11,0.12);color:#b45309;border:1px solid rgba(245,158,11,0.35);margin-right:4px;">📧</button>` : ''}
+                                <button type="button" class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background:rgba(59,130,246,0.1);color:#3b82f6;border:1px solid rgba(59,130,246,0.2);margin-right:4px;">👁️</button>
+                                <button type="button" class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
+                                <button type="button" class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('')}
+            </tbody>
+        </table>
+    `;
+}
+
+// ================================================================
+// VIEW USER PROFILE (INSTANT — ZERO NETWORK DELAY)
+// ================================================================
+function openViewUserModal(userId) {
+    const user = usersCache.find(u => String(u.id) === String(userId));
+    if (!user) {
+        Toast.error('User not found');
+        return;
+    }
+
+    setEl('viewUserName', user.fullName);
+    setEl('viewUserEmail', user.email || '—');
+    setEl('viewUserPhone', user.phone || '—');
+    setEl('viewUserDept', user.department || '—');
+    setEl('viewUserEmpId', user.employeeId || '—');
+
+    const roleBadge = document.getElementById('viewUserRoleBadge');
+    if (roleBadge) roleBadge.textContent = user.role || 'User';
+
+    const statusEl = document.getElementById('viewUserStatus');
+    if (statusEl) {
+        if (user.status === 'Active') {
+            statusEl.innerHTML = '✅ ACTIVE';
+            statusEl.style.color = '#16a34a';
+        } else if (user.status === 'Pending') {
+            statusEl.innerHTML = '⏳ PENDING ACTIVATION';
+            statusEl.style.color = '#b45309';
+        } else {
+            statusEl.innerHTML = '⏸ INACTIVE';
+            statusEl.style.color = '#dc2626';
+        }
+    }
+
+    const avatarEl = document.getElementById('viewUserAvatar');
+    if (avatarEl) {
+        if (user.profilePic) {
+            avatarEl.innerHTML = `<img src="${user.profilePic}" style="width:100%;height:100%;object-fit:cover;">`;
+        } else {
+            const initials = (user.fullName || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+            avatarEl.innerHTML = `<span>${initials}</span>`;
+        }
+    }
+
+    showModal('viewUserModal');
+}
+
+// ================================================================
+// EDIT USER MODAL (INSTANT — ZERO NETWORK DELAY)
+// ================================================================
+function openEditUserModal(userId) {
+    const user = usersCache.find(u => String(u.id) === String(userId));
+    if (!user) {
+        Toast.error('User not found');
+        return;
+    }
+
+    setEl('editUserId', user.id);
+    setEl('editUserName', user.fullName);
+    setEl('editUserEmail', user.email);
+    setEl('editUserPassword', '');
+
+    let userRole = user.role;
+    if (userRole === 'Super Admin' || userRole === 'superadmin') userRole = 'SuperAdmin';
+    setEl('editUserRole', userRole);
+
+    setEl('editUserDepartment', user.department || '');
+    setEl('editUserPhone', user.phone || '');
+    setEl('editUserEmployeeId', user.employeeId || '');
+
+    const userStatus = ['Inactive', 'Pending'].includes(user.status) ? user.status : 'Active';
+    setEl('editUserStatus', userStatus);
+
+    const isPending = user.status === 'Pending';
+    const emailInput = document.getElementById('editUserEmail');
+    if (emailInput) {
+        emailInput.readOnly = !isPending;
+        emailInput.style.background = isPending ? '' : '#f1f5f9';
+        emailInput.title = isPending ? '' : 'Email can only be changed while the account is Pending';
+    }
+    const statusSel = document.getElementById('editUserStatus');
+    if (statusSel) statusSel.disabled = isPending;
+    const emailHint = document.getElementById('editUserEmailHint');
+    if (emailHint) {
+        emailHint.textContent = isPending
+            ? '⏳ Account not activated yet. If you change the email, a new activation link is sent to the new address.'
+            : '';
+        emailHint.style.display = isPending ? 'block' : 'none';
+    }
+
+    const status = document.getElementById('editUserStatusMsg');
+    if (status) {
+        status.className = 'status-msg';
+        status.textContent = '';
+    }
+
+    showModal('editUserModal');
+}
+
+async function saveEditUser() {
+    const statusDiv = document.getElementById('editUserStatusMsg');
+    const userId = document.getElementById('editUserId').value;
+
+    const data = {
+        fullName: document.getElementById('editUserName').value.trim(),
+        email: document.getElementById('editUserEmail').value.trim(),
+        role: document.getElementById('editUserRole').value,
+        department: document.getElementById('editUserDepartment').value.trim(),
+        phone: document.getElementById('editUserPhone').value.trim(),
+        employeeId: document.getElementById('editUserEmployeeId').value.trim()
+    };
+
+    const statusValue = document.getElementById('editUserStatus').value;
+    if (statusValue !== 'Pending') data.status = statusValue;
+
+    const password = document.getElementById('editUserPassword').value;
+    if (password) data.password = password;
+
+    if (!data.fullName || !data.email || !data.role) {
+        statusDiv.className = 'status-msg error';
+        statusDiv.textContent = '⚠ Name, Email, and Role are required';
+        return;
+    }
+
+    const saveBtn = document.querySelector('#editUserModal .btn-submit');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Updating...'; }
+
+    try {
+        const res = await API.updateUser(userId, data);
+        const idx = usersCache.findIndex(u => String(u.id) === String(userId));
+        if (idx >= 0) usersCache[idx] = { ...usersCache[idx], ...data };
+
+        closeModal('editUserModal');
+        renderUsersTable(usersCache);
+        Toast.success(res?.message || 'User updated successfully!');
+    } catch (err) {
+        statusDiv.className = 'status-msg error';
+        statusDiv.textContent = '⚠ ' + err.message;
+        Toast.error('Failed to update user');
+    } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Update User'; }
+    }
+}
 
 async function resendActivation(userId, email) {
     if (!confirm(`Send a new activation email to ${email}? The previous link will stop working.`)) return;
+
     try {
-        const res = await API.resendActivation(userId);
+        const res = await API.post(`/users/${userId}/resend-activation`, {});
         Toast.success(res?.message || 'Activation email sent');
     } catch (err) {
         Toast.error('Failed: ' + err.message);
@@ -1040,8 +1121,9 @@ async function deleteUser(userId, userName) {
 
     try {
         await API.deleteUser(userId);
+        usersCache = usersCache.filter(u => String(u.id) !== String(userId));
+        renderUsersTable(usersCache);
         Toast.success('User deleted successfully');
-        loadUsers();
     } catch (err) {
         Toast.error('Failed to delete user: ' + err.message);
     }
@@ -3411,123 +3493,6 @@ async function deleteStat(id) {
         Toast.error('Failed to delete: ' + err.message);
     }
 }
-
-async function openEditUserModal(userId) {
-    try {
-        const users = await API.getUsers();
-        // Hakikisha tunalinganisha ID kwa usahihi (kama ni string au number)
-        const user = users.find(u => String(u.id) === String(userId));
-
-        if (!user) {
-            Toast.error('User not found');
-            return;
-        }
-
-        setEl('editUserId', user.id);
-        setEl('editUserName', user.fullName);
-        setEl('editUserEmail', user.email);
-        setEl('editUserPassword', '');
-        
-        // 🆕 FIX: Hakikisha Role inachaguliwa vizuri
-        // Kama database ina "Super Admin" au "SuperAdmin", tunailazimisha iwe "SuperAdmin" ili iendane na HTML
-        let userRole = user.role;
-        if (userRole === 'Super Admin' || userRole === 'superadmin') {
-            userRole = 'SuperAdmin';
-        }
-        setEl('editUserRole', userRole);
-
-        setEl('editUserDepartment', user.department || '');
-        setEl('editUserPhone', user.phone || '');
-        setEl('editUserEmployeeId', user.employeeId || '');
-        
-        // Status (Pending inabaki Pending; inawashwa kupitia email tu)
-        const userStatus = ['Inactive', 'Pending'].includes(user.status) ? user.status : 'Active';
-        setEl('editUserStatus', userStatus);
-
-        // Email inabadilishwa kwa Pending tu; Status ya Pending haibadilishwi
-        const isPending = user.status === 'Pending';
-        const emailInput = document.getElementById('editUserEmail');
-        if (emailInput) {
-            emailInput.readOnly = !isPending;
-            emailInput.style.background = isPending ? '' : '#f1f5f9';
-            emailInput.title = isPending ? '' : 'Email can only be changed while the account is Pending';
-        }
-        const statusSel = document.getElementById('editUserStatus');
-        if (statusSel) statusSel.disabled = isPending;
-        const emailHint = document.getElementById('editUserEmailHint');
-        if (emailHint) {
-            emailHint.textContent = isPending
-                ? '⏳ Account not activated yet. If you change the email, a new activation link is sent to the new address.'
-                : '';
-            emailHint.style.display = isPending ? 'block' : 'none';
-        }
-
-        const status = document.getElementById('editUserStatusMsg');
-        if (status) {
-            status.className = 'status-msg';
-            status.textContent = '';
-        }
-
-        showModal('editUserModal');
-    } catch (err) {
-        Toast.error('Failed to load user: ' + err.message);
-    }
-}
-
-async function saveEditUser() {
-    const statusDiv = document.getElementById('editUserStatusMsg');
-    const userId = document.getElementById('editUserId').value;
-
-    const data = {
-        fullName: document.getElementById('editUserName').value.trim(),
-        email: document.getElementById('editUserEmail').value.trim(),
-        role: document.getElementById('editUserRole').value,
-        department: document.getElementById('editUserDepartment').value.trim(),
-        phone: document.getElementById('editUserPhone').value.trim(),
-        employeeId: document.getElementById('editUserEmployeeId').value.trim()
-    };
-    // Status ya Pending haitumwi (inabadilika kupitia activation tu)
-    const statusValue = document.getElementById('editUserStatus').value;
-    if (statusValue !== 'Pending') data.status = statusValue;
-
-    const password = document.getElementById('editUserPassword').value;
-    if (password) data.password = password;
-
-    if (!data.fullName || !data.email || !data.role) {
-        statusDiv.className = 'status-msg error';
-        statusDiv.textContent = '⚠ Name, Email, and Role are required';
-        return;
-    }
-
-    const saveBtn = document.querySelector('#editUserModal .btn-submit');
-    if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.textContent = '⏳ Updating...';
-    }
-
-    try {
-        const res = await API.updateUser(userId, data);
-
-        statusDiv.className = 'status-msg success';
-        statusDiv.textContent = '✓ ' + (res?.message || 'User updated successfully!');
-
-        setTimeout(() => {
-            closeModal('editUserModal');
-            loadUsers();
-            Toast.success('✅ User updated!');
-        }, 800);
-
-    } catch (err) {
-        statusDiv.className = 'status-msg error';
-        statusDiv.textContent = '⚠ ' + err.message;
-        Toast.error('Failed to update user');
-    } finally {
-        if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.textContent = '💾 Update User';
-        }
-    }
-} 
 // 🆕 Function ya Kupakia Picha kwenye Add Content
 function handleNewContentImageUpload(event) {
     const file = event.target.files[0];
