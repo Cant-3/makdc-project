@@ -18,7 +18,7 @@ let currentHeroId = null;
 let currentStatId = null;
 
 // ================================================================
-// INITIALIZE DASHBOARD (FAST PRIORITY LOADING)
+// INITIALIZE DASHBOARD
 // ================================================================
 document.addEventListener('DOMContentLoaded', async function() {
     if (!Auth.requireSuperAdmin()) return;
@@ -27,20 +27,27 @@ document.addEventListener('DOMContentLoaded', async function() {
     updateUserInfo();
     renderUserDropdown();
 
-    // 1. Tanguliza Users na Leadership kwanza (nyepesi na muhimu)
-    await Promise.all([
-        loadUsers().catch(err => console.warn('Users load:', err)),
-        loadLeadership().catch(err => console.warn('Leadership load:', err))
+    // Load overview stats
+    await loadOverview();
+
+    // Pre-load data zote ili "Loading..." isionekane
+    Promise.all([
+        loadSiteContent().catch(err => console.warn('Site content preload:', err)),
+        loadTestimonials().catch(err => console.warn('Testimonials preload:', err)),
+        loadNews().catch(err => console.warn('News preload:', err)),
+        loadProjects().catch(err => console.warn('Projects preload:', err)),
+        loadHeroSlides().catch(err => console.warn('Hero preload:', err)),
+        loadStats().catch(err => console.warn('Stats preload:', err)),
+        loadUsers().catch(err => console.warn('Users preload:', err)),
+        loadLeadership().catch(err => console.warn('Leadership preload:', err)),
+        loadProducts().catch(err => console.warn('Products preload:', err)),
+        loadOrders().catch(err => console.warn('Orders preload:', err)),
+        loadPayments().catch(err => console.warn('Payments preload:', err)),
+        loadAuditLogs().catch(err => console.warn('Audit logs preload:', err))
     ]);
 
-    // 2. Kisha pakia Overview na Audit Logs
-    await Promise.all([
-        loadOverview().catch(err => console.warn('Overview load:', err)),
-        loadAuditLogs().catch(err => console.warn('Audit logs load:', err))
-    ]);
+    console.log('✅ All data preloaded');
 });
-
-
 
 // ================================================================
 // 🆕 LIVE CLOCK
@@ -421,7 +428,10 @@ function loadTabData(tabName) {
         case 'overview': loadOverview(); break;
         case 'users': loadUsers(); break;
         case 'leadership': loadLeadership(); break;
+        case 'products': loadProducts(); break;
         case 'content': loadSiteContent(); break;
+        case 'orders': loadOrders(); break;
+        case 'payments': loadPayments(); break;
         case 'audit': loadAuditLogs(); break;
         case 'about-us-manager': loadAboutUsContent(); break;
     }
@@ -464,6 +474,7 @@ function switchContentSubTab(subtab, btnElement) {
     }
 }
 
+
 // ================================================================
 // LOAD USERS
 // ================================================================
@@ -474,12 +485,9 @@ async function loadUsers() {
     container.innerHTML = '<div class="loading-state">⏳ Loading users...</div>';
 
     try {
-        const raw = await API.get('/users');
-        const users = Array.isArray(raw) ? raw : (raw?.users || raw?.data || []);
+        const users = await API.getUsers();
 
-        setEl('navUsersBadge', users.length);
-
-        if (users.length === 0) {
+        if (!users || users.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
                     <span class="empty-icon">👥</span>
@@ -489,7 +497,7 @@ async function loadUsers() {
             `;
             return;
         }
-
+ 
         container.innerHTML = `
             <table class="data-table">
                 <thead>
@@ -504,35 +512,30 @@ async function loadUsers() {
                     </tr>
                 </thead>
                 <tbody>
-                    ${users.map((user, index) => {
-                        const isPending = user.status === 'Pending';
-                        const statusHtml = isPending
-                            ? `<span class="status-badge pending" style="background:rgba(245,158,11,0.15);color:#b45309;">⏳ Pending Activation</span>`
-                            : `<span class="status-badge ${esc((user.status || 'active').toLowerCase())}">${esc(user.status || 'Active')}</span>`;
-
-                        return `
-                            <tr>
-                                <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
-                                <td>
-                                    <div style="font-weight:700;">${esc(user.fullName)}</div>
-                                    <div style="font-size:11px;color:#64748b;font-family:monospace;">${esc(user.employeeId || 'N/A')}</div>
-                                </td>
-                                <td>${esc(user.email)}</td>
-                                <td><span class="status-badge role-badge">${esc(user.role)}</span></td>
-                                <td>${esc(user.department || 'N/A')}</td>
-                                <td>${statusHtml}</td>
-                                <td style="white-space:nowrap;">
-                                    ${isPending ? `<button class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background:rgba(245,158,11,0.12);color:#b45309;border:1px solid rgba(245,158,11,0.35);margin-right:4px;">📧</button>` : ''}
-                                    <button class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background:rgba(59,130,246,0.1);color:#3b82f6;border:1px solid rgba(59,130,246,0.2);margin-right:4px;">👁️</button>
-                                    <button class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
-                                    <button class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('')}
+                    ${users.map((user, index) => `
+                        <tr>
+                            <td><strong>${String(index + 1).padStart(2, '0')}</strong></td>
+                            <td>
+                                <div style="font-weight:700;">${esc(user.fullName)}</div>
+                                <div style="font-size:11px;color:#64748b;font-family:monospace;">${esc(user.employeeId || 'N/A')}</div>
+                            </td>
+                            <td>${esc(user.email)}</td>
+                            <td><span class="status-badge role-badge">${esc(user.role)}</span></td>
+                            <td>${esc(user.department || 'N/A')}</td>
+                            <td><span class="status-badge ${esc((user.status || '').toLowerCase())}">${esc(user.status)}</span></td>
+                            <td style="white-space:nowrap;">
+                                ${user.status === 'Pending' ? `<button class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.35); margin-right: 4px;">📧</button>` : ''}
+                                <button class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.2); margin-right: 4px;">👁️</button>
+                                <button class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
+                                <button class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
+                            </td>
+                        </tr>
+                    `).join('')}
                 </tbody>
             </table>
         `;
+
+        setEl('navUsersBadge', users.length);
     } catch (err) {
         container.innerHTML = `
             <div class="empty-state">
