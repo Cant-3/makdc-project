@@ -11,13 +11,17 @@ model User {
   id           Int       @id @default(autoincrement())
   employeeId   String?   @unique @map("employee_id")
   email        String    @unique
-  passwordHash String    @map("password_hash")
+  passwordHash String?   @map("password_hash") // null = akaunti haijawashwa (Pending)
   fullName     String    @map("full_name")
   role         String
   department   String?
   phone        String?
   profilePic   String?   @map("profile_pic")
-  status       String    @default("Active")
+  status       String    @default("Active") // Active | Inactive | Pending
+
+  // 🆕 ACTIVATION (token ya mara moja, tunahifadhi hash yake tu)
+  activationTokenHash String?   @unique @map("activation_token_hash")
+  activationExpiresAt DateTime? @map("activation_expires_at")
   lastLogin    DateTime? @map("last_login")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")

@@ -690,12 +690,12 @@
                 <div class="form-grid-2">
                     <div class="form-group"><label>Full Name <span class="required">*</span></label><input type="text" id="newUserName" placeholder="Full name"></div>
                     <div class="form-group"><label>Email <span class="required">*</span></label><input type="email" id="newUserEmail" placeholder="user@makdc.co.tz"></div>
-                    <div class="form-group"><label>Password <span class="required">*</span></label><input type="password" id="newUserPassword" placeholder="At least 6 characters"></div>
+                    <div class="form-group" style="grid-column: 1 / -1; background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #0288D1; border-radius:10px; padding:10px 14px; font-size:12px; color:#1e3a8a;">🔐 No password needed. The user receives an <b>activation email</b> (valid for 3 days) and sets their own password.</div>
                     <div class="form-group"><label>Role <span class="required">*</span></label><select id="newUserRole"><option value="SuperAdmin">🦸 Super Admin</option><option value="">-- Select Role --</option><option value="CEO">👔 CEO</option><option value="Manager">📋 Manager</option><option value="Finance">💰 Finance</option><option value="Sales">📈 Sales</option><option value="Procurement">🛒 Procurement</option><option value="Lawyer">⚖️ Lawyer</option><option value="Engineer">🔧 Engineer</option></select></div>
                     <div class="form-group"><label>Department</label><select id="newUserDepartment"><option value="">-- Select Department --</option><option value="Administration Department">🏢 Administration Department</option><option value="Sales and Marketing Department">📈 Sales and Marketing Department</option><option value="Engineering and Production Department">⚙️ Engineering and Production Department</option><option value="Lawyer Department">⚖️ Lawyer Department</option><option value="Finance Department">💰 Finance Department</option><option value="Procurements Management Unit">🛒 Procurements Management Unit</option><option value="Information and Technology Department">💻 Information and Technology Department</option></select></div>
                     <div class="form-group"><label>Phone</label><input type="tel" id="newUserPhone" placeholder="+255 XXX XXX XXX"></div>
                     <div class="form-group"><label>Employee ID</label><input type="text" id="newUserEmployeeId" placeholder="e.g., EMP-006"></div>
-                    <div class="form-group"><label>Status</label><select id="newUserStatus"><option value="Active">✅ Active</option><option value="Inactive">⏸ Inactive</option></select></div>
+                    
                 </div>
                 <div id="addUserStatus" class="status-msg"></div>
             </div>
@@ -711,13 +711,13 @@
                 <input type="hidden" id="editUserId">
                 <div class="form-grid-2">
                     <div class="form-group"><label>Full Name <span class="required">*</span></label><input type="text" id="editUserName" placeholder="Full name"></div>
-                    <div class="form-group"><label>Email <span class="required">*</span></label><input type="email" id="editUserEmail" placeholder="user@makdc.co.tz"></div>
+                    <div class="form-group"><label>Email <span class="required">*</span></label><input type="email" id="editUserEmail" placeholder="user@makdc.co.tz"><small id="editUserEmailHint" style="display:none;margin-top:6px;font-size:11px;color:#b45309;"></small></div>
                     <div class="form-group"><label>Password</label><input type="password" id="editUserPassword" placeholder="••••••"></div>
                     <div class="form-group"><label>Role <span class="required">*</span></label><select id="editUserRole"><option value="SuperAdmin">🦸 Super Admin</option><option value="CEO">👔 CEO</option><option value="Manager">📋 Manager</option><option value="Finance">💰 Finance</option><option value="Sales">📈 Sales</option><option value="Procurement">🛒 Procurement</option><option value="Lawyer">⚖️ Lawyer</option><option value="Engineer">🔧 Engineer</option></select></div>
                     <div class="form-group"><label>Department</label><select id="editUserDepartment"><option value="">-- Select Department --</option><option value="Administration Department">🏢 Administration Department</option><option value="Sales and Marketing Department">📈 Sales and Marketing Department</option><option value="Engineering and Production Department">⚙️ Engineering and Production Department</option><option value="Lawyer Department">⚖️ Lawyer Department</option><option value="Finance Department">💰 Finance Department</option><option value="Procurements Management Unit">🛒 Procurements Management Unit</option><option value="Information and Technology Department">💻 Information and Technology Department</option></select></div>
                     <div class="form-group"><label>Phone</label><input type="tel" id="editUserPhone" placeholder="+255 XXX XXX XXX"></div>
                     <div class="form-group"><label>Employee ID</label><input type="text" id="editUserEmployeeId" placeholder="e.g., EMP-006"></div>
-                    <div class="form-group"><label>Status <span class="required">*</span></label><select id="editUserStatus"><option value="Active">✅ Active</option><option value="Inactive">⏸ Inactive</option></select></div>
+                    <div class="form-group"><label>Status <span class="required">*</span></label><select id="editUserStatus"><option value="Pending" disabled>⏳ Pending activation</option><option value="Active">✅ Active</option><option value="Inactive">⏸ Inactive</option></select></div>
                 </div>
                 <div id="editUserStatusMsg" class="status-msg"></div>
             </div>

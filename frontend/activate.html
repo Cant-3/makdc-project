@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activate Your Account — MAK DC Investment Company Limited</title>
+    <link rel="icon" href="assets/makdc-logo.jpg">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Inter, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #01579B 60%, #0288D1 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #0f172a;
+        }
+        .card {
+            background: #ffffff;
+            max-width: 470px;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+            border-bottom: 5px solid #d4af37;
+        }
+        .hdr {
+            background: linear-gradient(135deg, #0f172a 0%, #01579B 100%);
+            color: #fff;
+            padding: 26px 28px;
+            text-align: center;
+            border-bottom: 3px solid #d4af37;
+        }
+        .hdr img {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 3px solid #d4af37;
+            background: #fff;
+            object-fit: cover;
+            margin-bottom: 10px;
+        }
+        .hdr h1 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: .3px; }
+        .hdr p { margin: 4px 0 0; font-size: 12px; color: #fde68a; font-weight: 700; }
+        .body { padding: 26px 28px 30px; }
+        .user-pill {
+            background: #f0f9ff;
+            border: 1.5px solid #bae6fd;
+            border-left: 4px solid #0288D1;
+            border-radius: 12px;
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            font-size: 13px;
+        }
+        .user-pill b { color: #01579B; font-size: 14.5px; display: block; margin-bottom: 2px; }
+        .user-pill span { color: #475569; font-size: 12px; }
+        label {
+            display: block;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: #334155;
+            margin: 12px 0 5px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        input:focus { outline: none; border-color: #0288D1; box-shadow: 0 0 0 3px rgba(2,136,209,.12); }
+        .btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 13px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #0288D1, #01579B);
+            color: #fff;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 8px 20px rgba(2, 136, 209, .28);
+        }
+        .btn:disabled { opacity: .6; cursor: wait; }
+        .alert {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 14px;
+            line-height: 1.5;
+        }
+        .alert.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .alert.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .center-state { text-align: center; padding: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="hdr">
+            <img src="assets/makdc-logo.jpg" alt="MAK DC" onerror="this.style.display='none'">
+            <h1>MAK DC INVESTMENT COMPANY LTD</h1>
+            <p>🔐 (Account Activation)</p>
+        </div>
+
+        <div class="body">
+            <!-- LOADING -->
+            <div id="loadingPane" class="center-state">
+                <div style="font-size:34px;margin-bottom:8px;">⏳</div>
+                <div style="font-weight:700;color:#334155;">Verifying your activation link…</div>
+            </div>
+
+            <!-- ERROR -->
+            <div id="errorPane" class="center-state" style="display:none;">
+                <div style="font-size:40px;margin-bottom:8px;">⚠️</div>
+                <h3 style="margin:0 0 6px;color:#b91c1c;">Invalid Link</h3>
+                <p id="errorText" style="font-size:13.5px;color:#475569;margin-bottom:18px;"></p>
+                <a href="staff-login.html" style="display:inline-block;padding:10px 22px;background:#01579B;color:#fff;text-decoration:none;border-radius:9px;font-weight:700;font-size:13px;">Go to Login Page</a>
+            </div>
+
+            <!-- FORM -->
+            <div id="formPane" style="display:none;">
+                <div class="user-pill">
+                    <b id="uName">—</b>
+                    <span id="uMeta">—</span>
+                </div>
+
+                <label for="newPwd">Enter Your New Password *</label>
+                <input type="password" id="newPwd" placeholder="At least 6 characters or numbers" autocomplete="new-password">
+
+                <label for="confPwd">Confirm Password *</label>
+                <input type="password" id="confPwd" placeholder="Re-enter new password" autocomplete="new-password">
+
+                <div id="formMsg"></div>
+
+                <button type="button" class="btn" id="activateBtn" onclick="submitActivation()">✅ Activate Account &amp; Save Password</button>
+            </div>
+
+            <!-- SUCCESS -->
+            <div id="successPane" class="center-state" style="display:none;">
+                <div style="font-size:46px;margin-bottom:8px;">🎉</div>
+                <h3 style="margin:0 0 6px;color:#15803d;">Account Activated Successfully!</h3>
+                <p style="font-size:13.5px;color:#475569;margin-bottom:20px;">You can now log in to the system using your email and the password you just set.</p>
+                <a href="staff-login.html" class="btn" style="display:inline-block;text-decoration:none;">🔐 Login Now (Staff Login)</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/core/config.js"></script>
+    <script>
+        const PROD_API = 'https://makdcinvestments.co.tz';
+        const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+            ? 'http://localhost:5000/api'
+            : ((typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : PROD_API + '/api');
+
+        const token = new URLSearchParams(location.search).get('token') || '';
+
+        // ============================================================
+        // 1. VERIFY TOKEN
+        // ============================================================
+        async function verifyToken() {
+            if (!token) {
+                showError('This link has no activation token. Please open the full link from your email.');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/auth/activate/${encodeURIComponent(token)}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'The link has expired or is invalid.');
+
+                document.getElementById('loadingPane').style.display = 'none';
+                document.getElementById('formPane').style.display = 'block';
+                document.getElementById('uName').textContent = data.fullName || 'Staff';
+                document.getElementById('uMeta').textContent = `${data.email} · ${data.role}${data.department ? ' (' + data.department + ')' : ''}`;
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        // ============================================================
+        // 2. SHOW ERROR
+        // ============================================================
+        function showError(msg) {
+            document.getElementById('loadingPane').style.display = 'none';
+            document.getElementById('errorPane').style.display = 'block';
+            document.getElementById('errorText').textContent = msg;
+        }
+
+        // ============================================================
+        // 3. SUBMIT ACTIVATION
+        // ============================================================
+        async function submitActivation() {
+            const p1 = document.getElementById('newPwd').value;
+            const p2 = document.getElementById('confPwd').value;
+            const msgEl = document.getElementById('formMsg');
+            const btn = document.getElementById('activateBtn');
+            msgEl.innerHTML = '';
+
+            if (!p1 || p1.length < 6) {
+                msgEl.innerHTML = '<div class="alert err">⚠ Password must be at least 6 characters.</div>';
+                return;
+            }
+            if (p1 !== p2) {
+                msgEl.innerHTML = '<div class="alert err">⚠ Passwords do not match. Please make sure both fields are identical.</div>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Activating account…';
+
+            try {
+                const res = await fetch(`${API_BASE}/auth/activate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token, password: p1 })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to activate account.');
+
+                document.getElementById('formPane').style.display = 'none';
+                document.getElementById('successPane').style.display = 'block';
+                history.replaceState(null, '', location.pathname);
+            } catch (err) {
+                msgEl.innerHTML = '<div class="alert err"></div>';
+                msgEl.firstChild.textContent = '⚠ ' + err.message;
+                btn.disabled = false;
+                btn.textContent = '✅ Activate Account & Save Password';
+            }
+        }
+
+        // ============================================================
+        // 4. INITIALIZE
+        // ============================================================
+        verifyToken();
+    </script>
+</body>
+</html>

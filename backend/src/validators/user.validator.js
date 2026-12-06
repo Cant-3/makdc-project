@@ -14,8 +14,7 @@ const createUserSchema = z.object({
     email: z.string()
         .min(1, 'Email is required')
         .email('Invalid email format'),
-    password: z.string()
-        .min(6, 'Password must be at least 6 characters'),
+    // Password haitumwi tena wakati wa kuunda mtumiaji: anaweka mwenyewe kupitia email ya activation.
     role: z.enum([
         'SuperAdmin',
         'CEO',
@@ -28,8 +27,8 @@ const createUserSchema = z.object({
     ], { errorMap: () => ({ message: 'Invalid role' }) }),
     department: z.string().optional().or(z.literal('')),
     phone: z.string().optional().or(z.literal('')),
-    employeeId: z.string().optional().or(z.literal('')),
-    status: z.enum(['Active', 'Inactive']).optional()
+    employeeId: z.string().optional().or(z.literal(''))
+    // status haitumwi: mtumiaji mpya huanza kama 'Pending' (inawekwa na server)
 });
 
 // ================================================================

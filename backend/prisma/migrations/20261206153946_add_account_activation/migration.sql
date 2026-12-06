@@ -3,13 +3,15 @@ CREATE TABLE "users" (
     "id" SERIAL NOT NULL,
     "employee_id" TEXT,
     "email" TEXT NOT NULL,
-    "password_hash" TEXT NOT NULL,
+    "password_hash" TEXT,
     "full_name" TEXT NOT NULL,
     "role" TEXT NOT NULL,
     "department" TEXT,
     "phone" TEXT,
     "profile_pic" TEXT,
     "status" TEXT NOT NULL DEFAULT 'Active',
+    "activation_token_hash" TEXT,
+    "activation_expires_at" TIMESTAMP(3),
     "last_login" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -76,6 +78,13 @@ CREATE TABLE "orders" (
     "delivery_confirmed_at" TIMESTAMP(3),
     "delivery_confirmed_by" TEXT,
     "marketing_plan_id" INTEGER,
+    "contract_id" INTEGER,
+    "transport_fee" DECIMAL(15,2) NOT NULL DEFAULT 0,
+    "transport_fee_estimate" DECIMAL(15,2),
+    "transport_fee_status" TEXT NOT NULL DEFAULT 'not-required',
+    "transport_fee_note" TEXT,
+    "grand_total" DECIMAL(15,2),
+    "has_production_items" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "orders_pkey" PRIMARY KEY ("id")
 );
@@ -88,6 +97,10 @@ CREATE TABLE "order_items" (
     "unit_price" DECIMAL(15,2) NOT NULL,
     "quantity" INTEGER NOT NULL,
     "subtotal" DECIMAL(15,2) NOT NULL,
+    "available_qty" INTEGER DEFAULT 0,
+    "production_qty" INTEGER DEFAULT 0,
+    "production_status" TEXT DEFAULT 'in-stock',
+    "estimated_ready_date" TIMESTAMP(3),
 
     CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
 );
@@ -138,21 +151,64 @@ CREATE TABLE "contracts" (
     "id" SERIAL NOT NULL,
     "contract_id" TEXT NOT NULL,
     "type" TEXT NOT NULL,
+    "category" TEXT NOT NULL DEFAULT 'supply',
     "party" TEXT NOT NULL,
+    "customer_phone" TEXT,
+    "customer_email" TEXT,
     "value" DECIMAL(15,2),
+    "credit_limit" DECIMAL(15,2),
+    "payment_terms_days" INTEGER,
     "start_date" TIMESTAMP(3),
     "end_date" TIMESTAMP(3),
     "details" TEXT,
     "status" TEXT NOT NULL DEFAULT 'pending-review',
+    "requested_by" INTEGER,
+    "requested_by_name" TEXT,
+    "requested_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "attachments" JSONB,
+    "attachment_count" INTEGER NOT NULL DEFAULT 0,
+    "risk_level" TEXT,
+    "recommendation" TEXT,
+    "conditions" TEXT,
+    "legal_analysis" TEXT,
+    "checklist" JSONB,
     "review_notes" TEXT,
     "reviewed_by" INTEGER,
     "reviewed_at" TIMESTAMP(3),
+    "sent_to_manager_at" TIMESTAMP(3),
+    "manager_verified_at" TIMESTAMP(3),
+    "manager_verified_by" INTEGER,
+    "manager_notes" TEXT,
+    "ceo_approved_at" TIMESTAMP(3),
+    "ceo_approved_by" INTEGER,
+    "ceo_notes" TEXT,
+    "returned_at" TIMESTAMP(3),
+    "returned_by" TEXT,
+    "returned_to" TEXT,
+    "return_reason" TEXT,
     "signed_by" INTEGER,
     "signed_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
+    "revision" INTEGER NOT NULL DEFAULT 1,
 
     CONSTRAINT "contracts_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "contract_events" (
+    "id" SERIAL NOT NULL,
+    "contract_id" INTEGER NOT NULL,
+    "action" TEXT NOT NULL,
+    "from_status" TEXT,
+    "to_status" TEXT,
+    "actor_id" INTEGER,
+    "actor_name" TEXT,
+    "actor_role" TEXT,
+    "note" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "contract_events_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -234,6 +290,7 @@ CREATE TABLE "products" (
     "min_stock_level" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "available_for_sale" BOOLEAN NOT NULL DEFAULT false,
     "damaged_stock" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "flow_stage" TEXT NOT NULL DEFAULT 'LISTED',
 
     CONSTRAINT "products_pkey" PRIMARY KEY ("id")
 );
@@ -639,6 +696,7 @@ CREATE TABLE "production_batches" (
     "qc_notice_no" TEXT,
     "qc_inspector_name" TEXT,
     "status" TEXT NOT NULL DEFAULT 'completed',
+    "flow_id" INTEGER,
     "released_to_sales" BOOLEAN NOT NULL DEFAULT false,
     "released_at" TIMESTAMP(3),
     "released_by" INTEGER,
@@ -1256,11 +1314,208 @@ CREATE TABLE "internal_message_attendance" (
     CONSTRAINT "internal_message_attendance_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "department_reports" (
+    "id" SERIAL NOT NULL,
+    "report_number" TEXT NOT NULL,
+    "department" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "period" TEXT NOT NULL,
+    "summary" TEXT,
+    "metrics" JSONB,
+    "submitted_by" TEXT NOT NULL,
+    "submitted_by_id" INTEGER NOT NULL,
+    "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "status" TEXT NOT NULL DEFAULT 'unread',
+    "ceo_notes" TEXT,
+
+    CONSTRAINT "department_reports_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "aggregated_reports" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "period" TEXT NOT NULL,
+    "sourceReportIds" INTEGER[],
+    "ceoAnalysis" TEXT,
+    "ceoRecommendations" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'draft',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "aggregated_reports_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "visitors" (
+    "id" SERIAL NOT NULL,
+    "ip_address" TEXT,
+    "city" TEXT,
+    "country" TEXT,
+    "device_type" TEXT,
+    "user_agent" TEXT,
+    "visited_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "visitors_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "transport_negotiations" (
+    "id" SERIAL NOT NULL,
+    "order_id" TEXT NOT NULL,
+    "proposedBy" TEXT NOT NULL,
+    "proposed_by_id" INTEGER,
+    "amount" DECIMAL(15,2) NOT NULL,
+    "note" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "transport_negotiations_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "product_flows" (
+    "id" SERIAL NOT NULL,
+    "flow_no" TEXT NOT NULL,
+    "product_id" INTEGER NOT NULL,
+    "target_qty" DOUBLE PRECISION NOT NULL,
+    "stage" TEXT NOT NULL DEFAULT 'AWAITING_PROCUREMENT',
+    "sales_notes" TEXT,
+    "procurement_notes" TEXT,
+    "production_notes" TEXT,
+    "reject_reason" TEXT,
+    "quantity_produced" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "quantity_good" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "quantity_damaged" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "quantity_received" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "created_by_id" INTEGER NOT NULL,
+    "created_by_name" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "product_flows_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "product_flow_materials" (
+    "id" SERIAL NOT NULL,
+    "flow_id" INTEGER NOT NULL,
+    "material_id" INTEGER NOT NULL,
+    "quantity_issued" DOUBLE PRECISION NOT NULL,
+    "quantity_used" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "quantity_returned" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "product_flow_materials_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "product_flow_history" (
+    "id" SERIAL NOT NULL,
+    "flow_id" INTEGER NOT NULL,
+    "from_stage" TEXT,
+    "to_stage" TEXT NOT NULL,
+    "actor_id" INTEGER NOT NULL,
+    "actor_name" TEXT NOT NULL,
+    "actor_role" TEXT,
+    "note" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "product_flow_history_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "legal_vault_items" (
+    "id" SERIAL NOT NULL,
+    "kind" TEXT NOT NULL,
+    "authority" TEXT,
+    "category" TEXT,
+    "title" TEXT NOT NULL,
+    "reference_no" TEXT,
+    "issue_date" TIMESTAMP(3) NOT NULL,
+    "expiry_date" TIMESTAMP(3),
+    "notes" TEXT,
+    "file_name" TEXT,
+    "file_data" TEXT,
+    "renewed_from_id" INTEGER,
+    "status" TEXT NOT NULL DEFAULT 'active',
+    "created_by" INTEGER,
+    "created_by_name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "legal_vault_items_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "legal_cases" (
+    "id" SERIAL NOT NULL,
+    "case_number" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "opposing_party" TEXT NOT NULL,
+    "court_or_forum" TEXT,
+    "claim_amount" DECIMAL(15,2),
+    "external_counsel" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'open',
+    "next_hearing_date" TIMESTAMP(3),
+    "summary" TEXT,
+    "latest_update" TEXT,
+    "order_id" TEXT,
+    "contract_id" INTEGER,
+    "attachments" JSONB DEFAULT '[]',
+    "created_by" INTEGER,
+    "created_by_name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "legal_cases_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "legal_templates" (
+    "id" SERIAL NOT NULL,
+    "title" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "version" TEXT NOT NULL DEFAULT 'v1.0',
+    "description" TEXT,
+    "file_name" TEXT NOT NULL,
+    "file_data" TEXT NOT NULL,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "uploaded_by" INTEGER,
+    "uploaded_by_name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "legal_templates_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debt_notices" (
+    "id" SERIAL NOT NULL,
+    "notice_number" TEXT NOT NULL,
+    "order_id" TEXT NOT NULL,
+    "contract_id" INTEGER,
+    "customer_name" TEXT NOT NULL,
+    "amount_owed" DECIMAL(15,2) NOT NULL,
+    "noticeType" TEXT NOT NULL,
+    "grace_days" INTEGER NOT NULL DEFAULT 7,
+    "notes" TEXT,
+    "issued_by" INTEGER,
+    "issued_by_name" TEXT,
+    "issued_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "debt_notices_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "users_employee_id_key" ON "users"("employee_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_activation_token_hash_key" ON "users"("activation_token_hash");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "site_content_key_key" ON "site_content"("key");
@@ -1279,6 +1534,18 @@ CREATE UNIQUE INDEX "employees_employee_id_key" ON "employees"("employee_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "contracts_contract_id_key" ON "contracts"("contract_id");
+
+-- CreateIndex
+CREATE INDEX "contracts_status_idx" ON "contracts"("status");
+
+-- CreateIndex
+CREATE INDEX "contract_events_contract_id_idx" ON "contract_events"("contract_id");
+
+-- CreateIndex
+CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs"("created_at");
+
+-- CreateIndex
+CREATE INDEX "audit_logs_user_id_created_at_idx" ON "audit_logs"("user_id", "created_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "products_name_key" ON "products"("name");
@@ -1377,6 +1644,9 @@ CREATE INDEX "production_batches_production_date_idx" ON "production_batches"("p
 CREATE INDEX "production_batches_released_to_sales_idx" ON "production_batches"("released_to_sales");
 
 -- CreateIndex
+CREATE INDEX "production_batches_flow_id_idx" ON "production_batches"("flow_id");
+
+-- CreateIndex
 CREATE INDEX "production_batches_status_idx" ON "production_batches"("status");
 
 -- CreateIndex
@@ -1447,9 +1717,6 @@ CREATE INDEX "procurement_items_request_id_idx" ON "procurement_items"("request_
 
 -- CreateIndex
 CREATE UNIQUE INDEX "procurement_requests_request_number_key" ON "procurement_requests"("request_number");
-
--- CreateIndex
-CREATE UNIQUE INDEX "procurement_requests_asset_id_key" ON "procurement_requests"("asset_id");
 
 -- CreateIndex
 CREATE INDEX "procurement_requests_status_idx" ON "procurement_requests"("status");
@@ -1568,6 +1835,60 @@ CREATE INDEX "internal_message_attendance_message_id_idx" ON "internal_message_a
 -- CreateIndex
 CREATE INDEX "internal_message_attendance_user_id_idx" ON "internal_message_attendance"("user_id");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "department_reports_report_number_key" ON "department_reports"("report_number");
+
+-- CreateIndex
+CREATE INDEX "transport_negotiations_order_id_idx" ON "transport_negotiations"("order_id");
+
+-- CreateIndex
+CREATE INDEX "transport_negotiations_proposedBy_idx" ON "transport_negotiations"("proposedBy");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "product_flows_flow_no_key" ON "product_flows"("flow_no");
+
+-- CreateIndex
+CREATE INDEX "product_flows_stage_idx" ON "product_flows"("stage");
+
+-- CreateIndex
+CREATE INDEX "product_flows_product_id_idx" ON "product_flows"("product_id");
+
+-- CreateIndex
+CREATE INDEX "product_flow_materials_material_id_idx" ON "product_flow_materials"("material_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "product_flow_materials_flow_id_material_id_key" ON "product_flow_materials"("flow_id", "material_id");
+
+-- CreateIndex
+CREATE INDEX "product_flow_history_flow_id_idx" ON "product_flow_history"("flow_id");
+
+-- CreateIndex
+CREATE INDEX "legal_vault_items_kind_idx" ON "legal_vault_items"("kind");
+
+-- CreateIndex
+CREATE INDEX "legal_vault_items_expiry_date_idx" ON "legal_vault_items"("expiry_date");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "legal_cases_case_number_key" ON "legal_cases"("case_number");
+
+-- CreateIndex
+CREATE INDEX "legal_cases_status_idx" ON "legal_cases"("status");
+
+-- CreateIndex
+CREATE INDEX "legal_cases_next_hearing_date_idx" ON "legal_cases"("next_hearing_date");
+
+-- CreateIndex
+CREATE INDEX "legal_templates_category_idx" ON "legal_templates"("category");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "debt_notices_notice_number_key" ON "debt_notices"("notice_number");
+
+-- CreateIndex
+CREATE INDEX "debt_notices_order_id_idx" ON "debt_notices"("order_id");
+
+-- CreateIndex
+CREATE INDEX "debt_notices_contract_id_idx" ON "debt_notices"("contract_id");
+
 -- AddForeignKey
 ALTER TABLE "orders" ADD CONSTRAINT "orders_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
@@ -1593,6 +1914,9 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_receipt_issued_by_fkey" FOREIGN KEY 
 ALTER TABLE "orders" ADD CONSTRAINT "orders_reviewed_by_sales_fkey" FOREIGN KEY ("reviewed_by_sales") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "orders" ADD CONSTRAINT "orders_contract_id_fkey" FOREIGN KEY ("contract_id") REFERENCES "contracts"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1600,6 +1924,9 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_order_id_fkey" FOREIGN KEY ("ord
 
 -- AddForeignKey
 ALTER TABLE "payments" ADD CONSTRAINT "payments_verified_by_fkey" FOREIGN KEY ("verified_by") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "contract_events" ADD CONSTRAINT "contract_events_contract_id_fkey" FOREIGN KEY ("contract_id") REFERENCES "contracts"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1659,6 +1986,9 @@ ALTER TABLE "production_batches" ADD CONSTRAINT "production_batches_product_id_f
 ALTER TABLE "production_batches" ADD CONSTRAINT "production_batches_qc_checked_by_fkey" FOREIGN KEY ("qc_checked_by") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "production_batches" ADD CONSTRAINT "production_batches_flow_id_fkey" FOREIGN KEY ("flow_id") REFERENCES "product_flows"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "production_batches" ADD CONSTRAINT "production_batches_reported_by_id_fkey" FOREIGN KEY ("reported_by_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1699,3 +2029,18 @@ ALTER TABLE "kpi_history" ADD CONSTRAINT "kpi_history_kpi_id_fkey" FOREIGN KEY (
 
 -- AddForeignKey
 ALTER TABLE "internal_message_attendance" ADD CONSTRAINT "internal_message_attendance_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "internal_messages"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "transport_negotiations" ADD CONSTRAINT "transport_negotiations_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("order_id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "product_flows" ADD CONSTRAINT "product_flows_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "product_flow_materials" ADD CONSTRAINT "product_flow_materials_flow_id_fkey" FOREIGN KEY ("flow_id") REFERENCES "product_flows"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "product_flow_materials" ADD CONSTRAINT "product_flow_materials_material_id_fkey" FOREIGN KEY ("material_id") REFERENCES "raw_materials"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "product_flow_history" ADD CONSTRAINT "product_flow_history_flow_id_fkey" FOREIGN KEY ("flow_id") REFERENCES "product_flows"("id") ON DELETE CASCADE ON UPDATE CASCADE;

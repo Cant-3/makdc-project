@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/database');
 const { JWT_CONFIG } = require('../config/constants');
+const { hashToken } = require('../services/activation.service');
 
 // ================================================================
 // LOGIN — User signs in
@@ -31,6 +32,12 @@ async function login(req, res) {
         }
 
         // 3. Check if account is active
+        if (user.status === 'Pending' || !user.passwordHash) {
+            return res.status(403).json({
+                code: 'ACCOUNT_PENDING',
+                error: 'Your account has not been activated yet. Check your email for the activation link, or contact Super Admin.'
+            });
+        }
         if (user.status !== 'Active') {
             return res.status(403).json({ error: 'Your account is disabled. Contact Super Admin.' });
         }
@@ -183,9 +190,80 @@ async function changePassword(req, res) {
 }
 
 // ================================================================
+// ACTIVATION — hazihitaji login (token ndiyo uthibitisho)
+// ================================================================
+const INVALID_LINK = 'This activation link is invalid or has expired. Ask the Super Admin to resend it.';
+
+async function findPendingByToken(token) {
+    if (!token || typeof token !== 'string' || token.length < 32) return null;
+    const user = await prisma.user.findUnique({ where: { activationTokenHash: hashToken(token) } });
+    if (!user) return null;
+    if (user.status !== 'Pending') return null;
+    if (!user.activationExpiresAt || user.activationExpiresAt < new Date()) return null;
+    return user;
+}
+
+// GET /api/auth/activate/:token — hakiki token kabla ya kuonyesha fomu
+async function checkActivation(req, res) {
+    try {
+        const user = await findPendingByToken(req.params.token);
+        if (!user) return res.status(400).json({ error: INVALID_LINK });
+        res.json({ valid: true, fullName: user.fullName, email: user.email, role: user.role, department: user.department || null });
+    } catch (err) {
+        console.error('❌ Check activation error:', err);
+        res.status(500).json({ error: 'Server error.' });
+    }
+}
+
+// POST /api/auth/activate — weka password na uwashe akaunti
+async function activateAccount(req, res) {
+    try {
+        const { token, password } = req.body || {};
+
+        if (!password || String(password).length < 6) {
+            return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        }
+
+        const user = await findPendingByToken(token);
+        if (!user) return res.status(400).json({ error: INVALID_LINK });
+
+        const passwordHash = await bcrypt.hash(String(password), 10);
+
+        // Token inafutwa (matumizi mara moja) na akaunti inakuwa Active
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                passwordHash,
+                status: 'Active',
+                activationTokenHash: null,
+                activationExpiresAt: null
+            }
+        });
+
+        await prisma.auditLog.create({
+            data: {
+                userId: user.id,
+                action: 'user_activated',
+                entityType: 'user',
+                entityId: String(user.id),
+                ipAddress: req.ip || 'unknown',
+                userAgent: req.headers['user-agent'] || 'unknown'
+            }
+        });
+
+        res.json({ message: 'Account activated! You can now sign in.' });
+    } catch (err) {
+        console.error('❌ Activate account error:', err);
+        res.status(500).json({ error: 'Server error. Please try again.' });
+    }
+}
+
+// ================================================================
 // EXPORTS
 // ================================================================
 module.exports = {
+    checkActivation,
+    activateAccount,
     login,
     me,
     changePassword

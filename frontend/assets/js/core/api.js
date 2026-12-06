@@ -72,6 +72,7 @@ const API = {
     createUser(userData) { return this.post('/users', userData); },
     updateUser(userId, userData) { return this.put(`/users/${userId}`, userData); },
     deleteUser(userId) { return this.delete(`/users/${userId}`); },
+    resendActivation(userId) { return this.post(`/users/${userId}/resend-activation`, {}); },
 
    // SITE CONTENT
     getSiteContent() { return this.get('/content'); },

@@ -6,6 +6,7 @@
 
 const bcrypt = require('bcryptjs');
 const { prisma } = require('../config/database');
+const { issueActivation } = require('../services/activation.service');
 
 // ================================================================
 // LIST ALL USERS
@@ -84,13 +85,13 @@ async function createUser(req, res) {
         const {
             fullName,
             email,
-            password,
             role,
             department,
             phone,
-            employeeId,
-            status
+            employeeId
         } = req.body;
+        // Password na status havipokelewi tena: mtumiaji anaweka password mwenyewe
+        // kupitia link ya activation, na akaunti inaanza kama "Pending".
 
         // Check if email already exists
         const existingEmail = await prisma.user.findUnique({
@@ -112,20 +113,17 @@ async function createUser(req, res) {
             }
         }
 
-        // Hash password
-        const passwordHash = await bcrypt.hash(password, 8);
-
-        // Create user
+        // Create user (Pending, bila password)
         const user = await prisma.user.create({
             data: {
                 fullName: fullName.trim(),
                 email: email.toLowerCase().trim(),
-                passwordHash,
+                passwordHash: null,
                 role,
                 department: department || null,
                 phone: phone || null,
                 employeeId: employeeId || null,
-                status: status || 'Active'
+                status: 'Pending'
             },
             select: {
                 id: true,
@@ -140,20 +138,26 @@ async function createUser(req, res) {
             }
         });
 
+        // Tengeneza token na tuma email ya activation
+        const activation = await issueActivation(user);
+
         // Audit log
         await prisma.auditLog.create({
             data: {
                 userId: req.user.userId,
-                action: 'create_user',
+                action: 'user_created_pending',
                 entityType: 'user',
                 entityId: String(user.id),
-                details: { email: user.email, role: user.role },
+                details: { email: user.email, role: user.role, emailSent: activation.emailSent },
                 ipAddress: req.ip || 'unknown'
             }
         });
 
         res.status(201).json({
-            message: 'User created successfully!',
+            message: activation.emailSent
+                ? 'User created. Activation email sent.'
+                : 'User created, but the activation email could not be sent. Use "Resend activation".',
+            emailSent: activation.emailSent,
             user
         });
 
@@ -190,10 +194,28 @@ async function updateUser(req, res) {
             return res.status(404).json({ error: 'User not found.' });
         }
 
+        const isPending = existingUser.status === 'Pending';
+
+        // Email inabadilishwa kwa mtumiaji aliye Pending tu
+        const newEmail = email ? email.toLowerCase().trim() : null;
+        const emailChanged = !!newEmail && newEmail !== existingUser.email;
+        if (emailChanged && !isPending) {
+            return res.status(400).json({ error: 'Email can only be changed for users whose account is still Pending.' });
+        }
+        if (emailChanged) {
+            const taken = await prisma.user.findUnique({ where: { email: newEmail } });
+            if (taken) return res.status(400).json({ error: 'Email already exists.' });
+        }
+
+        // Mtumiaji asiye na password hawezi kuwa Active bila kupitia activation
+        if (status === 'Active' && !existingUser.passwordHash) {
+            return res.status(400).json({ error: 'This user has not activated the account yet. Use "Resend activation" instead.' });
+        }
+
         // Build update data
         const updateData = {};
         if (fullName) updateData.fullName = fullName.trim();
-        if (email) updateData.email = email.toLowerCase().trim();
+        if (emailChanged) updateData.email = newEmail;
         if (role) updateData.role = role;
         if (department !== undefined) updateData.department = department;
         if (phone !== undefined) updateData.phone = phone;
@@ -218,6 +240,12 @@ async function updateUser(req, res) {
             }
         });
 
+        // Email ya Pending imebadilika: token ya zamani inakufa, link mpya inaenda kwa email mpya
+        let activation = null;
+        if (emailChanged) {
+            activation = await issueActivation(user);
+        }
+
         // Audit log
         await prisma.auditLog.create({
             data: {
@@ -225,13 +253,21 @@ async function updateUser(req, res) {
                 action: 'update_user',
                 entityType: 'user',
                 entityId: String(user.id),
-                details: { changes: Object.keys(updateData) },
+                details: {
+                    changes: Object.keys(updateData),
+                    ...(activation && { activationResentToNewEmail: true, emailSent: activation.emailSent })
+                },
                 ipAddress: req.ip || 'unknown'
             }
         });
 
         res.json({
-            message: 'User updated successfully!',
+            message: activation
+                ? (activation.emailSent
+                    ? 'User updated. A new activation email was sent to the new address.'
+                    : 'User updated, but the activation email could not be sent. Use "Resend activation".')
+                : 'User updated successfully!',
+            ...(activation && { emailSent: activation.emailSent }),
             user
         });
 
@@ -359,7 +395,46 @@ async function updateOwnProfile(req, res) {
     }
 }
 
+// ================================================================
+// RESEND ACTIVATION (SuperAdmin) — kwa mtumiaji aliye Pending tu
+// POST /api/users/:id/resend-activation
+// ================================================================
+async function resendActivation(req, res) {
+    try {
+        const id = parseInt(req.params.id);
+        const user = await prisma.user.findUnique({ where: { id } });
+
+        if (!user) return res.status(404).json({ error: 'User not found.' });
+        if (user.status !== 'Pending') {
+            return res.status(400).json({ error: 'This account is already activated.' });
+        }
+
+        const activation = await issueActivation(user);
+
+        await prisma.auditLog.create({
+            data: {
+                userId: req.user.userId,
+                action: 'activation_resent',
+                entityType: 'user',
+                entityId: String(user.id),
+                details: { email: user.email, emailSent: activation.emailSent },
+                ipAddress: req.ip || 'unknown'
+            }
+        });
+
+        if (!activation.emailSent) {
+            return res.status(502).json({ error: 'The email could not be sent. Check the email service and try again.' });
+        }
+        res.json({ message: `Activation email sent to ${user.email}.`, expiresAt: activation.expiresAt });
+
+    } catch (err) {
+        console.error('❌ Resend activation error:', err);
+        res.status(500).json({ error: 'Failed to resend activation.' });
+    }
+}
+
 module.exports = {
+    resendActivation,
     listUsers,
     getUser,
     createUser,

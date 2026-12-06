@@ -792,6 +792,41 @@ const sendDecisionAlert = ({ toKey, title, subjectLabel, reference, approved, by
         { ...(actionUrl && { actionUrl }), ...(theme && { theme }) });
 };
 
+// ---------------- ACTIVATION YA AKAUNTI MPYA ----------------
+// Inarudisha { ok } ili mpigaji ajue kama barua imetumwa
+async function sendActivationEmail({ toEmail, toName, role, token, expiresAt, days = 3 }) {
+    const address = String(toEmail || '').trim();
+    if (!EMAIL_RE.test(address)) return { ok: false, error: 'invalid email' };
+    try {
+        const url = `${SITE}/activate.html?token=${encodeURIComponent(token)}`;
+        const title = 'Washa akaunti yako ya MAK DC';
+        const body = paragraph(`Ndugu <b>${esc(toName || 'Mtumishi')}</b>,`)
+            + paragraph('Akaunti yako ya mfumo wa MAK DC Investment imeundwa. Ili kuanza kuitumia, bofya kitufe hapa chini na uweke <b>password yako mwenyewe</b>.')
+            + details([
+                ['Barua pepe (email)', esc(address)],
+                role && ['Nafasi (Role)', esc(role)],
+                expiresAt && ['Link inaisha', dateText(expiresAt)]
+            ])
+            + notice('warning', `⏳ Link ni halali kwa siku ${days} tu`,
+                'Ikiisha muda, mwombe Super Admin akutumie link mpya. Link inatumika mara moja tu.')
+            + paragraph('Kama hukutegemea barua hii, usibofye link; wasiliana na Super Admin.')
+            + `<p style="margin:16px 0 0;color:#94a3b8;font-size:12px;word-break:break-all;">Kama kitufe hakifunguki, nakili link hii kwenye browser: ${esc(url)}</p>`;
+
+        return await send(`Activation -> ${address}`, {
+            from: FROM_SYSTEM,
+            to: [address],
+            subject: '🔐 Washa akaunti yako — MAK DC Investment',
+            html: layout({
+                preheader: title, badge: 'Akaunti Mpya', badgeColor: '#01579B',
+                title, body, action: { url, text: 'Washa Akaunti' }
+            })
+        });
+    } catch (err) {
+        console.error(`❌ Imeshindwa kuandaa email ya activation (${address}):`, err.message);
+        return { ok: false, error: err.message };
+    }
+}
+
 // ---------------- UKAGUZI WA MFUMO ----------------
 async function emailHealth() {
     const keys = ['CEO_EMAIL', 'MANAGER_EMAIL', 'FINANCE_EMAIL', 'SALES_EMAIL', 'PROCUREMENT_EMAIL', 'LAWYER_EMAIL', 'QA_EMAIL', 'PRODUCTION_EMAIL'];
@@ -857,6 +892,7 @@ module.exports = {
     sendLawyerNewClaimAlert,
     sendCustomerFeedbackReceipt,
     sendInternalMailEmailAlert,
+    sendActivationEmail,
     sendDecisionAlert,
     recipients,
     emailHealth,

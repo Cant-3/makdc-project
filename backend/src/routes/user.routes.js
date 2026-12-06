@@ -42,6 +42,9 @@ router.post('/',
     userController.createUser
 );
 
+// POST /api/users/:id/resend-activation — Tuma tena link ya activation
+router.post('/:id/resend-activation', requireSuperAdmin, userController.resendActivation);
+
 // ================================================================
 // DYNAMIC ROUTES (with :id) — MUST BE LAST
 // ================================================================

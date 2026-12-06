@@ -109,6 +109,12 @@ app.use('/api/hero', heroRoutes);
 app.use('/api/stats', statRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/testimonials', testimonialRoutes);
+// ===== ACTIVATION: zisizohitaji login (ziwe KABLA ya authRoutes) =====
+const authController = require('./controllers/auth.controller');
+const rateLimit = require('./middleware/rateLimit');
+const activationLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many attempts. Try again in a few minutes.' });
+app.get('/api/auth/activate/:token', activationLimiter, authController.checkActivation);
+app.post('/api/auth/activate', activationLimiter, authController.activateAccount);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/content', contentRoutes);

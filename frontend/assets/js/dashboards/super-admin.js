@@ -523,7 +523,8 @@ async function loadUsers() {
                             <td><span class="status-badge role-badge">${esc(user.role)}</span></td>
                             <td>${esc(user.department || 'N/A')}</td>
                             <td><span class="status-badge ${esc((user.status || '').toLowerCase())}">${esc(user.status)}</span></td>
-                            <td>
+                            <td style="white-space:nowrap;">
+                                ${user.status === 'Pending' ? `<button class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.35); margin-right: 4px;">📧</button>` : ''}
                                 <button class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.2); margin-right: 4px;">👁️</button>
                                 <button class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
                                 <button class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
@@ -579,6 +580,9 @@ async function openViewUserModal(userId) {
             if (user.status === 'Active') {
                 statusEl.innerHTML = '✅ ACTIVE';
                 statusEl.style.color = '#16a34a';
+            } else if (user.status === 'Pending') {
+                statusEl.innerHTML = '⏳ PENDING ACTIVATION';
+                statusEl.style.color = '#b45309';
             } else {
                 statusEl.innerHTML = '⏸ INACTIVE';
                 statusEl.style.color = '#dc2626';
@@ -962,13 +966,12 @@ async function loadAuditLogs() {
 // USER MANAGEMENT
 // ================================================================
 function openAddUserModal() {
-    ['newUserName', 'newUserEmail', 'newUserPassword', 'newUserDepartment',
+    ['newUserName', 'newUserEmail', 'newUserDepartment',
      'newUserPhone', 'newUserEmployeeId'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
     setEl('newUserRole', '');
-    setEl('newUserStatus', 'Active');
 
     const status = document.getElementById('addUserStatus');
     if (status) {
@@ -985,33 +988,50 @@ async function saveNewUser() {
     const userData = {
         fullName: document.getElementById('newUserName').value.trim(),
         email: document.getElementById('newUserEmail').value.trim(),
-        password: document.getElementById('newUserPassword').value,
         role: document.getElementById('newUserRole').value,
         department: document.getElementById('newUserDepartment').value.trim(),
         phone: document.getElementById('newUserPhone').value.trim(),
-        employeeId: document.getElementById('newUserEmployeeId').value.trim(),
-        status: document.getElementById('newUserStatus').value
+        employeeId: document.getElementById('newUserEmployeeId').value.trim()
     };
 
-    if (!userData.fullName || !userData.email || !userData.password || !userData.role) {
+    if (!userData.fullName || !userData.email || !userData.role) {
         statusDiv.className = 'status-msg error';
         statusDiv.textContent = '⚠ Please fill all required fields';
         return;
     }
 
+    const saveBtn = document.querySelector('#addUserModal .btn-submit');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Creating...'; }
+
     try {
-        await API.createUser(userData);
-        statusDiv.className = 'status-msg success';
-        statusDiv.textContent = '✓ User created successfully!';
+        const res = await API.createUser(userData);
+        const sent = res?.emailSent !== false;
+        statusDiv.className = sent ? 'status-msg success' : 'status-msg error';
+        statusDiv.textContent = sent
+            ? `✓ User created. Activation email sent to ${userData.email}`
+            : '⚠ User created, but the email could not be sent. Use the 📧 button to resend.';
 
         setTimeout(() => {
             closeModal('addUserModal');
             loadUsers();
-            Toast.success('User created successfully!');
-        }, 1000);
+            if (sent) Toast.success('User created. Activation email sent!');
+            else Toast.warning('User created, but the activation email failed. Use "Resend".');
+        }, sent ? 1200 : 2200);
     } catch (err) {
         statusDiv.className = 'status-msg error';
         statusDiv.textContent = '⚠ ' + err.message;
+    } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save User'; }
+    }
+}
+
+async function resendActivation(userId, email) {
+    if (!confirm(`Send a new activation email to ${email}? The previous link will stop working.`)) return;
+    try {
+        const res = await API.resendActivation(userId);
+        Toast.success(res?.message || 'Activation email sent');
+    } catch (err) {
+        Toast.error('Failed: ' + err.message);
     }
 }
 
@@ -3420,9 +3440,27 @@ async function openEditUserModal(userId) {
         setEl('editUserPhone', user.phone || '');
         setEl('editUserEmployeeId', user.employeeId || '');
         
-        // Status
-        const userStatus = (user.status === 'Inactive') ? 'Inactive' : 'Active';
+        // Status (Pending inabaki Pending; inawashwa kupitia email tu)
+        const userStatus = ['Inactive', 'Pending'].includes(user.status) ? user.status : 'Active';
         setEl('editUserStatus', userStatus);
+
+        // Email inabadilishwa kwa Pending tu; Status ya Pending haibadilishwi
+        const isPending = user.status === 'Pending';
+        const emailInput = document.getElementById('editUserEmail');
+        if (emailInput) {
+            emailInput.readOnly = !isPending;
+            emailInput.style.background = isPending ? '' : '#f1f5f9';
+            emailInput.title = isPending ? '' : 'Email can only be changed while the account is Pending';
+        }
+        const statusSel = document.getElementById('editUserStatus');
+        if (statusSel) statusSel.disabled = isPending;
+        const emailHint = document.getElementById('editUserEmailHint');
+        if (emailHint) {
+            emailHint.textContent = isPending
+                ? '⏳ Account not activated yet. If you change the email, a new activation link is sent to the new address.'
+                : '';
+            emailHint.style.display = isPending ? 'block' : 'none';
+        }
 
         const status = document.getElementById('editUserStatusMsg');
         if (status) {
@@ -3446,9 +3484,11 @@ async function saveEditUser() {
         role: document.getElementById('editUserRole').value,
         department: document.getElementById('editUserDepartment').value.trim(),
         phone: document.getElementById('editUserPhone').value.trim(),
-        employeeId: document.getElementById('editUserEmployeeId').value.trim(),
-        status: document.getElementById('editUserStatus').value
+        employeeId: document.getElementById('editUserEmployeeId').value.trim()
     };
+    // Status ya Pending haitumwi (inabadilika kupitia activation tu)
+    const statusValue = document.getElementById('editUserStatus').value;
+    if (statusValue !== 'Pending') data.status = statusValue;
 
     const password = document.getElementById('editUserPassword').value;
     if (password) data.password = password;
@@ -3466,10 +3506,10 @@ async function saveEditUser() {
     }
 
     try {
-        await API.updateUser(userId, data);
+        const res = await API.updateUser(userId, data);
 
         statusDiv.className = 'status-msg success';
-        statusDiv.textContent = '✓ User updated successfully!';
+        statusDiv.textContent = '✓ ' + (res?.message || 'User updated successfully!');
 
         setTimeout(() => {
             closeModal('editUserModal');
