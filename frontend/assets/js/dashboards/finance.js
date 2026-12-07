@@ -13244,7 +13244,6 @@ function renderFinanceOrderView(order) {
             </div>` : ''}
     `;
 }
-confirmSetupPayment
 // 4. TOGGLE PAYMENT FIELDS — Ficha masharti yote ukichagua Cash
 function togglePaymentFields() {
     const type = document.getElementById('setupPaymentType').value;

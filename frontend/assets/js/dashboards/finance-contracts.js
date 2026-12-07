@@ -676,29 +676,101 @@
             };
             window.switchTab.__fc = true;
         }
+
         if (typeof window.togglePaymentFields === 'function' && !window.togglePaymentFields.__fc) {
             const orig = window.togglePaymentFields;
-            window.togglePaymentFields = function () { const r = orig.apply(this, arguments); loadSetupBox(); return r; };
+            window.togglePaymentFields = function () {
+                const r = orig.apply(this, arguments);
+                loadSetupBox();
+                return r;
+            };
             window.togglePaymentFields.__fc = true;
         }
-        const origConfirm = window.confirmSetupPayment;
-        if (!origConfirm || !origConfirm.__fc) {
+
+        const prevConfirm = window.confirmSetupPayment;
+        if (!prevConfirm || !prevConfirm.__fc) {
             window.confirmSetupPayment = async function () {
-                if ($('setupPaymentType')?.value !== 'postpaid') {
-                    return typeof origConfirm === 'function' ? origConfirm.apply(this, arguments) : undefined;
+                const payType = $('setupPaymentType')?.value || 'prepaid';
+
+                // 1. POSTPAID -> Tuma mkataba kwa Mwanasheria
+                if (payType === 'postpaid') {
+                    if (!SETUP.state) await loadSetupBox();
+                    const c = SETUP.info?.contract;
+                    switch (SETUP.state) {
+                        case 'approved': {
+                            const done = await proceed(c.id, SETUP.orderId);
+                            if (done) closeModal('setupPaymentModal');
+                            break;
+                        }
+                        case 'form':
+                            await submitSetupContract();
+                            break;
+                        case 'progress':
+                            closeModal('setupPaymentModal');
+                            if (typeof switchTab === 'function') switchTab('tab-contracts');
+                            break;
+                        case 'returned':
+                            closeModal('setupPaymentModal');
+                            edit(c.id);
+                            break;
+                        default:
+                            toast('Wait', 'Inapakia taarifa za mkataba, jaribu tena sekunde 1.', 'info');
+                    }
+                    return;
                 }
-                if (!SETUP.state) await loadSetupBox();
-                const c = SETUP.info?.contract;
-                switch (SETUP.state) {
-                    case 'approved': { const done = await proceed(c.id, SETUP.orderId); if (done) closeModal('setupPaymentModal'); break; }
-                    case 'form': await submitSetupContract(); break;
-                    case 'progress': closeModal('setupPaymentModal'); switchTab('tab-contracts'); break;
-                    case 'returned': closeModal('setupPaymentModal'); edit(c.id); break;
+
+                // 2. PREPAID -> Hifadhi Setup Payment (Cash / Bank / Mobile)
+                const paymentMethod = $('setupPaymentMethod')?.value || '';
+                const paymentAccountId = $('setupPaymentAccount')?.value || '';
+                const paymentInstructions = $('setupPaymentInstructions')?.value.trim() || null;
+                const paymentDeadline = $('setupPaymentDeadline')?.value || null;
+                const orderId = (typeof currentSetupOrderId !== 'undefined') ? currentSetupOrderId : SETUP.orderId;
+
+                if (!orderId) return toast('Error', 'Order ID haikupatikana.', 'error');
+                if (!paymentMethod) return toast('Required', 'Chagua njia ya malipo (Cash, Bank Transfer, au Mobile Money).', 'warning');
+                if (paymentMethod !== 'cash' && !paymentAccountId) {
+                    return toast('Required', 'Chagua Collection Account.', 'warning');
+                }
+
+                const btn = document.querySelector('#setupPaymentModal [onclick*="confirmSetupPayment"]');
+                const origHtml = btn ? btn.innerHTML : '';
+                if (btn) {
+                    if (btn.disabled) return;
+                    btn.disabled = true;
+                    btn.innerHTML = '⏳ Inahifadhi...';
+                }
+
+                const isCash = paymentMethod === 'cash';
+                try {
+                    await API.setupPayment(orderId, {
+                        paymentType: 'prepaid',
+                        paymentMethod,
+                        paymentAccountId: (!isCash && paymentAccountId) ? parseInt(paymentAccountId, 10) : null,
+                        paymentInstructions: isCash ? null : paymentInstructions,
+                        paymentDeadline: isCash ? null : paymentDeadline
+                    });
+
+                    closeModal('setupPaymentModal');
+                    try { sessionStorage.removeItem(`order_cache_${orderId}`); } catch (_) {}
+                    if (typeof loadFinanceDashboard === 'function') await loadFinanceDashboard();
+
+                    if (isCash) {
+                        toast('💵 Cash Payment', 'Thibitisha malipo ya Cash na upakie risiti.', 'info');
+                        if (typeof openVerifyPaymentModal === 'function') openVerifyPaymentModal(orderId);
+                    } else {
+                        toast('✅ Setup Complete', 'Maelezo ya malipo yametumwa kwa mteja.', 'success');
+                    }
+                } catch (err) {
+                    toast('Failed', err.message, 'error');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
                 }
             };
             window.confirmSetupPayment.__fc = true;
         }
-
     }
 
     window.fcLoad = () => load();
@@ -707,8 +779,15 @@
     window.fcView = view; window.fcEdit = edit; window.fcCancel = cancel; window.fcSave = save;
     window.fcPickFiles = pickFiles; window.fcProceed = (id, oid) => proceed(id, oid);
     window.fcsPick = setupPick; window.fcsUseExisting = useExisting;
-    window.confirmSetupPayment;
 
-    function start() { inject(); hook(); load(true); setInterval(() => load(true), 120000); }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    function start() {
+        inject();
+        hook();
+        // Hakikisha hook inabaki hai hata kama finance.js ilipakiwa baadaye
+        setTimeout(hook, 500);
+        load(true);
+        setInterval(() => load(true), 120000);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();
