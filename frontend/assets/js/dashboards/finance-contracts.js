@@ -208,12 +208,17 @@
                     <div class="modal-footer"><button class="fc-btn pri" onclick="closeModal('fcViewModal')">Close</button></div>
                 </div>
             </div>`;
-        document.body.appendChild(m);
-    } // <--- HAPA NDIPO KOSA LILIKUWA (Kufunga inject)
+            const payTypeSel = $('setupPaymentType');
+            if (payTypeSel && !$('fcSetupBox')) {
+                const box = document.createElement('div');
+                box.id = 'fcSetupBox';
+                const parentGroup = payTypeSel.closest('.cp-form-group, .form-group') || payTypeSel.parentElement;
+                parentGroup.after(box);
+            }
 
-    // ------------------------------------------------------------
-    // 2) LOAD & RENDER CONTRACTS + POST-PAID FOLLOW-UP
-    // ------------------------------------------------------------
+        document.body.appendChild(m);
+    } 
+
     const needsAction = (c) => ['changes-requested', 'rejected'].includes(c.status)
         || (c.status === 'approved' && !c.isExpired && (c.orders || []).some(o => o.status === 'ready-for-finance'));
 

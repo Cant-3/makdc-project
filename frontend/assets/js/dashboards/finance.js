@@ -741,41 +741,6 @@ async function openSetupPaymentModal(orderId) {
         closeModal('setupPaymentModal');
     }
 }
-async function confirmSetupPayment() {
-    const paymentType = document.getElementById('setupPaymentType').value;
-    const paymentMethod = document.getElementById('setupPaymentMethod').value;
-    const paymentAccountId = document.getElementById('setupPaymentAccount').value;
-    const paymentInstructions = document.getElementById('setupPaymentInstructions').value.trim() || null;
-    const paymentDeadline = document.getElementById('setupPaymentDeadline').value || null;
-
-    // Validation
-    if (paymentType === 'prepaid') {
-        if (!paymentMethod) {
-            cpToast('Required', 'Please select a payment method.', 'warning');
-            return;
-        }
-        if (paymentMethod !== 'cash' && !paymentAccountId) {
-            cpToast('Required', 'Please select a collection account.', 'warning');
-            return;
-        }
-    }
-
-    try {
-        await API.setupPayment(currentSetupOrderId, {
-            paymentType,
-            paymentMethod,
-            paymentAccountId: paymentAccountId ? parseInt(paymentAccountId) : null,
-            paymentInstructions,
-            paymentDeadline
-        });
-        closeModal('setupPaymentModal');
-        cpToast('✅ Setup Complete', 'Payment instructions sent to customer.', 'success');
-        sessionStorage.removeItem(`order_cache_${currentSetupOrderId}`);
-        loadFinanceDashboard();
-    } catch (err) {
-        cpToast('Failed', err.message, 'error');
-    }
-}
 
 async function loadReceipts() {
     const container = document.getElementById('receiptsContainer');
@@ -13274,53 +13239,7 @@ function renderFinanceOrderView(order) {
             </div>` : ''}
     `;
 }
-
-// 3. CONFIRM SETUP PAYMENT — Kama ni Cash, fungua Verify Payment moja kwa moja
-async function confirmSetupPayment() {
-    const paymentType = document.getElementById('setupPaymentType').value;
-    const paymentMethod = document.getElementById('setupPaymentMethod').value;
-    const paymentAccountId = document.getElementById('setupPaymentAccount').value;
-    const paymentInstructions = document.getElementById('setupPaymentInstructions').value.trim() || null;
-    const paymentDeadline = document.getElementById('setupPaymentDeadline').value || null;
-
-    if (paymentType === 'prepaid') {
-        if (!paymentMethod) {
-            cpToast('Required', 'Please select a payment method.', 'warning');
-            return;
-        }
-        if (paymentMethod !== 'cash' && !paymentAccountId) {
-            cpToast('Required', 'Please select a collection account.', 'warning');
-            return;
-        }
-    }
-
-    const orderId = currentSetupOrderId;
-    const isCash = paymentType === 'prepaid' && paymentMethod === 'cash';
-
-    try {
-        await API.setupPayment(orderId, {
-            paymentType,
-            paymentMethod,
-            paymentAccountId: (!isCash && paymentAccountId) ? parseInt(paymentAccountId) : null,
-            paymentInstructions: isCash ? null : paymentInstructions,
-            paymentDeadline: isCash ? null : paymentDeadline
-        });
-
-        closeModal('setupPaymentModal');
-        sessionStorage.removeItem(`order_cache_${orderId}`);
-        await loadFinanceDashboard();
-
-        if (isCash) {
-            cpToast('💵 Cash Payment', 'Please verify cash received and attach receipt.', 'info');
-            openVerifyPaymentModal(orderId);
-        } else {
-            cpToast('✅ Setup Complete', 'Payment instructions sent to customer.', 'success');
-        }
-    } catch (err) {
-        cpToast('Failed', err.message, 'error');
-    }
-}
-
+confirmSetupPayment
 // 4. TOGGLE PAYMENT FIELDS — Ficha masharti yote ukichagua Cash
 function togglePaymentFields() {
     const type = document.getElementById('setupPaymentType').value;
