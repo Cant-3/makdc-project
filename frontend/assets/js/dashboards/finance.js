@@ -13258,6 +13258,51 @@ function togglePaymentFields() {
         toggleAccountField();
     }
 }
+async function confirmSetupPayment() {
+    const paymentType = document.getElementById('setupPaymentType').value;
+    const paymentMethod = document.getElementById('setupPaymentMethod').value;
+    const paymentAccountId = document.getElementById('setupPaymentAccount').value;
+    const paymentInstructions = document.getElementById('setupPaymentInstructions').value.trim() || null;
+    const paymentDeadline = document.getElementById('setupPaymentDeadline').value || null;
+
+    if (paymentType === 'prepaid') {
+        if (!paymentMethod) {
+            cpToast('Required', 'Please select a payment method.', 'warning');
+            return;
+        }
+        if (paymentMethod !== 'cash' && !paymentAccountId) {
+            cpToast('Required', 'Please select a collection account.', 'warning');
+            return;
+        }
+    }
+
+    const orderId = currentSetupOrderId;
+    const isCash = paymentType === 'prepaid' && paymentMethod === 'cash';
+
+    try {
+        await API.setupPayment(orderId, {
+            paymentType,
+            paymentMethod,
+            paymentAccountId: (!isCash && paymentAccountId) ? parseInt(paymentAccountId) : null,
+            paymentInstructions: isCash ? null : paymentInstructions,
+            paymentDeadline: isCash ? null : paymentDeadline
+        });
+
+        closeModal('setupPaymentModal');
+        sessionStorage.removeItem(`order_cache_${orderId}`);
+        await loadFinanceDashboard();
+
+        if (isCash) {
+            cpToast('💵 Cash Payment', 'Please verify cash received and attach receipt.', 'info');
+            openVerifyPaymentModal(orderId);
+        } else {
+            cpToast('✅ Setup Complete', 'Payment instructions sent to customer.', 'success');
+        }
+    } catch (err) {
+        cpToast('Failed', err.message, 'error');
+    }
+}
+window.confirmSetupPayment = confirmSetupPayment;
 
 function toggleAccountField() {
     const method = document.getElementById('setupPaymentMethod').value;

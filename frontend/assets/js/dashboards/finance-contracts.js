@@ -663,10 +663,12 @@
             window.togglePaymentFields = function () { const r = orig.apply(this, arguments); loadSetupBox(); return r; };
             window.togglePaymentFields.__fc = true;
         }
-        if (typeof window.confirmSetupPayment === 'function' && !window.confirmSetupPayment.__fc) {
-            const orig = window.confirmSetupPayment;
+        const origConfirm = window.confirmSetupPayment;
+        if (!origConfirm || !origConfirm.__fc) {
             window.confirmSetupPayment = async function () {
-                if ($('setupPaymentType')?.value !== 'postpaid') return orig.apply(this, arguments);
+                if ($('setupPaymentType')?.value !== 'postpaid') {
+                    return typeof origConfirm === 'function' ? origConfirm.apply(this, arguments) : undefined;
+                }
                 if (!SETUP.state) await loadSetupBox();
                 const c = SETUP.info?.contract;
                 switch (SETUP.state) {
@@ -678,6 +680,7 @@
             };
             window.confirmSetupPayment.__fc = true;
         }
+
     }
 
     window.fcLoad = () => load();
