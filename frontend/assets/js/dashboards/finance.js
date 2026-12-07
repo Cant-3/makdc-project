@@ -296,8 +296,9 @@ function getOrderActionsHtml(order) {
         btns.push(`<button onclick="switchTab('tab-contracts')" title="View Post-paid Contract" style="padding:7px 14px;background:#e0f2fe;color:#01579B;border:1px solid #bae6fd;border-radius:8px;cursor:pointer;font-size:12px;font-weight:800;font-family:inherit;">📑 Contract Sent</button>`);
     } else if (order.status === 'ready-for-finance') {
         btns.push(`<button onclick="openSetupPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup</button>`);
+        btns.push(`<button onclick="confirmCashQuick('${esc(order.orderId)}')" title="Mteja amelipa Cash — thibitisha moja kwa moja" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💵 Confirm Cash</button>`);
     } else if (order.status === 'awaiting-payment') {
-        btns.push(`<button onclick="openVerifyPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>`);
+        btns.push(`<button onclick="openVerifyPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Confirm Payment</button>`);
     } else if (order.status === 'postpaid-approved') {
         btns.push(`<span style="padding:6px 10px;background:#eef2ff;color:#4338ca;border-radius:8px;font-size:11px;font-weight:700;">🚚 With Sales</span>`);
     } else if (order.status === 'delivered' && order.paymentType === 'postpaid' && !order.receiptNumber) {
@@ -700,6 +701,13 @@ async function openSetupPaymentModal(orderId) {
     if (elAmount) elAmount.textContent = 'TSh ...';
     if (accSelect) accSelect.innerHTML = '<option value="">⏳ Inatafuta akaunti...</option>';
     
+    // Reset fields MARA MOJA kabla ya kupakia data (si baada) ili chaguo la mtumiaji lisifutwe
+    document.getElementById('setupPaymentType').value = 'prepaid';
+    document.getElementById('setupPaymentMethod').value = '';
+    document.getElementById('setupPaymentDeadline').value = '';
+    document.getElementById('setupPaymentInstructions').value = '';
+    togglePaymentFields();
+
     modal.classList.add('show');
 
     try {
@@ -713,6 +721,8 @@ async function openSetupPaymentModal(orderId) {
             closeModal('setupPaymentModal');
             return;
         }
+
+        if (currentSetupOrderId !== orderId) return; // modal imefunguliwa kwa oda nyingine
 
         const accounts = (allAccounts || []).filter(a => a.purpose === 'collections');
 
@@ -733,13 +743,6 @@ async function openSetupPaymentModal(orderId) {
                 accSelect.innerHTML = '<option value="">⚠ Hakuna akaunti ya Collections</option>';
             }
         }
-
-        // Reset fields
-        document.getElementById('setupPaymentType').value = 'prepaid';
-        document.getElementById('setupPaymentMethod').value = '';
-        document.getElementById('setupPaymentDeadline').value = '';
-        document.getElementById('setupPaymentInstructions').value = '';
-        togglePaymentFields();
 
     } catch (err) {
         cpToast('Failed', err.message, 'error');
@@ -13319,3 +13322,25 @@ function toggleAccountField() {
     if (deadlineGroup) deadlineGroup.style.display = isCash ? 'none' : 'block';
     if (instrGroup) instrGroup.style.display = isCash ? 'none' : 'block';
 }
+
+// ================================================================
+// QUICK CASH CONFIRM — Setup (Cash) + Verify kwa hatua moja
+// ================================================================
+async function confirmCashQuick(orderId) {
+    const ok = (typeof cpConfirm === 'function')
+        ? await cpConfirm({ title: 'Cash Payment', message: `Mteja wa oda ${orderId} amelipa CASH? Utaendelea kuthibitisha malipo na kutoa risiti.` }).then(r => (typeof r === 'object' ? r.confirmed : !!r))
+        : window.confirm('Mteja amelipa Cash? Endelea kuthibitisha.');
+    if (!ok) return;
+    try {
+        await API.setupPayment(orderId, {
+            paymentType: 'prepaid', paymentMethod: 'cash',
+            paymentAccountId: null, paymentInstructions: null, paymentDeadline: null
+        });
+        try { sessionStorage.removeItem(`order_cache_${orderId}`); } catch (_) {}
+        await loadFinanceDashboard();
+        openVerifyPaymentModal(orderId);
+    } catch (err) {
+        cpToast('Failed', err.message, 'error');
+    }
+}
+window.confirmCashQuick = confirmCashQuick;

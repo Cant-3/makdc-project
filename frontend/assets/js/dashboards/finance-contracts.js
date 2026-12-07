@@ -606,7 +606,7 @@
             }
             box.innerHTML = formHtml(info.order, existing, !!(c && c.isExpired));
             setSaveLabel('📤 Send contract to Legal');
-        } catch (err) { SETUP.state = null; box.innerHTML = `<div class="fcs-info err">⚠ ${e(err.message)}</div>`; }
+        } catch (err) { SETUP.state = null; SETUP.lastError = err.message; box.innerHTML = `<div class="fcs-info err">⚠ ${e(err.message)}<br><small>Bonyeza kitufe tena kujaribu upya.</small></div>`; setSaveLabel('🔄 Jaribu tena'); }
     }
 
     function setupPick(ev) {
@@ -622,12 +622,23 @@
         });
     }
 
+    function showSetupErr(msg) {
+        const box = $('fcSetupBox'); if (!box) return;
+        let el = $('fcsErr');
+        if (!el) { el = document.createElement('div'); el.id = 'fcsErr'; el.className = 'fcs-card bad'; el.style.marginTop = '10px'; box.appendChild(el); }
+        el.textContent = '⚠ ' + msg;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     async function submitSetupContract() {
+        $('fcsErr')?.remove();
+        const fail = (title, msg) => { toast(title, msg, 'warning'); showSetupErr(msg); };
+        if (!SETUP.info || !SETUP.info.order) return fail('Error', 'Taarifa za oda hazijapakiwa. Funga na ufungue Setup tena.');
         const o = SETUP.info.order;
         const credit = $('fcsCredit').value, terms = $('fcsTerms').value, s = $('fcsStart').value, en = $('fcsEnd').value;
-        if (!credit || Number(credit) < Number(o.totalAmount)) return toast('Invalid', 'Credit limit iwe ≥ jumla ya oda.', 'warning');
-        if (!terms || Number(terms) <= 0) return toast('Required', 'Weka siku za kulipa.', 'warning');
-        if (!SETUP.files.length) return toast('Required', 'Pakia faili la mkataba.', 'warning');
+        if (!credit || Number(credit) < Number(o.totalAmount)) return fail('Invalid', 'Credit limit iwe ≥ jumla ya oda.');
+        if (!terms || Number(terms) <= 0) return fail('Required', 'Weka siku za kulipa.');
+        if (!SETUP.files.length) return fail('Required', 'Pakia faili la mkataba.');
 
         const btn = document.querySelector('#setupPaymentModal [onclick*="confirmSetupPayment"]');
         const origHtml = btn ? btn.innerHTML : '';
@@ -650,6 +661,7 @@
             if (typeof loadFinanceDashboard === 'function') await loadFinanceDashboard();
         } catch (err) {
             toast('Failed', err.message, 'error');
+            showSetupErr(err.message);
         } finally {
             if (btn) {
                 btn.disabled = false;
@@ -694,7 +706,7 @@
 
                 // 1. POSTPAID -> Tuma mkataba kwa Mwanasheria
                 if (payType === 'postpaid') {
-                    if (!SETUP.state) await loadSetupBox();
+                    if (!SETUP.state || SETUP.orderId !== ((typeof currentSetupOrderId !== 'undefined') ? currentSetupOrderId : SETUP.orderId)) await loadSetupBox();
                     const c = SETUP.info?.contract;
                     switch (SETUP.state) {
                         case 'approved': {
@@ -714,7 +726,7 @@
                             edit(c.id);
                             break;
                         default:
-                            toast('Wait', 'Inapakia taarifa za mkataba, jaribu tena sekunde 1.', 'info');
+                            toast('Imeshindwa kupakia mkataba', SETUP.lastError || 'Jaribu tena baada ya sekunde chache.', 'error');
                     }
                     return;
                 }
@@ -785,6 +797,7 @@
         hook();
         // Hakikisha hook inabaki hai hata kama finance.js ilipakiwa baadaye
         setTimeout(hook, 500);
+        setInterval(hook, 3000); // hook ni idempotent — inarudisha ikiwa script nyingine imeibatilisha
         load(true);
         setInterval(() => load(true), 120000);
     }
