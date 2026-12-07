@@ -661,7 +661,6 @@
                         need[sel] = (need[sel] || 0) + qty;
                         buy[sel] = (buy[sel] || 0) + bought;
                     }
-
                     if (bought > 0) { line.purchasedQty = bought; if (cost !== '') line.unitCost = parseFloat(cost); if (sup) line.supplier = sup; }
                     lines.push(line);
                 });
