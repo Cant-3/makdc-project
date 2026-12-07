@@ -628,16 +628,34 @@
         if (!credit || Number(credit) < Number(o.totalAmount)) return toast('Invalid', 'Credit limit iwe ≥ jumla ya oda.', 'warning');
         if (!terms || Number(terms) <= 0) return toast('Required', 'Weka siku za kulipa.', 'warning');
         if (!SETUP.files.length) return toast('Required', 'Pakia faili la mkataba.', 'warning');
+
+        const btn = document.querySelector('#setupPaymentModal [onclick*="confirmSetupPayment"]');
+        const origHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Inatuma kwa Mwanasheria...';
+        }
+
         try {
             await API.post('/contracts', {
                 orderId: SETUP.orderId, type: $('fcsType').value, category: 'postpaid',
                 party: o.customerName, value: o.totalAmount, creditLimit: credit, paymentTermsDays: terms,
                 startDate: s || null, endDate: en || null, details: $('fcsDetails').value.trim(), attachments: SETUP.files
             });
+            try { sessionStorage.removeItem(`order_cache_${SETUP.orderId}`); } catch (_) {}
             closeModal('setupPaymentModal');
-            toast('✅ Mkataba umetumwa', 'Umeenda kwa Legal.');
+            toast('✅ Mkataba umetumwa', 'Umeenda kwa Legal. Oda sasa iko kwenye Post-paid Contracts.');
             await load();
-        } catch (err) { toast('Failed', err.message, 'error'); }
+            if (typeof loadFinanceDashboard === 'function') await loadFinanceDashboard();
+        } catch (err) {
+            toast('Failed', err.message, 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
     }
 
     async function useExisting(contractId) {
@@ -689,6 +707,7 @@
     window.fcView = view; window.fcEdit = edit; window.fcCancel = cancel; window.fcSave = save;
     window.fcPickFiles = pickFiles; window.fcProceed = (id, oid) => proceed(id, oid);
     window.fcsPick = setupPick; window.fcsUseExisting = useExisting;
+    window.confirmSetupPayment;
 
     function start() { inject(); hook(); load(true); setInterval(() => load(true), 120000); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

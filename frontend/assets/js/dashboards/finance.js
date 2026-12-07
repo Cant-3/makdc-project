@@ -219,7 +219,7 @@ async function loadFinanceDashboard() {
 
         // 3. Filter kwa status tofauti
         const allOrders = orders;
-        const pendingPayment = orders.filter(o => o.status === 'ready-for-finance');
+        const pendingPayment = orders.filter(o => o.status === 'ready-for-finance' && !o.contractId && o.paymentType !== 'postpaid');
         const awaitingPayment = orders.filter(o => o.status === 'awaiting-payment');
         const paidOrders = orders.filter(o => o.status === 'paid' || o.status === 'delivered' || o.status === 'completed');
         const receipts = orders.filter(o => o.receiptNumber);
@@ -286,9 +286,15 @@ function getOrderStatusBadge(status) {
 }
 
 function getOrderActionsHtml(order) {
-    const btns = [`<button onclick="viewFinanceOrder('${esc(order.orderId)}')" title="View Details" style="padding:7px 12px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">👁 View</button>`];
+    const btns = [
+        `<button onclick="viewFinanceOrder('${esc(order.orderId)}')" title="View Details" style="padding:7px 12px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">👁 View</button>`
+    ];
 
-    if (order.status === 'ready-for-finance') {
+    const isPostpaidInProgress = order.status === 'ready-for-finance' && (order.contractId || order.paymentType === 'postpaid');
+
+    if (isPostpaidInProgress) {
+        btns.push(`<button onclick="switchTab('tab-contracts')" title="View Post-paid Contract" style="padding:7px 14px;background:#e0f2fe;color:#01579B;border:1px solid #bae6fd;border-radius:8px;cursor:pointer;font-size:12px;font-weight:800;font-family:inherit;">📑 Contract Sent</button>`);
+    } else if (order.status === 'ready-for-finance') {
         btns.push(`<button onclick="openSetupPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">💳 Setup</button>`);
     } else if (order.status === 'awaiting-payment') {
         btns.push(`<button onclick="openVerifyPaymentModal('${esc(order.orderId)}')" style="padding:7px 14px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;">✅ Verify</button>`);
@@ -304,7 +310,6 @@ function getOrderActionsHtml(order) {
 
     return `<div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap;">${btns.join('')}</div>`;
 }
-
 function renderModernOrderTable(orders, emptyIcon, emptyTitle, emptySub) {
     if (!orders.length) {
         return `
