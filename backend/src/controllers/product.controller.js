@@ -184,17 +184,29 @@ async function deleteProduct(req, res) {
     try {
         const id = parseInt(req.params.id);
         const existing = await prisma.product.findUnique({ where: { id } });
-        if (!existing) return res.status(404).json({ error: 'Product not found.' });
+        if (!existing) {
+            return res.status(404).json({ error: 'Product not found.' });
+        }
 
         try {
             await prisma.product.delete({ where: { id } });
-            return res.json({ message: 'Product deleted permanently.' });
+            return res.json({ deleted: true, message: 'Product deleted permanently.' });
         } catch (fkErr) {
-            // Kama bidhaa ina historia (Orders, Production Batches, au Product Flow), ifanye Inactive (Archive)
-            if (fkErr.code === 'P2003' || fkErr.code === 'P2014') {
+            const msg = String(fkErr?.message || '');
+            const isForeignKey =
+                fkErr?.code === 'P2003' ||
+                fkErr?.code === 'P2014' ||
+                msg.includes('23001') ||
+                msg.toLowerCase().includes('foreign key constraint');
+
+            if (isForeignKey) {
                 await prisma.product.update({
                     where: { id },
-                    data: { status: 'inactive', inStock: false }
+                    data: {
+                        isActive: false,
+                        stock: 0,
+                        flowStage: 'ARCHIVED'
+                    }
                 });
                 return res.json({
                     archived: true,
@@ -208,7 +220,6 @@ async function deleteProduct(req, res) {
         res.status(500).json({ error: 'Failed to delete product: ' + err.message });
     }
 }
-
 
 module.exports = {
     listProducts,
