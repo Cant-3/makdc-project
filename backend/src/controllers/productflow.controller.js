@@ -153,7 +153,7 @@ async function summary(req, res) {
     } catch (err) { fail(res, err, 'summary'); }
 }
 
-// GET /api/product-flow/materials → malighafi + kiasi kinachopatikana (stock - kilichotengwa)
+// GET /api/product-flow/materials → malighafi + stock za Store (zilizopo kwenye addStockItem)
 async function listMaterials(req, res) {
     try {
         const mats = await prisma.rawMaterial.findMany({ where: { status: 'active' }, orderBy: { name: 'asc' } });
@@ -164,14 +164,44 @@ async function listMaterials(req, res) {
         open.forEach(r => {
             alloc[r.materialId] = (alloc[r.materialId] || 0) + Math.max(0, r.quantityIssued - r.quantityUsed - r.quantityReturned);
         });
-        res.json(mats.map(m => ({
-            id: m.id, name: m.name, unit: m.unit, currentStock: m.currentStock,
+
+        const result = mats.map(m => ({
+            id: m.id,
+            name: m.name,
+            unit: m.unit,
+            currentStock: m.currentStock,
             allocated: alloc[m.id] || 0,
             available: Math.max(0, m.currentStock - (alloc[m.id] || 0)),
             unitCost: m.unitCost
-        })));
+        }));
+
+        // Unganisha pia bidhaa zilizopo kwenye Store (stock_items)
+        try {
+            const storeItems = await prisma.$queryRawUnsafe(
+                `SELECT id, item_name, unit, quantity, unit_price FROM stock_items WHERE quantity > 0 ORDER BY item_name ASC`
+            );
+            const seenNames = new Set(result.map(x => x.name.toLowerCase().trim()));
+            for (const s of (storeItems || [])) {
+                const nm = String(s.item_name || '').trim();
+                if (!nm || seenNames.has(nm.toLowerCase())) continue;
+                seenNames.add(nm.toLowerCase());
+                result.push({
+                    id: `stock_${s.id}`,
+                    stockItemId: s.id,
+                    name: nm,
+                    unit: s.unit || 'pcs',
+                    currentStock: Number(s.quantity || 0),
+                    allocated: 0,
+                    available: Number(s.quantity || 0),
+                    unitCost: Number(s.unit_price || 0)
+                });
+            }
+        } catch (_) { /* kama stock_items haipo, endelea na rawMaterial */ }
+
+        res.json(result);
     } catch (err) { fail(res, err, 'materials'); }
 }
+
 
 // GET /api/product-flow/:id → flow moja na historia KAMILI
 async function getFlow(req, res) {
@@ -263,9 +293,54 @@ async function dispatchToProduction(req, res) {
                 if (!(qty > 0)) throw new FlowError('Kila material lazima iwe na kiasi zaidi ya 0.');
 
                 let material = null;
-                if (line.materialId) {
+
+                // 1. Ikiwa imechaguliwa kutoka kwenye Store (stock_items -> 'stock_12')
+                if (line.materialId && String(line.materialId).startsWith('stock_')) {
+                    const stId = parseInt(String(line.materialId).replace('stock_', ''), 10);
+                    const stRows = await tx.$queryRawUnsafe(`SELECT * FROM stock_items WHERE id = $1`, stId);
+                    const st = stRows && stRows[0];
+                    if (!st) throw new FlowError('Bidhaa haikupatikana kwenye Store.');
+
+                    const bought = num(line.purchasedQty);
+                    if (Number(st.quantity) + bought < qty) {
+                        throw new FlowError(`Stock ya ${st.item_name} kwenye Store haitoshi. Iliyopo: ${st.quantity} ${st.unit}.`);
+                    }
+
+                    const deductFromStore = Math.min(Number(st.quantity), qty);
+                    if (deductFromStore > 0) {
+                        await tx.$executeRawUnsafe(
+                            `UPDATE stock_items SET quantity = quantity - $1, updated_at = NOW() WHERE id = $2`,
+                            deductFromStore, stId
+                        );
+                    }
+
+                    material = await tx.rawMaterial.findFirst({
+                        where: { name: { equals: String(st.item_name).trim(), mode: 'insensitive' } }
+                    });
+                    if (!material) {
+                        material = await tx.rawMaterial.create({
+                            data: {
+                                name: String(st.item_name).trim(),
+                                unit: String(st.unit || 'pcs').trim(),
+                                currentStock: deductFromStore,
+                                unitCost: Number(st.unit_price || 0),
+                                reorderLevel: 0,
+                                status: 'active'
+                            }
+                        });
+                    } else if (deductFromStore > 0) {
+                        material = await tx.rawMaterial.update({
+                            where: { id: material.id },
+                            data: { currentStock: { increment: deductFromStore } }
+                        });
+                    }
+                }
+                // 2. Ikiwa ipo tayari kwenye RawMaterial
+                else if (line.materialId) {
                     material = await tx.rawMaterial.findUnique({ where: { id: parseInt(line.materialId) } });
-                } else if (line.newName && line.unit) {
+                }
+                // 3. Ikiwa ni Material mpya kabisa
+                else if (line.newName && line.unit) {
                     material = await tx.rawMaterial.findFirst({
                         where: { name: { equals: String(line.newName).trim(), mode: 'insensitive' } }
                     });
@@ -275,6 +350,7 @@ async function dispatchToProduction(req, res) {
                         });
                     }
                 }
+
                 if (!material) throw new FlowError('Material haijapatikana. Chagua au andika jina na unit.');
 
                 // Procurement amenunua stock mpya? Irekodi kama receipt.
@@ -283,12 +359,19 @@ async function dispatchToProduction(req, res) {
                     const cost = line.unitCost !== undefined && line.unitCost !== '' ? num(line.unitCost) : num(material.unitCost);
                     await tx.rawMaterialReceipt.create({
                         data: {
-                            materialId: material.id, quantity: bought, unitCost: cost, totalCost: bought * cost,
-                            supplier: line.supplier || null, notes: `Product Flow ${flow.flowNo}`,
+                            materialId: material.id,
+                            quantity: bought,
+                            unitCost: cost,
+                            totalCost: bought * cost,
+                            supplier: line.supplier || null,
+                            notes: `Product Flow ${flow.flowNo}`,
                             receivedById: uidOf(req) || 1
                         }
                     });
-                    await tx.rawMaterial.update({ where: { id: material.id }, data: { currentStock: { increment: bought } } });
+                    await tx.rawMaterial.update({
+                        where: { id: material.id },
+                        data: { currentStock: { increment: bought } }
+                    });
                 }
 
                 merged.set(material.id, (merged.get(material.id) || 0) + qty);
@@ -308,13 +391,21 @@ async function dispatchToProduction(req, res) {
                 });
             }
 
-            await moveStage(tx, flowId, STAGES.AWAITING_PROCUREMENT, STAGES.AT_PRODUCTION,
-                { procurementNotes: notes || null }, req, notes || 'Materials zimepelekwa Production');
+            await moveStage(
+                tx,
+                flowId,
+                STAGES.AWAITING_PROCUREMENT,
+                STAGES.AT_PRODUCTION,
+                { procurementNotes: notes || null },
+                req,
+                notes || 'Materials zimepelekwa Production'
+            );
         }, { timeout: 30000, maxWait: 10000 });
 
         res.json({ message: 'Materials zimepelekwa Production.', flow: await loadFlow(prisma, flowId) });
     } catch (err) { fail(res, err, 'dispatch'); }
 }
+
 
 // ================================================================
 // 3a. PRODUCTION: anaanza uzalishaji

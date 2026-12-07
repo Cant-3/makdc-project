@@ -657,10 +657,11 @@
                         if (!nm || !un) throw new Error('Material mpya: andika jina na unit.');
                         line.newName = nm; line.unit = un;
                     } else {
-                        line.materialId = parseInt(sel);
+                        line.materialId = String(sel).startsWith('stock_') ? sel : parseInt(sel);
                         need[sel] = (need[sel] || 0) + qty;
                         buy[sel] = (buy[sel] || 0) + bought;
                     }
+
                     if (bought > 0) { line.purchasedQty = bought; if (cost !== '') line.unitCost = parseFloat(cost); if (sup) line.supplier = sup; }
                     lines.push(line);
                 });
