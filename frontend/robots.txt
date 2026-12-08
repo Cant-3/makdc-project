@@ -11,5 +11,6 @@ Disallow: /sales
 Disallow: /procurement
 Disallow: /engineer
 Disallow: /lawyer
+Disallow: /news-detail
 
 Sitemap: https://makdcinvestments.co.tz
