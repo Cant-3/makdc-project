@@ -1,18 +1,115 @@
-[build]
-  publish = "."
+# ================================================================
+# MAK DC INVESTMENT — CLEAN & SHORT EXECUTIVE ROUTES (NETLIFY)
+# ================================================================
 
-# Hii inahakikisha sitemap.xml na robots.txt hazipelekwi kwenye index.html
+# 1. Redirect URLs ndefu za zamani kwenda fupi (301)
 [[redirects]]
-  from = "/sitemap.xml"
-  to = "/sitemap.xml"
+  from = "/super-admin-dashboard*"
+  to = "/super-admin"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/ceo-dashboard*"
+  to = "/ceo"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/manager-dashboard*"
+  to = "/manager"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/finance-dashboard*"
+  to = "/finance"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/sales-dashboard*"
+  to = "/sales"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/procurement-dashboard*"
+  to = "/procurement"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/engineer-dashboard*"
+  to = "/engineer"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/lawyer-dashboard*"
+  to = "/lawyer"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/staff-login*"
+  to = "/login"
+  status = 301
+  force = true
+
+# 2. Fungua mafaili halisi kutoka kwenye njia fupi (200 Rewrite)
+[[redirects]]
+  from = "/super-admin"
+  to = "/super-admin-dashboard.html"
   status = 200
 
 [[redirects]]
-  from = "/robots.txt"
-  to = "/robots.txt"
+  from = "/ceo"
+  to = "/ceo-dashboard.html"
   status = 200
 
-# Hii inafanya kurasa zako zifanye kazi bila .html
+[[redirects]]
+  from = "/manager"
+  to = "/manager-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/finance"
+  to = "/finance-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/sales"
+  to = "/sales-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/procurement"
+  to = "/procurement-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/engineer"
+  to = "/engineer-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/lawyer"
+  to = "/lawyer-dashboard.html"
+  status = 200
+
+[[redirects]]
+  from = "/login"
+  to = "/staff-login.html"
+  status = 200
+
+# 3. Ondoa .html kwenye kurasa zingine zote (products, about, news, n.k.)
+[[redirects]]
+  from = "/*.html"
+  to = "/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/:splat.html"

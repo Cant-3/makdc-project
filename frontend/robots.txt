@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /staff-login
+Disallow: /activate-account
+Disallow: /super-admin
+Disallow: /ceo
+Disallow: /manager
+Disallow: /finance
+Disallow: /sales
+Disallow: /procurement
+Disallow: /engineer
+Disallow: /lawyer
+
+Sitemap: https://makdcinvestments.co.tz
