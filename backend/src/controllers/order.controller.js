@@ -620,119 +620,127 @@ async function setupPayment(req, res) {
 }
 
 // 3. VERIFY PAYMENT — Inahifadhi pia kiambatanisho cha Risiti (Image / PDF)
+// Order + Payment + Ledger (salio la resource na akaunti) vinaandikwa pamoja
+// ndani ya transaction moja: vyote vinafanikiwa au hakuna kinachobadilika.
+// (Toleo la awali liliongeza salio la resource kwa mkono NA kupitia ledger,
+// hivyo salio lilihesabiwa mara mbili kwa malipo ya akaunti za benki.)
 async function verifyPayment(req, res) {
     try {
         const { orderId } = req.params;
         const { paymentReference, receiptAttachment } = req.body;
+        const { recordTransaction, getMainCashResource } = require('../services/ledger.service');
 
-        const existingOrder = await prisma.order.findUnique({
-            where: { orderId }
-        });
+        const existingOrder = await prisma.order.findUnique({ where: { orderId } });
 
         if (!existingOrder) {
             return res.status(404).json({ error: 'Order not found.' });
         }
-
-        if (existingOrder.status === 'paid')
+        if (existingOrder.status === 'paid' || existingOrder.paymentVerifiedAt) {
             return res.status(400).json({ error: 'Malipo tayari yamethibitishwa.' });
-        if (transportBlocksFinance(existingOrder))
+        }
+        if (transportBlocksFinance(existingOrder)) {
             return res.status(400).json({ error: 'Usafiri haujakubaliwa.' });
-            
+        }
+
         const payable = Number(existingOrder.grandTotal || existingOrder.totalAmount || 0);
+        if (!(payable > 0)) {
+            return res.status(400).json({ error: 'Order amount must be greater than 0.' });
+        }
+
+        // --- Pata mahali pesa inapoingia ---
+        let account = null;
+        let ledgerTarget = null;
 
         if (existingOrder.paymentAccountId) {
-            const account = await prisma.companyAccount.findUnique({
-                where: { id: existingOrder.paymentAccountId }
-            });
-
+            account = await prisma.companyAccount.findUnique({ where: { id: existingOrder.paymentAccountId } });
             if (!account) {
                 return res.status(400).json({ error: 'Payment account not found.' });
             }
-
             if (account.purpose !== 'collections') {
                 return res.status(400).json({ error: 'Payment must be received into a Collections account.' });
             }
-
-            const newBalance = Number(account.balance || 0) + payable;
-            await prisma.companyAccount.update({
-                where: { id: account.id },
-                data: { balance: newBalance }
-            });
-
-            const resource = await prisma.financialResource.findUnique({
-                where: { accountId: account.id }
-            });
-
-            if (resource) {
-                const newResourceBalance = Number(resource.amount || 0) + payable;
-                await prisma.financialResource.update({
-                    where: { id: resource.id },
-                    data: { amount: newResourceBalance }
-                });
-            }
+            ledgerTarget = await prisma.financialResource.findUnique({ where: { accountId: account.id } });
         } else {
-            // 💵 Cash payment -> rekodi kwenye Main Cash resource kama ipo
-            try {
-                const { recordTransaction, getMainCashResource } = require('../services/ledger.service');
-                const mainCash = await getMainCashResource();
-                if (mainCash) {
-                    await recordTransaction({
-                        resourceId: mainCash.id,
-                        type: 'INFLOW',
-                        amount: payable,
-                        source: 'SALES',
-                        sourceId: existingOrder.orderId,
-                        sourceModel: 'Order',
-                        reference: paymentReference || existingOrder.orderId,
-                        description: `Cash payment received from ${existingOrder.customerName || 'Customer'} (${existingOrder.orderId})`,
-                        createdBy: req.user.fullName || 'Finance Officer'
-                    });
-                }
-            } catch (cashErr) {
-                console.warn('⚠️ Main Cash ledger skip:', cashErr.message);
+            // 💵 Cash -> Main Cash
+            ledgerTarget = await getMainCashResource();
+            if (!ledgerTarget) {
+                return res.status(500).json({ error: 'Main Cash resource is not available. Payment not recorded.' });
             }
         }
 
         const receiptNumber = await generateReceiptNumber();
         const hasReceiptFile = receiptAttachment && receiptAttachment.data && receiptAttachment.name;
+        const verifier = req.user.fullName || 'Finance Officer';
+        const verifiedAt = new Date();
 
-        const order = await prisma.order.update({
-            where: { orderId },
-            data: {
-                status: 'paid',
-                paymentVerifiedBy: req.user.userId,
-                paymentVerifiedAt: new Date(),
-                paymentReference: paymentReference || null,
-                receiptNumber,
-                receiptIssuedBy: req.user.userId,
-                receiptIssuedAt: new Date()
-            },
-            include: { items: true }
-        });
+        let order;
+        try {
+            order = await prisma.$transaction(async (tx) => {
+                if (ledgerTarget) {
+                    // INFLOW + salio la resource + salio la akaunti (kama imeunganishwa)
+                    await recordTransaction({
+                        resourceId: ledgerTarget.id,
+                        type: 'INFLOW',
+                        amount: payable,
+                        source: 'SALES',
+                        sourceId: existingOrder.orderId,
+                        sourceModel: 'Order',
+                        reference: receiptNumber,
+                        description: account
+                            ? `Payment received from ${existingOrder.customerName || 'Customer'} (${existingOrder.phone || '—'})`
+                            : `Cash payment received from ${existingOrder.customerName || 'Customer'} (${existingOrder.orderId})`,
+                        createdBy: verifier
+                    }, tx);
+                } else {
+                    // Akaunti haina resource: ongeza salio la akaunti tu
+                    console.warn(`⚠️ Account ${account.name} has no linked financial resource — account balance only.`);
+                    await tx.companyAccount.update({
+                        where: { id: account.id },
+                        data: { balance: { increment: payable } }
+                    });
+                }
 
-        sendManagerApproval(order).catch(err => console.error('Email Error (Manager):', err));
-        sendOrderPaidAlert(order).catch(err => console.error('Email Error (Order Paid):', err));
+                const updated = await tx.order.update({
+                    where: { orderId },
+                    data: {
+                        status: 'paid',
+                        paymentVerifiedBy: req.user.userId,
+                        paymentVerifiedAt: verifiedAt,
+                        paymentReference: paymentReference || null,
+                        receiptNumber,
+                        receiptIssuedBy: req.user.userId,
+                        receiptIssuedAt: verifiedAt
+                    },
+                    include: { items: true }
+                });
 
-        await prisma.payment.create({
-            data: {
-                orderId,
-                amount: payable,
-                paymentType: order.paymentType || 'prepaid',
-                paymentMethod: order.paymentAccountId ? 'Bank/Mobile' : 'Cash',
-                paymentReference: paymentReference || null,
-                status: 'paid',
-                verifiedBy: req.user.userId,
-                verifiedAt: new Date(),
-                receiptNumber,
-                receiptUrl: hasReceiptFile ? JSON.stringify({
-                    name: receiptAttachment.name,
-                    type: receiptAttachment.type,
-                    size: receiptAttachment.size,
-                    data: receiptAttachment.data
-                }) : null,
-                notes: hasReceiptFile ? `Receipt attached: ${receiptAttachment.name}` : 'Receipt issued automatically'
-            }
-        });
+                await tx.payment.create({
+                    data: {
+                        orderId,
+                        amount: payable,
+                        paymentType: updated.paymentType || 'prepaid',
+                        paymentMethod: updated.paymentAccountId ? 'Bank/Mobile' : 'Cash',
+                        paymentReference: paymentReference || null,
+                        status: 'paid',
+                        verifiedBy: req.user.userId,
+                        verifiedAt,
+                        receiptNumber,
+                        receiptUrl: hasReceiptFile ? JSON.stringify({
+                            name: receiptAttachment.name,
+                            type: receiptAttachment.type,
+                            size: receiptAttachment.size,
+                            data: receiptAttachment.data
+                        }) : null,
+                        notes: hasReceiptFile ? `Receipt attached: ${receiptAttachment.name}` : 'Receipt issued automatically'
+                    }
+                });
+
+                return updated;
+            }, { timeout: 20000, maxWait: 10000 });
+        } catch (txErr) {
+            console.error('❌ Verify payment transaction failed:', txErr.message);
+            return res.status(500).json({ error: 'Payment was not recorded: ' + txErr.message });
+        }
 
         await prisma.auditLog.create({
             data: {
@@ -745,31 +753,8 @@ async function verifyPayment(req, res) {
             }
         });
 
-        if (order.paymentAccountId) {
-            try {
-                const { recordTransaction } = require('../services/ledger.service');
-                const resource = await prisma.financialResource.findUnique({
-                    where: { accountId: order.paymentAccountId }
-                });
-
-                if (resource) {
-                    await recordTransaction({
-                        resourceId: resource.id,
-                        type: 'INFLOW',
-                        amount: payable,
-                        source: 'SALES',
-                        sourceId: order.orderId,
-                        sourceModel: 'Order',
-                        reference: receiptNumber,
-                        description: `Payment received from ${order.customerName || 'Customer'} (${order.phone || '—'})`,
-                        createdBy: req.user.fullName || 'Finance Officer'
-                    });
-                }
-            } catch (ledgerErr) {
-                console.error('⚠️ Ledger error (order still verified):', ledgerErr.message);
-            }
-        }
-
+        sendManagerApproval(order).catch(err => console.error('Email Error (Manager):', err));
+        sendOrderPaidAlert(order).catch(err => console.error('Email Error (Order Paid):', err));
         notifyCustomer(orderId, 'paid');
 
         res.json({

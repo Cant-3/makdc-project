@@ -1,1302 +1,985 @@
 // ================================================================
-// MAK DC INVESTMENT — FINANCE REPORT CONTROLLER (KAMILI)
+// MAK DC INVESTMENT — FINANCE REPORT CONTROLLER (TOLEO LILILOREKEBISHWA)
 // ================================================================
-// Reports: Cash Flow, Payroll, Fund Transfer,
-//          Company Payments, Financial Summary, Reconciliation
+// Mabadiliko makuu dhidi ya toleo la awali:
+//  1. Uhamisho wa ndani (source 'TRANSFER') HAUHESABIWI kama mapato/matumizi.
+//  2. Saa za Tanzania (UTC+3) kwenye vipindi vyote na grafu za siku.
+//  3. Mauzo = oda zilizolipwa (paymentVerifiedAt) kwa kiasi cha grandTotal
+//     (si oda zote). Malipo ya mteja yana status 'paid' (si 'verified').
+//  4. Reconciliation ya kweli: Order <-> Payment <-> Ledger,
+//     Transfer <-> OUTFLOW leg, Resource <-> Ledger, Account <-> Resource.
+//  5. "Paid" kwa payroll/company payments/transfers inategemea tarehe ya
+//     kulipa/kutekeleza (cash basis). "Pending" haijumuishi draft/rejected.
+//  6. Opening / Closing balance ya fedha taslimu (cash + bank, TZS).
+//  7. Builders za pamoja: Overall na ripoti binafsi haziwezi kutofautiana.
+// Muundo wa JSON (majina ya keys) umehifadhiwa ili frontend ifanye kazi
+// bila mabadiliko; sehemu mpya zimeongezwa tu.
 // ================================================================
 
 const { prisma } = require('../config/database');
 
 // ================================================================
-// HELPER: Date Range
+// CONSTANTS & HELPERS
 // ================================================================
+const TZ = 'Africa/Dar_es_Salaam';
+const TZ_MS = 3 * 60 * 60 * 1000;               // UTC+3
+const LIQUID_CATEGORIES = ['cash', 'bank'];     // fedha taslimu halisi
+const WAITING = ['pending-manager', 'pending-ceo', 'approved']; // zinasubiri hatua
+const TOL = 1;                                  // uvumilivu wa TSh 1
+
+const num = (v) => Number(v || 0);
+const sumBy = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
+const isTZS = (r) => !r.currency || r.currency === 'TZS';
+const isTransfer = (t) => t.source === 'TRANSFER' || t.sourceModel === 'FundTransfer';
+const sevOf = (diff) => (Math.abs(diff) > 100000 ? 'high' : 'medium');
+const orderPayable = (o) => num(o.grandTotal || o.totalAmount);
+
+function inRange(d, start, end) {
+    if (!d) return false;
+    const t = new Date(d).getTime();
+    return t >= start.getTime() && t <= end.getTime();
+}
+
+// ---------- Saa za Tanzania ----------
+function eatParts(date = new Date()) {
+    const e = new Date(date.getTime() + TZ_MS);
+    return { y: e.getUTCFullYear(), m: e.getUTCMonth(), d: e.getUTCDate(), dow: e.getUTCDay() };
+}
+const eatStart = (y, m, d) => new Date(Date.UTC(y, m, d, 0, 0, 0, 0) - TZ_MS);
+const eatEnd = (y, m, d) => new Date(Date.UTC(y, m, d, 23, 59, 59, 999) - TZ_MS);
+const dayKey = (date) => new Date(new Date(date).getTime() + TZ_MS).toISOString().slice(0, 10);
+const monthKey = (date) => dayKey(date).slice(0, 7);
+
+function formatDate(date) {
+    return new Date(date).toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric', timeZone: TZ
+    });
+}
+
+function parseYMD(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null;
+}
+
 function calculateDateRange(period, from, to) {
-    const now = new Date();
+    const p = eatParts();
     let startDate, endDate, label;
 
     if (from && to) {
-        startDate = new Date(from);
-        startDate.setHours(0, 0, 0, 0);
-        endDate = new Date(to);
-        endDate.setHours(23, 59, 59, 999);
+        const f = parseYMD(from), t = parseYMD(to);
+        if (f && t) {
+            startDate = eatStart(f.y, f.m, f.d);
+            endDate = eatEnd(t.y, t.m, t.d);
+        } else {
+            startDate = new Date(from);
+            endDate = new Date(to);
+        }
         label = `${formatDate(startDate)} — ${formatDate(endDate)}`;
         return { startDate, endDate, label, type: 'custom' };
     }
 
     switch (period) {
         case 'daily':
-            startDate = new Date(now);
-            startDate.setHours(0, 0, 0, 0);
-            endDate = new Date(now);
-            endDate.setHours(23, 59, 59, 999);
-            label = `Today — ${formatDate(now)}`;
+            startDate = eatStart(p.y, p.m, p.d);
+            endDate = eatEnd(p.y, p.m, p.d);
+            label = `Today — ${formatDate(startDate)}`;
             break;
         case 'weekly': {
-            const day = now.getDay();
-            const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-            startDate = new Date(now);
-            startDate.setDate(diff);
-            startDate.setHours(0, 0, 0, 0);
-            endDate = new Date(startDate);
-            endDate.setDate(endDate.getDate() + 6);
-            endDate.setHours(23, 59, 59, 999);
+            const back = p.dow === 0 ? 6 : p.dow - 1; // wiki inaanza Jumatatu
+            startDate = eatStart(p.y, p.m, p.d - back);
+            endDate = eatEnd(p.y, p.m, p.d - back + 6);
             label = `Week: ${formatDate(startDate)} — ${formatDate(endDate)}`;
             break;
         }
         case 'quarterly': {
-            const quarter = Math.floor(now.getMonth() / 3);
-            startDate = new Date(now.getFullYear(), quarter * 3, 1);
-            endDate = new Date(now.getFullYear(), quarter * 3 + 3, 0, 23, 59, 59, 999);
-            label = `Q${quarter + 1} ${now.getFullYear()}`;
+            const q = Math.floor(p.m / 3);
+            startDate = eatStart(p.y, q * 3, 1);
+            endDate = eatEnd(p.y, q * 3 + 3, 0);
+            label = `Q${q + 1} ${p.y}`;
             break;
         }
         case 'yearly':
-            startDate = new Date(now.getFullYear(), 0, 1);
-            endDate = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-            label = `Year ${now.getFullYear()}`;
+            startDate = eatStart(p.y, 0, 1);
+            endDate = eatEnd(p.y, 11, 31);
+            label = `Year ${p.y}`;
             break;
         case 'monthly':
         default:
-            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-            endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-            label = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+            startDate = eatStart(p.y, p.m, 1);
+            endDate = eatEnd(p.y, p.m + 1, 0);
+            label = new Date(Date.UTC(p.y, p.m, 1))
+                .toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
             break;
     }
-
     return { startDate, endDate, label, type: period || 'monthly' };
 }
 
-function formatDate(date) {
-    return new Date(date).toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'short', year: 'numeric'
+// ================================================================
+// LEDGER HELPERS
+// ================================================================
+function ledgerTotals(txns) {
+    const t = {
+        totalInflow: 0, totalOutflow: 0,
+        salesInflow: 0, manualInflow: 0, otherInflow: 0,
+        transferIn: 0, transferOut: 0, transferCount: 0,
+        count: txns.length
+    };
+    for (const x of txns) {
+        const a = num(x.amount);
+        if (isTransfer(x)) {
+            if (x.type === 'INFLOW') t.transferIn += a; else t.transferOut += a;
+            t.transferCount += 1;
+            continue;
+        }
+        if (x.type === 'INFLOW') {
+            t.totalInflow += a;
+            if (x.source === 'SALES') t.salesInflow += a;
+            else if (x.source === 'MANUAL') t.manualInflow += a;
+            else t.otherInflow += a;
+        } else {
+            t.totalOutflow += a;
+        }
+    }
+    return t;
+}
+
+async function getBalances(startDate, endDate) {
+    const resources = await prisma.financialResource.findMany({ where: { status: 'active' } });
+    const tzs = resources.filter(isTZS);
+    const liquid = tzs.filter((r) => LIQUID_CATEGORIES.includes(r.category));
+    const liquidNow = sumBy(liquid, (r) => num(r.amount));
+    const ids = liquid.map((r) => r.id);
+
+    const netSince = async (cond) => {
+        if (!ids.length) return 0;
+        const rows = await prisma.transaction.groupBy({
+            by: ['type'],
+            where: { resourceId: { in: ids }, createdAt: cond },
+            _sum: { amount: true }
+        });
+        return rows.reduce((n, r) => n + (r.type === 'INFLOW' ? 1 : -1) * num(r._sum.amount), 0);
+    };
+    const [afterStart, afterEnd] = await Promise.all([
+        netSince({ gte: startDate }),
+        netSince({ gt: endDate })
+    ]);
+
+    return {
+        resources,
+        tzs,
+        totalAll: sumBy(tzs, (r) => num(r.amount)),
+        liquidNow,
+        opening: liquidNow - afterStart,
+        closing: liquidNow - afterEnd,
+        foreignCount: resources.length - tzs.length
+    };
+}
+
+function groupByCategory(resources) {
+    const cats = {};
+    resources.forEach((r) => {
+        const k = r.category || 'other';
+        if (!cats[k]) cats[k] = { category: k, amount: 0, count: 0 };
+        cats[k].amount += num(r.amount);
+        cats[k].count += 1;
     });
+    return Object.values(cats).sort((a, b) => b.amount - a.amount);
+}
+
+// Muhtasari wa hati (payroll / company payment / transfer)
+function docStats(rows, { amount, paidAt, doneStatus, start, end }) {
+    const created = rows.filter((r) => inRange(r.createdAt, start, end));
+    const paidNow = rows.filter((r) => r.status === doneStatus && inRange(paidAt(r) || r.createdAt, start, end));
+    return {
+        created,
+        paidNow,
+        total: sumBy(created, amount),
+        paidAmount: sumBy(paidNow, amount),
+        pendingAmount: sumBy(created.filter((r) => WAITING.includes(r.status)), amount),
+        draftAmount: sumBy(created.filter((r) => r.status === 'draft'), amount),
+        rejectedAmount: sumBy(created.filter((r) => r.status === 'rejected'), amount)
+    };
 }
 
 // ================================================================
-// 1. CASH FLOW REPORT
+// BUILDERS
 // ================================================================
+async function buildCashFlow({ startDate, endDate, label, type }) {
+    const [transactions, bal] = await Promise.all([
+        prisma.transaction.findMany({
+            where: { createdAt: { gte: startDate, lte: endDate } },
+            include: { resource: { select: { id: true, name: true, category: true, currency: true } } },
+            orderBy: { createdAt: 'asc' }
+        }),
+        getBalances(startDate, endDate)
+    ]);
+
+    const tot = ledgerTotals(transactions);
+
+    const sources = {};
+    transactions.forEach((t) => {
+        const src = t.source || 'OTHER';
+        if (!sources[src]) sources[src] = { source: src, inflow: 0, outflow: 0, count: 0, internal: src === 'TRANSFER' };
+        if (t.type === 'INFLOW') sources[src].inflow += num(t.amount); else sources[src].outflow += num(t.amount);
+        sources[src].count += 1;
+    });
+
+    const resources = {};
+    transactions.forEach((t) => {
+        const k = t.resourceId;
+        if (!resources[k]) {
+            resources[k] = {
+                resourceId: k, name: t.resource?.name || 'Unknown', category: t.resource?.category || 'other',
+                inflow: 0, outflow: 0, transferIn: 0, transferOut: 0, count: 0
+            };
+        }
+        const a = num(t.amount);
+        if (isTransfer(t)) {
+            if (t.type === 'INFLOW') resources[k].transferIn += a; else resources[k].transferOut += a;
+        } else if (t.type === 'INFLOW') resources[k].inflow += a;
+        else resources[k].outflow += a;
+        resources[k].count += 1;
+    });
+
+    // Grafu ya siku (saa za EAT), bila uhamisho wa ndani
+    const dailyMap = {};
+    for (let i = 0, cur = new Date(startDate); cur <= endDate && i < 800; i += 1) {
+        const key = dayKey(cur);
+        dailyMap[key] = { date: key, inflow: 0, outflow: 0, net: 0 };
+        cur = new Date(cur.getTime() + 24 * 60 * 60 * 1000);
+    }
+    transactions.forEach((t) => {
+        if (isTransfer(t)) return;
+        const d = dailyMap[dayKey(t.createdAt)];
+        if (!d) return;
+        if (t.type === 'INFLOW') d.inflow += num(t.amount); else d.outflow += num(t.amount);
+        d.net = d.inflow - d.outflow;
+    });
+
+    return {
+        period: { type, label, from: startDate, to: endDate },
+        summary: {
+            totalInflow: tot.totalInflow,
+            totalOutflow: tot.totalOutflow,
+            netChange: tot.totalInflow - tot.totalOutflow,
+            salesInflow: tot.salesInflow,
+            manualInflow: tot.manualInflow,
+            otherInflow: tot.otherInflow,
+            internalTransfers: { inflow: tot.transferIn, outflow: tot.transferOut, count: tot.transferCount },
+            openingBalance: bal.opening,
+            closingBalance: bal.closing,
+            liquidBalance: bal.liquidNow,
+            totalBalance: bal.totalAll,
+            foreignCurrencyResources: bal.foreignCount,
+            transactionCount: transactions.length,
+            note: 'Uhamisho wa ndani haujahesabiwa kama mapato wala matumizi. Opening/Closing = cash + bank (TZS).'
+        },
+        sources: Object.values(sources).sort((a, b) => (b.inflow + b.outflow) - (a.inflow + a.outflow)),
+        resources: Object.values(resources).sort((a, b) => (b.inflow + b.outflow) - (a.inflow + a.outflow)),
+        dailyTrend: Object.values(dailyMap),
+        _txns: transactions.length
+    };
+}
+
+async function buildPayroll({ startDate, endDate, label, type }) {
+    const rows = await prisma.payroll.findMany({
+        where: { OR: [{ createdAt: { gte: startDate, lte: endDate } }, { paidAt: { gte: startDate, lte: endDate } }] },
+        include: { items: true },
+        orderBy: { createdAt: 'desc' }
+    });
+    const s = docStats(rows, {
+        amount: (p) => num(p.totalAmount), paidAt: (p) => p.paidAt, doneStatus: 'paid', start: startDate, end: endDate
+    });
+    const c = s.created;
+    const totalEmployees = sumBy(c, (p) => p.items?.length || 0);
+
+    const statusBreakdown = {
+        draft: c.filter((p) => p.status === 'draft').length,
+        pendingManager: c.filter((p) => p.status === 'pending-manager').length,
+        pendingCeo: c.filter((p) => p.status === 'pending-ceo').length,
+        approved: c.filter((p) => p.status === 'approved').length,
+        paid: c.filter((p) => p.status === 'paid').length,
+        rejected: c.filter((p) => p.status === 'rejected').length
+    };
+
+    const monthly = {};
+    c.forEach((p) => {
+        const k = `${p.year}-${String(p.month).padStart(2, '0')}`;
+        if (!monthly[k]) monthly[k] = { month: p.month, year: p.year, amount: 0, count: 0 };
+        monthly[k].amount += num(p.totalAmount);
+        monthly[k].count += 1;
+    });
+
+    return {
+        period: { type, label, from: startDate, to: endDate },
+        summary: {
+            totalPayrolls: c.length,
+            totalAmount: s.total,
+            totalEmployees,
+            paidAmount: s.paidAmount,
+            pendingAmount: s.pendingAmount,
+            draftAmount: s.draftAmount,
+            rejectedAmount: s.rejectedAmount,
+            averagePayroll: c.length ? Math.round(s.total / c.length) : 0
+        },
+        statusBreakdown,
+        monthlyTrend: Object.values(monthly).sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month)),
+        recentPayrolls: c.slice(0, 10).map((p) => ({
+            id: p.id, payrollId: p.payrollId, month: p.month, year: p.year,
+            amount: num(p.totalAmount), status: p.status, employees: p.items?.length || 0, createdAt: p.createdAt
+        }))
+    };
+}
+
+async function buildFundTransfers({ startDate, endDate, label, type }) {
+    const rows = await prisma.fundTransfer.findMany({
+        where: { OR: [{ createdAt: { gte: startDate, lte: endDate } }, { executedAt: { gte: startDate, lte: endDate } }] },
+        include: {
+            fromAccount: { select: { id: true, name: true, accountNumber: true, type: true } },
+            toAccount: { select: { id: true, name: true, accountNumber: true, type: true } }
+        },
+        orderBy: { createdAt: 'desc' }
+    });
+    const s = docStats(rows, {
+        amount: (t) => num(t.amount), paidAt: (t) => t.executedAt, doneStatus: 'completed', start: startDate, end: endDate
+    });
+    const c = s.created;
+
+    const statusBreakdown = {
+        draft: c.filter((t) => t.status === 'draft').length,
+        pendingManager: c.filter((t) => t.status === 'pending-manager').length,
+        pendingCeo: c.filter((t) => t.status === 'pending-ceo').length,
+        approved: c.filter((t) => t.status === 'approved').length,
+        completed: c.filter((t) => t.status === 'completed').length,
+        rejected: c.filter((t) => t.status === 'rejected').length
+    };
+
+    const pairs = {};
+    c.filter((t) => t.status !== 'rejected').forEach((t) => {
+        const k = `${t.fromAccount?.name || 'Unknown'} → ${t.toAccount?.name || 'Unknown'}`;
+        if (!pairs[k]) pairs[k] = { pair: k, count: 0, amount: 0 };
+        pairs[k].count += 1;
+        pairs[k].amount += num(t.amount);
+    });
+
+    return {
+        period: { type, label, from: startDate, to: endDate },
+        summary: {
+            totalTransfers: c.length,
+            totalAmount: s.total,
+            completedAmount: s.paidAmount,          // zilizotekelezwa ndani ya kipindi
+            pendingAmount: s.pendingAmount,         // zinasubiri uidhinishaji/utekelezaji
+            draftAmount: s.draftAmount,
+            rejectedAmount: s.rejectedAmount,
+            averageTransfer: c.length ? Math.round(s.total / c.length) : 0
+        },
+        statusBreakdown,
+        accountPairs: Object.values(pairs).sort((a, b) => b.amount - a.amount),
+        recentTransfers: c.slice(0, 10).map((t) => ({
+            id: t.id, transferId: t.transferId, from: t.fromAccount?.name || '—', to: t.toAccount?.name || '—',
+            amount: num(t.amount), status: t.status, createdAt: t.createdAt
+        }))
+    };
+}
+
+async function buildCompanyPayments({ startDate, endDate, label, type }) {
+    const rows = await prisma.companyPayment.findMany({
+        where: { OR: [{ createdAt: { gte: startDate, lte: endDate } }, { paidAt: { gte: startDate, lte: endDate } }] },
+        orderBy: { createdAt: 'desc' }
+    });
+    const s = docStats(rows, {
+        amount: (p) => num(p.amount), paidAt: (p) => p.paidAt, doneStatus: 'paid', start: startDate, end: endDate
+    });
+    const c = s.created;
+    const committed = c.filter((p) => p.status !== 'rejected' && p.status !== 'draft');
+
+    const statusBreakdown = {
+        draft: c.filter((p) => p.status === 'draft').length,
+        pendingManager: c.filter((p) => p.status === 'pending-manager').length,
+        pendingCeo: c.filter((p) => p.status === 'pending-ceo').length,
+        approved: c.filter((p) => p.status === 'approved').length,
+        paid: c.filter((p) => p.status === 'paid').length,
+        rejected: c.filter((p) => p.status === 'rejected').length
+    };
+
+    const types = {}, vendors = {}, monthly = {};
+    committed.forEach((p) => {
+        const tk = p.type || 'other';
+        if (!types[tk]) types[tk] = { type: tk, amount: 0, count: 0 };
+        types[tk].amount += num(p.amount); types[tk].count += 1;
+
+        const vk = p.vendor || 'Unknown';
+        if (!vendors[vk]) vendors[vk] = { vendor: vk, amount: 0, count: 0 };
+        vendors[vk].amount += num(p.amount); vendors[vk].count += 1;
+
+        const mk = monthKey(p.createdAt);
+        if (!monthly[mk]) monthly[mk] = { month: Number(mk.slice(5)), year: Number(mk.slice(0, 4)), amount: 0, count: 0 };
+        monthly[mk].amount += num(p.amount); monthly[mk].count += 1;
+    });
+
+    return {
+        period: { type, label, from: startDate, to: endDate },
+        summary: {
+            totalPayments: c.length,
+            totalAmount: s.total,
+            paidAmount: s.paidAmount,
+            pendingAmount: s.pendingAmount,
+            draftAmount: s.draftAmount,
+            rejectedAmount: s.rejectedAmount,
+            averagePayment: c.length ? Math.round(s.total / c.length) : 0
+        },
+        statusBreakdown,
+        byType: Object.values(types).sort((a, b) => b.amount - a.amount),
+        byVendor: Object.values(vendors).sort((a, b) => b.amount - a.amount).slice(0, 15),
+        monthlyTrend: Object.values(monthly).sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month)),
+        recentPayments: c.slice(0, 10).map((p) => ({
+            id: p.id, reference: p.reference, vendor: p.vendor, type: p.type,
+            amount: num(p.amount), status: p.status, createdAt: p.createdAt
+        }))
+    };
+}
+
+// ---------- Mauzo (cash basis: oda zilizolipwa ndani ya kipindi) ----------
+async function buildSales({ startDate, endDate }) {
+    const [paidOrders, createdOrders] = await Promise.all([
+        prisma.order.findMany({
+            where: { paymentVerifiedAt: { gte: startDate, lte: endDate }, status: { not: 'rejected' } },
+            select: {
+                orderId: true, grandTotal: true, totalAmount: true, receiptNumber: true,
+                paymentAccountId: true, customerName: true, paymentVerifiedAt: true
+            }
+        }),
+        prisma.order.findMany({
+            where: { createdAt: { gte: startDate, lte: endDate } },
+            select: { orderId: true, status: true, grandTotal: true, totalAmount: true, paymentVerifiedAt: true }
+        })
+    ]);
+
+    const ids = paidOrders.map((o) => o.orderId);
+    const payments = ids.length
+        ? await prisma.payment.findMany({
+            where: { orderId: { in: ids }, status: { in: ['paid', 'verified'] } },
+            select: { orderId: true, amount: true, status: true }
+        })
+        : [];
+
+    const open = createdOrders.filter((o) => o.status !== 'rejected' && !o.paymentVerifiedAt);
+
+    return {
+        paidOrders,
+        payments,
+        ordersCreated: createdOrders.length,
+        paidCount: paidOrders.length,
+        paidValue: sumBy(paidOrders, orderPayable),
+        paymentsReceived: sumBy(payments, (p) => num(p.amount)),
+        unpaidCreatedCount: open.length,
+        unpaidCreatedValue: sumBy(open, orderPayable)
+    };
+}
+
+// ---------- Reconciliation ----------
+async function buildReconciliation(range, sales) {
+    const { startDate, endDate } = range;
+    const ids = sales.paidOrders.map((o) => o.orderId);
+
+    const [salesTxns, transfers, transferLegs, resources] = await Promise.all([
+        ids.length
+            ? prisma.transaction.findMany({
+                where: { source: 'SALES', type: 'INFLOW', sourceId: { in: ids } },
+                select: { sourceId: true, amount: true, reference: true }
+            })
+            : Promise.resolve([]),
+        prisma.fundTransfer.findMany({ where: { status: 'completed', executedAt: { gte: startDate, lte: endDate } } }),
+        prisma.transaction.findMany({
+            where: { createdAt: { gte: startDate, lte: endDate }, OR: [{ source: 'TRANSFER' }, { sourceModel: 'FundTransfer' }] },
+            select: { type: true, amount: true }
+        }),
+        prisma.financialResource.findMany({
+            where: { status: 'active' },
+            select: { id: true, resourceId: true, name: true, amount: true, accountId: true }
+        })
+    ]);
+
+    const discrepancies = [];
+    const list = (arr) => arr.slice(0, 10).join(', ') + (arr.length > 10 ? ` … (+${arr.length - 10})` : '');
+
+    // 1. Sales vs Payments
+    const totalSales = sales.paidValue;
+    const totalPaymentsReceived = sales.paymentsReceived;
+    const salesVsPaymentsDiff = totalSales - totalPaymentsReceived;
+    const payByOrder = {};
+    sales.payments.forEach((p) => { payByOrder[p.orderId] = (payByOrder[p.orderId] || 0) + num(p.amount); });
+    const noPayment = sales.paidOrders.filter((o) => !payByOrder[o.orderId]).map((o) => o.orderId);
+    const mismatch = sales.paidOrders
+        .filter((o) => payByOrder[o.orderId] && Math.abs(payByOrder[o.orderId] - orderPayable(o)) > TOL)
+        .map((o) => o.orderId);
+    if (Math.abs(salesVsPaymentsDiff) > TOL || noPayment.length || mismatch.length) {
+        discrepancies.push({
+            type: 'Sales vs Payments', expected: totalSales, actual: totalPaymentsReceived,
+            difference: salesVsPaymentsDiff, severity: sevOf(salesVsPaymentsDiff),
+            detail: [noPayment.length && `Oda bila Payment: ${list(noPayment)}`, mismatch.length && `Kiasi tofauti: ${list(mismatch)}`]
+                .filter(Boolean).join(' | ') || undefined
+        });
+    }
+
+    // 2. Sales vs Ledger (inapata pia nakala mbili za ledger na oda zisizo na ledger)
+    const ledgerByOrder = {};
+    salesTxns.forEach((t) => {
+        if (!ledgerByOrder[t.sourceId]) ledgerByOrder[t.sourceId] = { sum: 0, n: 0 };
+        ledgerByOrder[t.sourceId].sum += num(t.amount);
+        ledgerByOrder[t.sourceId].n += 1;
+    });
+    const ledgerSales = sumBy(Object.values(ledgerByOrder), (x) => x.sum);
+    const salesVsLedgerDiff = totalSales - ledgerSales;
+    const missingLedger = ids.filter((id) => !ledgerByOrder[id]);
+    const dupLedger = Object.keys(ledgerByOrder).filter((id) => ledgerByOrder[id].n > 1);
+    if (Math.abs(salesVsLedgerDiff) > TOL || missingLedger.length || dupLedger.length) {
+        discrepancies.push({
+            type: 'Sales vs Ledger', expected: totalSales, actual: ledgerSales,
+            difference: salesVsLedgerDiff, severity: sevOf(salesVsLedgerDiff),
+            detail: [missingLedger.length && `Hazina ledger: ${list(missingLedger)}`, dupLedger.length && `Ledger mara mbili: ${list(dupLedger)}`]
+                .filter(Boolean).join(' | ') || undefined
+        });
+    }
+
+    // 3. Transfers vs Transactions (kila transfer ina legs mbili: linganisha na OUTFLOW, na pande mbili ziwe sawa)
+    const totalTransfers = sumBy(transfers, (t) => num(t.amount));
+    const legOut = sumBy(transferLegs.filter((t) => t.type === 'OUTFLOW'), (t) => num(t.amount));
+    const legIn = sumBy(transferLegs.filter((t) => t.type === 'INFLOW'), (t) => num(t.amount));
+    const transfersVsTransactionsDiff = totalTransfers - legOut;
+    if (Math.abs(transfersVsTransactionsDiff) > TOL || Math.abs(legOut - legIn) > TOL) {
+        discrepancies.push({
+            type: 'Transfers vs Transactions', expected: totalTransfers, actual: legOut,
+            difference: transfersVsTransactionsDiff, severity: sevOf(transfersVsTransactionsDiff),
+            detail: Math.abs(legOut - legIn) > TOL ? `Pande mbili hazilingani: OUT ${legOut} vs IN ${legIn}` : undefined
+        });
+    }
+
+    // 4. Resource vs Ledger (salio la resource lilingane na balanceAfter ya mwisho)
+    const badResources = [];
+    for (const r of resources) {
+        const last = await prisma.transaction.findFirst({
+            where: { resourceId: r.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { balanceAfter: true }
+        });
+        if (last && Math.abs(num(r.amount) - num(last.balanceAfter)) > TOL) {
+            badResources.push({ name: r.name, resource: num(r.amount), ledger: num(last.balanceAfter) });
+        }
+    }
+    badResources.forEach((b) => discrepancies.push({
+        type: `Resource vs Ledger — ${b.name}`, expected: b.ledger, actual: b.resource,
+        difference: b.ledger - b.resource, severity: sevOf(b.ledger - b.resource),
+        detail: 'Salio la resource halilingani na rekodi ya mwisho ya ledger'
+    }));
+
+    // 5. Account vs Resource
+    const accIds = resources.filter((r) => r.accountId).map((r) => r.accountId);
+    if (accIds.length) {
+        const accounts = await prisma.companyAccount.findMany({ where: { id: { in: accIds } }, select: { id: true, name: true, balance: true } });
+        accounts.forEach((a) => {
+            const r = resources.find((x) => x.accountId === a.id);
+            if (r && Math.abs(num(a.balance) - num(r.amount)) > TOL) {
+                discrepancies.push({
+                    type: `Account vs Resource — ${a.name}`, expected: num(a.balance), actual: num(r.amount),
+                    difference: num(a.balance) - num(r.amount), severity: sevOf(num(a.balance) - num(r.amount)),
+                    detail: 'Salio la akaunti halilingani na resource yake'
+                });
+            }
+        });
+    }
+
+    return {
+        summary: {
+            totalSales, totalPaymentsReceived, salesVsPaymentsDiff,
+            ledgerSales, salesVsLedgerDiff,
+            totalTransfers,
+            totalTransferTransactions: legOut,
+            transfersVsTransactionsDiff,
+            discrepancyCount: discrepancies.length
+        },
+        discrepancies,
+        salesVsPayments: { salesCount: sales.paidCount, paymentsCount: sales.payments.length }
+    };
+}
+
+async function buildFinancialSummary(range) {
+    const { startDate, endDate, label, type } = range;
+    const [bal, transactions, approvedPayroll, approvedPayments] = await Promise.all([
+        getBalances(startDate, endDate),
+        prisma.transaction.findMany({ where: { createdAt: { gte: startDate, lte: endDate } } }),
+        prisma.payroll.findMany({ where: { status: 'approved' }, select: { totalAmount: true } }),
+        prisma.companyPayment.findMany({ where: { status: 'approved' }, select: { amount: true } })
+    ]);
+    const tot = ledgerTotals(transactions);
+    const committed = sumBy(approvedPayroll, (p) => num(p.totalAmount)) + sumBy(approvedPayments, (p) => num(p.amount));
+
+    return {
+        period: { type, label, from: startDate, to: endDate },
+        summary: {
+            totalResources: bal.totalAll,
+            netWorth: bal.totalAll,   // jina limehifadhiwa kwa frontend; maana: jumla ya mali (si net worth ya kihasibu)
+            liquidFunds: bal.liquidNow,
+            nonCashAssets: bal.totalAll - bal.liquidNow,
+            committedPayments: committed,
+            liquidAfterCommitments: bal.liquidNow - committed,
+            openingBalance: bal.opening,
+            closingBalance: bal.closing,
+            totalTransactions: transactions.length,
+            totalInflow: tot.totalInflow,
+            totalOutflow: tot.totalOutflow,
+            netChange: tot.totalInflow - tot.totalOutflow,
+            internalTransfers: { inflow: tot.transferIn, outflow: tot.transferOut },
+            foreignCurrencyResources: bal.foreignCount,
+            note: 'netWorth = jumla ya mali (TZS) bila kutoa madeni. liquidFunds = cash + bank.'
+        },
+        byCategory: groupByCategory(bal.tzs),
+        topResources: [...bal.tzs].sort((a, b) => num(b.amount) - num(a.amount)).slice(0, 10).map((r) => ({
+            resourceId: r.resourceId, name: r.name, category: r.category, amount: num(r.amount), currency: r.currency
+        }))
+    };
+}
+
+// ================================================================
+// HANDLERS
+// ================================================================
+const fail = (res, label, err) => {
+    console.error(`❌ ${label} error:`, err);
+    res.status(500).json({ error: `Failed to generate ${label}: ${err.message}` });
+};
+
 async function getCashFlowReport(req, res) {
     try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
-
-        const transactions = await prisma.transaction.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            include: {
-                resource: { select: { id: true, name: true, category: true, currency: true } }
-            },
-            orderBy: { createdAt: 'asc' }
-        });
-
-        const totalInflow = transactions
-            .filter(t => t.type === 'INFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const totalOutflow = transactions
-            .filter(t => t.type === 'OUTFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const netChange = totalInflow - totalOutflow;
-
-        const sources = {};
-        transactions.forEach(t => {
-            const src = t.source || 'OTHER';
-            if (!sources[src]) sources[src] = { source: src, inflow: 0, outflow: 0, count: 0 };
-            if (t.type === 'INFLOW') sources[src].inflow += Number(t.amount);
-            else sources[src].outflow += Number(t.amount);
-            sources[src].count += 1;
-        });
-
-        const resources = {};
-        transactions.forEach(t => {
-            const key = t.resourceId;
-            if (!resources[key]) {
-                resources[key] = {
-                    resourceId: key,
-                    name: t.resource?.name || 'Unknown',
-                    category: t.resource?.category || 'other',
-                    inflow: 0, outflow: 0, count: 0
-                };
-            }
-            if (t.type === 'INFLOW') resources[key].inflow += Number(t.amount);
-            else resources[key].outflow += Number(t.amount);
-            resources[key].count += 1;
-        });
-
-        const dailyMap = {};
-        const current = new Date(startDate);
-        while (current <= endDate) {
-            const key = current.toISOString().split('T')[0];
-            dailyMap[key] = { date: key, inflow: 0, outflow: 0, net: 0 };
-            current.setDate(current.getDate() + 1);
-        }
-        transactions.forEach(t => {
-            const key = new Date(t.createdAt).toISOString().split('T')[0];
-            if (dailyMap[key]) {
-                if (t.type === 'INFLOW') dailyMap[key].inflow += Number(t.amount);
-                else dailyMap[key].outflow += Number(t.amount);
-                dailyMap[key].net = dailyMap[key].inflow - dailyMap[key].outflow;
-            }
-        });
-
-        const totalBalance = await prisma.financialResource.aggregate({
-            where: { status: 'active' },
-            _sum: { amount: true }
-        });
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalInflow,
-                totalOutflow,
-                netChange,
-                totalBalance: Number(totalBalance._sum.amount || 0),
-                transactionCount: transactions.length
-            },
-            sources: Object.values(sources).sort((a, b) => (b.inflow + b.outflow) - (a.inflow + a.outflow)),
-            resources: Object.values(resources).sort((a, b) => (b.inflow + b.outflow) - (a.inflow + a.outflow)),
-            dailyTrend: Object.values(dailyMap)
-        });
-
-    } catch (err) {
-        console.error('❌ Cash flow report error:', err);
-        res.status(500).json({ error: 'Failed to generate cash flow report: ' + err.message });
-    }
+        const range = calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to);
+        const { _txns, ...data } = await buildCashFlow(range);
+        res.json(data);
+    } catch (err) { fail(res, 'cash flow report', err); }
 }
 
-// ================================================================
-// 2. PAYROLL REPORT
-// ================================================================
 async function getPayrollReport(req, res) {
-    try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
-
-        const payrolls = await prisma.payroll.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            include: { items: true },
-            orderBy: { createdAt: 'desc' }
-        });
-
-        const totalPayrolls = payrolls.length;
-        const totalAmount = payrolls.reduce((sum, p) => sum + Number(p.totalAmount), 0);
-        const totalEmployees = payrolls.reduce((sum, p) => sum + (p.items?.length || 0), 0);
-
-        const statusBreakdown = {
-            draft: payrolls.filter(p => p.status === 'draft').length,
-            pendingManager: payrolls.filter(p => p.status === 'pending-manager').length,
-            pendingCeo: payrolls.filter(p => p.status === 'pending-ceo').length,
-            approved: payrolls.filter(p => p.status === 'approved').length,
-            paid: payrolls.filter(p => p.status === 'paid').length,
-            rejected: payrolls.filter(p => p.status === 'rejected').length
-        };
-
-        const paidAmount = payrolls
-            .filter(p => p.status === 'paid')
-            .reduce((sum, p) => sum + Number(p.totalAmount), 0);
-
-        const monthlyMap = {};
-        payrolls.forEach(p => {
-            const key = `${p.year}-${String(p.month).padStart(2, '0')}`;
-            if (!monthlyMap[key]) monthlyMap[key] = { month: p.month, year: p.year, amount: 0, count: 0 };
-            monthlyMap[key].amount += Number(p.totalAmount);
-            monthlyMap[key].count += 1;
-        });
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalPayrolls,
-                totalAmount,
-                totalEmployees,
-                paidAmount,
-                averagePayroll: totalPayrolls > 0 ? Math.round(totalAmount / totalPayrolls) : 0
-            },
-            statusBreakdown,
-            monthlyTrend: Object.values(monthlyMap).sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month)),
-            recentPayrolls: payrolls.slice(0, 10).map(p => ({
-                id: p.id,
-                payrollId: p.payrollId,
-                month: p.month,
-                year: p.year,
-                amount: Number(p.totalAmount),
-                status: p.status,
-                employees: p.items?.length || 0,
-                createdAt: p.createdAt
-            }))
-        });
-
-    } catch (err) {
-        console.error('❌ Payroll report error:', err);
-        res.status(500).json({ error: 'Failed to generate payroll report: ' + err.message });
-    }
+    try { res.json(await buildPayroll(calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to))); }
+    catch (err) { fail(res, 'payroll report', err); }
 }
 
-// ================================================================
-// 3. FUND TRANSFER REPORT
-// ================================================================
 async function getFundTransferReport(req, res) {
-    try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
-
-        const transfers = await prisma.fundTransfer.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            include: {
-                fromAccount: { select: { id: true, name: true, accountNumber: true, type: true } },
-                toAccount: { select: { id: true, name: true, accountNumber: true, type: true } }
-            },
-            orderBy: { createdAt: 'desc' }
-        });
-
-        const totalTransfers = transfers.length;
-        const totalAmount = transfers.reduce((sum, t) => sum + Number(t.amount), 0);
-        const completedAmount = transfers
-            .filter(t => t.status === 'completed')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const statusBreakdown = {
-            draft: transfers.filter(t => t.status === 'draft').length,
-            pendingManager: transfers.filter(t => t.status === 'pending-manager').length,
-            pendingCeo: transfers.filter(t => t.status === 'pending-ceo').length,
-            approved: transfers.filter(t => t.status === 'approved').length,
-            completed: transfers.filter(t => t.status === 'completed').length,
-            rejected: transfers.filter(t => t.status === 'rejected').length
-        };
-
-        const pairs = {};
-        transfers.forEach(t => {
-            const key = `${t.fromAccount?.name || 'Unknown'} → ${t.toAccount?.name || 'Unknown'}`;
-            if (!pairs[key]) pairs[key] = { pair: key, count: 0, amount: 0 };
-            pairs[key].count += 1;
-            pairs[key].amount += Number(t.amount);
-        });
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalTransfers,
-                totalAmount,
-                completedAmount,
-                averageTransfer: totalTransfers > 0 ? Math.round(totalAmount / totalTransfers) : 0
-            },
-            statusBreakdown,
-            accountPairs: Object.values(pairs).sort((a, b) => b.amount - a.amount),
-            recentTransfers: transfers.slice(0, 10).map(t => ({
-                id: t.id,
-                transferId: t.transferId,
-                from: t.fromAccount?.name || '—',
-                to: t.toAccount?.name || '—',
-                amount: Number(t.amount),
-                status: t.status,
-                createdAt: t.createdAt
-            }))
-        });
-
-    } catch (err) {
-        console.error('❌ Fund transfer report error:', err);
-        res.status(500).json({ error: 'Failed to generate fund transfer report: ' + err.message });
-    }
+    try { res.json(await buildFundTransfers(calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to))); }
+    catch (err) { fail(res, 'fund transfer report', err); }
 }
 
-// ================================================================
-// 4. COMPANY PAYMENTS REPORT
-// ================================================================
 async function getCompanyPaymentsReport(req, res) {
-    try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
-
-        const payments = await prisma.companyPayment.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            orderBy: { createdAt: 'desc' }
-        });
-
-        const totalPayments = payments.length;
-        const totalAmount = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-        const paidAmount = payments
-            .filter(p => p.status === 'paid')
-            .reduce((sum, p) => sum + Number(p.amount), 0);
-
-        const statusBreakdown = {
-            draft: payments.filter(p => p.status === 'draft').length,
-            pendingManager: payments.filter(p => p.status === 'pending-manager').length,
-            pendingCeo: payments.filter(p => p.status === 'pending-ceo').length,
-            approved: payments.filter(p => p.status === 'approved').length,
-            paid: payments.filter(p => p.status === 'paid').length,
-            rejected: payments.filter(p => p.status === 'rejected').length
-        };
-
-        const types = {};
-        payments.forEach(p => {
-            const key = p.type || 'other';
-            if (!types[key]) types[key] = { type: key, amount: 0, count: 0 };
-            types[key].amount += Number(p.amount);
-            types[key].count += 1;
-        });
-
-        const vendors = {};
-        payments.forEach(p => {
-            const key = p.vendor || 'Unknown';
-            if (!vendors[key]) vendors[key] = { vendor: key, amount: 0, count: 0 };
-            vendors[key].amount += Number(p.amount);
-            vendors[key].count += 1;
-        });
-
-        const monthlyMap = {};
-        payments.forEach(p => {
-            const d = new Date(p.createdAt);
-            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-            if (!monthlyMap[key]) monthlyMap[key] = { month: d.getMonth() + 1, year: d.getFullYear(), amount: 0, count: 0 };
-            monthlyMap[key].amount += Number(p.amount);
-            monthlyMap[key].count += 1;
-        });
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalPayments,
-                totalAmount,
-                paidAmount,
-                pendingAmount: totalAmount - paidAmount,
-                averagePayment: totalPayments > 0 ? Math.round(totalAmount / totalPayments) : 0
-            },
-            statusBreakdown,
-            byType: Object.values(types).sort((a, b) => b.amount - a.amount),
-            byVendor: Object.values(vendors).sort((a, b) => b.amount - a.amount).slice(0, 15),
-            monthlyTrend: Object.values(monthlyMap).sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month)),
-            recentPayments: payments.slice(0, 10).map(p => ({
-                id: p.id,
-                reference: p.reference,
-                vendor: p.vendor,
-                type: p.type,
-                amount: Number(p.amount),
-                status: p.status,
-                createdAt: p.createdAt
-            }))
-        });
-
-    } catch (err) {
-        console.error('❌ Company payments report error:', err);
-        res.status(500).json({ error: 'Failed to generate company payments report: ' + err.message });
-    }
+    try { res.json(await buildCompanyPayments(calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to))); }
+    catch (err) { fail(res, 'company payments report', err); }
 }
 
-// ================================================================
-// 5. FINANCIAL SUMMARY REPORT
-// ================================================================
 async function getFinancialSummaryReport(req, res) {
-    try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
-
-        // Resources by category
-        const resources = await prisma.financialResource.findMany({
-            where: { status: 'active' }
-        });
-
-        const categories = {};
-        resources.forEach(r => {
-            const key = r.category || 'other';
-            if (!categories[key]) categories[key] = { category: key, amount: 0, count: 0 };
-            categories[key].amount += Number(r.amount);
-            categories[key].count += 1;
-        });
-
-        const totalResources = resources.reduce((sum, r) => sum + Number(r.amount), 0);
-
-        // Transactions
-        const transactions = await prisma.transaction.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } }
-        });
-
-        const inflow = transactions
-            .filter(t => t.type === 'INFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const outflow = transactions
-            .filter(t => t.type === 'OUTFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const netWorth = totalResources;
-
-        // Top resources
-        const topResources = [...resources]
-            .sort((a, b) => Number(b.amount) - Number(a.amount))
-            .slice(0, 10)
-            .map(r => ({
-                resourceId: r.resourceId,
-                name: r.name,
-                category: r.category,
-                amount: Number(r.amount),
-                currency: r.currency
-            }));
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalResources,
-                netWorth,
-                totalTransactions: transactions.length,
-                totalInflow: inflow,
-                totalOutflow: outflow,
-                netChange: inflow - outflow
-            },
-            byCategory: Object.values(categories).sort((a, b) => b.amount - a.amount),
-            topResources
-        });
-
-    } catch (err) {
-        console.error('❌ Financial summary report error:', err);
-        res.status(500).json({ error: 'Failed to generate financial summary: ' + err.message });
-    }
+    try { res.json(await buildFinancialSummary(calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to))); }
+    catch (err) { fail(res, 'financial summary', err); }
 }
-// ================================================================
-// 7. OVERALL REPORT — Kila Kitu kwa Period Moja
-// ================================================================
+
+async function getReconciliationReport(req, res) {
+    try {
+        const range = calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to);
+        const sales = await buildSales(range);
+        const rec = await buildReconciliation(range, sales);
+        res.json({ period: { type: range.type, label: range.label, from: range.startDate, to: range.endDate }, ...rec });
+    } catch (err) { fail(res, 'reconciliation report', err); }
+}
+
 async function getOverallReport(req, res) {
     try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
+        const range = calculateDateRange(req.query.period || 'monthly', req.query.from, req.query.to);
+        const { startDate, endDate, label, type } = range;
 
-        // ============================================================
-        // 1. CASH FLOW
-        // ============================================================
-        const transactions = await prisma.transaction.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            include: { resource: { select: { name: true, category: true } } }
-        });
+        const [cash, payroll, payments, transfers, summary, sales] = await Promise.all([
+            buildCashFlow(range), buildPayroll(range), buildCompanyPayments(range),
+            buildFundTransfers(range), buildFinancialSummary(range), buildSales(range)
+        ]);
+        const rec = await buildReconciliation(range, sales);
 
-        const totalInflow = transactions
-            .filter(t => t.type === 'INFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-        const totalOutflow = transactions
-            .filter(t => t.type === 'OUTFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
+        const cf = cash.summary;
+        const es = {
+            netWorth: summary.summary.netWorth,
+            liquidFunds: summary.summary.liquidFunds,
+            totalInflow: cf.totalInflow,
+            totalOutflow: cf.totalOutflow,
+            netChange: cf.netChange,
+            totalSales: sales.paidValue,
+            totalPaymentsReceived: sales.paymentsReceived,
+            salesVsPaymentsDiff: rec.summary.salesVsPaymentsDiff,
+            totalPayrollAmount: payroll.summary.totalAmount,
+            paidPayrollAmount: payroll.summary.paidAmount,
+            totalCompanyPayments: payments.summary.totalAmount,
+            paidCompanyPayments: payments.summary.paidAmount,
+            totalTransfers: transfers.summary.totalAmount,
+            completedTransfers: transfers.summary.completedAmount,
+            totalOrders: sales.ordersCreated,
+            paidOrders: sales.paidCount
+        };
 
-        const totalBalance = await prisma.financialResource.aggregate({
-            where: { status: 'active' },
-            _sum: { amount: true }
-        });
+        const salesBlock = {
+            totalOrders: sales.ordersCreated,
+            paidOrders: sales.paidCount,
+            totalSales: sales.paidValue,
+            totalPaymentsReceived: sales.paymentsReceived,
+            difference: rec.summary.salesVsPaymentsDiff,
+            unpaidCreatedCount: sales.unpaidCreatedCount,
+            unpaidCreatedValue: sales.unpaidCreatedValue
+        };
 
-        // ============================================================
-        // 2. RESOURCES BY CATEGORY
-        // ============================================================
-        const resources = await prisma.financialResource.findMany({
-            where: { status: 'active' }
-        });
-        const resourcesByCategory = {};
-        resources.forEach(r => {
-            const key = r.category || 'other';
-            if (!resourcesByCategory[key]) resourcesByCategory[key] = { category: key, amount: 0, count: 0 };
-            resourcesByCategory[key].amount += Number(r.amount);
-            resourcesByCategory[key].count += 1;
-        });
-
-        // ============================================================
-        // 3. PAYROLL
-        // ============================================================
-        const payrolls = await prisma.payroll.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } },
-            include: { items: true }
-        });
-        const totalPayrollAmount = payrolls.reduce((sum, p) => sum + Number(p.totalAmount), 0);
-        const paidPayrollAmount = payrolls
-            .filter(p => p.status === 'paid')
-            .reduce((sum, p) => sum + Number(p.totalAmount), 0);
-
-        // ============================================================
-        // 4. COMPANY PAYMENTS
-        // ============================================================
-        const companyPayments = await prisma.companyPayment.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } }
-        });
-        const totalCompanyPayments = companyPayments.reduce((sum, p) => sum + Number(p.amount), 0);
-        const paidCompanyPayments = companyPayments
-            .filter(p => p.status === 'paid')
-            .reduce((sum, p) => sum + Number(p.amount), 0);
-
-        // ============================================================
-        // 5. FUND TRANSFERS
-        // ============================================================
-        const fundTransfers = await prisma.fundTransfer.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } }
-        });
-        const totalTransfers = fundTransfers.reduce((sum, t) => sum + Number(t.amount), 0);
-        const completedTransfers = fundTransfers
-            .filter(t => t.status === 'completed')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        // ============================================================
-        // 6. ORDERS (Sales)
-        // ============================================================
-        const orders = await prisma.order.findMany({
-            where: { createdAt: { gte: startDate, lte: endDate } }
-        });
-        const totalOrders = orders.length;
-        const totalSales = orders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
-        const paidOrders = orders.filter(o => o.status === 'paid').length;
-
-        // ============================================================
-        // 7. PAYMENTS RECEIVED
-        // ============================================================
-        const payments = await prisma.payment.findMany({
-            where: {
-                createdAt: { gte: startDate, lte: endDate },
-                status: 'verified'
-            }
-        });
-        const totalPaymentsReceived = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-
-        // ============================================================
-        // 8. RECONCILIATION
-        // ============================================================
-        const salesVsPaymentsDiff = totalSales - totalPaymentsReceived;
-
-        // ============================================================
-        // 9. NET WORTH
-        // ============================================================
-        const netWorth = Number(totalBalance._sum.amount || 0);
-        // ============================================================
-        // NARRATIVE ANALYSIS — Maneno ya kufafanua report
-        // ============================================================
         const narrative = generateNarrative({
-            es: {
-                netWorth,
-                totalInflow,
-                totalOutflow,
-                netChange: totalInflow - totalOutflow,
-                totalSales,
-                totalPaymentsReceived,
-                salesVsPaymentsDiff,
-                totalPayrollAmount,
-                paidPayrollAmount,
-                totalCompanyPayments,
-                paidCompanyPayments,
-                totalTransfers,
-                completedTransfers,
-                totalOrders,
-                paidOrders
-            },
-            payroll: {
-                totalPayrolls: payrolls.length,
-                totalAmount: totalPayrollAmount,
-                paidAmount: paidPayrollAmount,
-                pendingAmount: totalPayrollAmount - paidPayrollAmount,
-                totalEmployees: payrolls.reduce((sum, p) => sum + (p.items?.length || 0), 0)
-            },
-            companyPayments: {
-                totalPayments: companyPayments.length,
-                totalAmount: totalCompanyPayments,
-                paidAmount: paidCompanyPayments,
-                pendingAmount: totalCompanyPayments - paidCompanyPayments
-            },
-            fundTransfers: {
-                totalTransfers: fundTransfers.length,
-                totalAmount: totalTransfers,
-                completedAmount: completedTransfers,
-                pendingAmount: totalTransfers - completedTransfers
-            },
-            sales: {
-                totalOrders,
-                paidOrders,
-                totalSales,
-                totalPaymentsReceived,
-                difference: salesVsPaymentsDiff
-            },
-            period: label,
-            resourcesByCategory: Object.values(resourcesByCategory),
-            transactionsCount: transactions.length
+            es, cash: cf, payroll: payroll.summary, companyPayments: payments.summary,
+            fundTransfers: transfers.summary, sales: salesBlock, rec,
+            period: label, resourcesByCategory: summary.byCategory, transactionsCount: cf.transactionCount
         });
 
-        // ============================================================
-        // RESPONSE
-        // ============================================================
         res.json({
             period: { type, label, from: startDate, to: endDate },
             generatedAt: new Date().toISOString(),
             narrative,
-            executiveSummary: {
-                netWorth,
-                totalInflow,
-                totalOutflow,
-                netChange: totalInflow - totalOutflow,
-                totalSales,
-                totalPaymentsReceived,
-                salesVsPaymentsDiff,
-                totalPayrollAmount,
-                paidPayrollAmount,
-                totalCompanyPayments,
-                paidCompanyPayments,
-                totalTransfers,
-                completedTransfers,
-                totalOrders,
-                paidOrders
-            },
+            executiveSummary: es,
             cashFlow: {
-                totalInflow,
-                totalOutflow,
-                netChange: totalInflow - totalOutflow,
-                totalBalance: netWorth,
-                transactionCount: transactions.length
+                totalInflow: cf.totalInflow, totalOutflow: cf.totalOutflow, netChange: cf.netChange,
+                totalBalance: cf.totalBalance, liquidBalance: cf.liquidBalance,
+                openingBalance: cf.openingBalance, closingBalance: cf.closingBalance,
+                internalTransfers: cf.internalTransfers, transactionCount: cf.transactionCount
             },
             resources: {
-                totalResources: netWorth,
-                byCategory: Object.values(resourcesByCategory).sort((a, b) => b.amount - a.amount),
-                topResources: [...resources]
-                    .sort((a, b) => Number(b.amount) - Number(a.amount))
-                    .slice(0, 5)
-                    .map(r => ({
-                        name: r.name,
-                        category: r.category,
-                        amount: Number(r.amount),
-                        currency: r.currency
-                    }))
+                totalResources: summary.summary.totalResources,
+                byCategory: summary.byCategory,
+                topResources: summary.topResources.slice(0, 5)
             },
-            payroll: {
-                totalPayrolls: payrolls.length,
-                totalAmount: totalPayrollAmount,
-                paidAmount: paidPayrollAmount,
-                pendingAmount: totalPayrollAmount - paidPayrollAmount,
-                totalEmployees: payrolls.reduce((sum, p) => sum + (p.items?.length || 0), 0)
-            },
-            companyPayments: {
-                totalPayments: companyPayments.length,
-                totalAmount: totalCompanyPayments,
-                paidAmount: paidCompanyPayments,
-                pendingAmount: totalCompanyPayments - paidCompanyPayments
-            },
-            fundTransfers: {
-                totalTransfers: fundTransfers.length,
-                totalAmount: totalTransfers,
-                completedAmount: completedTransfers,
-                pendingAmount: totalTransfers - completedTransfers
-            },
-            sales: {
-                totalOrders,
-                paidOrders,
-                totalSales,
-                totalPaymentsReceived,
-                difference: salesVsPaymentsDiff
-            },
+            payroll: { ...payroll.summary },
+            companyPayments: { ...payments.summary },
+            fundTransfers: { ...transfers.summary },
+            sales: salesBlock,
             reconciliation: {
-                salesVsPaymentsDiff,
-                hasDiscrepancy: Math.abs(salesVsPaymentsDiff) > 1
+                salesVsPaymentsDiff: rec.summary.salesVsPaymentsDiff,
+                salesVsLedgerDiff: rec.summary.salesVsLedgerDiff,
+                discrepancyCount: rec.summary.discrepancyCount,
+                discrepancies: rec.discrepancies,
+                hasDiscrepancy: rec.summary.discrepancyCount > 0
             }
         });
-
-    } catch (err) {
-        console.error('❌ Overall report error:', err);
-        res.status(500).json({ error: 'Failed to generate overall report: ' + err.message });
-    }
+    } catch (err) { fail(res, 'overall report', err); }
 }
-async function getReconciliationReport(req, res) {
-    try {
-        const { period = 'monthly', from, to } = req.query;
-        const { startDate, endDate, label, type } = calculateDateRange(period, from, to);
 
-        // Sales vs Payments received
-        const orders = await prisma.order.findMany({
-            where: {
-                createdAt: { gte: startDate, lte: endDate },
-                status: { in: ['paid', 'completed', 'delivered'] }
-            }
-        });
-
-        const totalSales = orders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
-
-        const payments = await prisma.payment.findMany({
-            where: {
-                createdAt: { gte: startDate, lte: endDate },
-                status: 'verified'
-            }
-        });
-
-        const totalPaymentsReceived = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-
-        const salesVsPaymentsDiff = totalSales - totalPaymentsReceived;
-
-        // Transfers vs Transactions
-        const transfers = await prisma.fundTransfer.findMany({
-            where: {
-                createdAt: { gte: startDate, lte: endDate },
-                status: 'completed'
-            }
-        });
-
-        const totalTransfers = transfers.reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const transferTransactions = await prisma.transaction.findMany({
-            where: {
-                createdAt: { gte: startDate, lte: endDate },
-                source: 'TRANSFER'
-            }
-        });
-
-        const totalTransferTransactions = transferTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const transfersVsTransactionsDiff = totalTransfers - totalTransferTransactions;
-
-        // Discrepancies
-        const discrepancies = [];
-
-        if (Math.abs(salesVsPaymentsDiff) > 1) {
-            discrepancies.push({
-                type: 'Sales vs Payments',
-                expected: totalSales,
-                actual: totalPaymentsReceived,
-                difference: salesVsPaymentsDiff,
-                severity: Math.abs(salesVsPaymentsDiff) > 100000 ? 'high' : 'medium'
-            });
-        }
-
-        if (Math.abs(transfersVsTransactionsDiff) > 1) {
-            discrepancies.push({
-                type: 'Transfers vs Transactions',
-                expected: totalTransfers,
-                actual: totalTransferTransactions,
-                difference: transfersVsTransactionsDiff,
-                severity: Math.abs(transfersVsTransactionsDiff) > 100000 ? 'high' : 'medium'
-            });
-        }
-
-        res.json({
-            period: { type, label, from: startDate, to: endDate },
-            summary: {
-                totalSales,
-                totalPaymentsReceived,
-                salesVsPaymentsDiff,
-                totalTransfers,
-                totalTransferTransactions,
-                transfersVsTransactionsDiff,
-                discrepancyCount: discrepancies.length
-            },
-            discrepancies,
-            salesVsPayments: {
-                salesCount: orders.length,
-                paymentsCount: payments.length
-            }
-        });
-
-    } catch (err) {
-        console.error('❌ Reconciliation report error:', err);
-        res.status(500).json({ error: 'Failed to generate reconciliation report: ' + err.message });
-    }
-}
 // ================================================================
-// NARRATIVE GENERATOR — Maneno ya kufafanua report
+// NARRATIVE — maelezo ya ripoti (yanategemea data halisi tu)
 // ================================================================
-function generateNarrative(data) {
-    const es = data.es;
+function generateNarrative(d) {
+    const es = d.es;
     const fmt = (n) => 'TSh ' + Number(n || 0).toLocaleString();
-    const fmtShort = (n) => {
-        const num = Number(n || 0);
-        if (num >= 1e9) return 'TSh ' + (num / 1e9).toFixed(2) + ' bilioni';
-        if (num >= 1e6) return 'TSh ' + (num / 1e6).toFixed(2) + ' milioni';
-        if (num >= 1e3) return 'TSh ' + (num / 1e3).toFixed(1) + ' elfu';
-        return 'TSh ' + num.toLocaleString();
-    };
+    const noActivity =
+        d.cash.transactionCount === 0 && es.totalSales === 0 && d.sales.totalOrders === 0 &&
+        d.payroll.totalPayrolls === 0 && d.companyPayments.totalPayments === 0 && d.fundTransfers.totalTransfers === 0;
 
-    // ============================================================
-    // 🆕 CHECK: Kama hakuna data kabisa
-    // ============================================================
-    const hasNoActivity = 
-        es.totalInflow === 0 &&
-        es.totalOutflow === 0 &&
-        es.totalSales === 0 &&
-        es.totalPaymentsReceived === 0 &&
-        data.payroll.totalPayrolls === 0 &&
-        data.companyPayments.totalPayments === 0 &&
-        data.fundTransfers.totalTransfers === 0 &&
-        data.sales.totalOrders === 0;
-
-    if (hasNoActivity) {
+    if (noActivity) {
+        const msg = `Katika kipindi cha ${d.period}, hakuna shughuli ya kifedha iliyorekodiwa.`;
         return {
-            health: { 
-                status: 'HAKUNA DATA', 
-                icon: '⚪', 
-                color: '#94a3b8' 
-            },
-            summary: `Katika kipindi cha ${data.period}, hakuna shughuli yoyote ya kifedha iliyorekodiwa. Kampuni haikuwa na mapato, matumizi, mauzo, au miamala yoyote katika kipindi hiki.`,
-            cashFlow: `Hakuna miamala (transactions) iliyorekodiwa katika kipindi hiki. Hii inaashiria kwamba kampuni haikuwa na shughuli za kifedha wakati huu, au data haijasajiliwa bado.`,
-            payroll: `Hakuna payroll iliyofanyika katika kipindi hiki.`,
-            companyPayments: `Hakuna malipo ya kampuni yaliyorekodiwa katika kipindi hiki.`,
-            fundTransfers: `Hakuna uhamisho wa fedha uliofanyika katika kipindi hiki.`,
-            sales: `Hakuna oda zilizopokelewa katika kipindi hiki.`,
-            resources: `Mali za kampuni zilizopo sasa zina thamani ya ${fmt(es.netWorth)}. Hizi ni mali za sasa, sio za kipindi hiki.`,
-            warnings: [{
-                icon: '⚠️',
-                type: 'no-data',
-                title: 'Hakuna Data ya Kipindi Hiki',
-                message: `Hakuna shughuli yoyote ya kifedha iliyorekodiwa katika kipindi cha ${data.period}. Tafadhali hakikisha data imesajiliwa au chagua kipindi kingine.`
-            }],
-            recommendations: [
-                'Hakikisha kwamba shughuli zote za kifedha zinasajiliwa kwenye mfumo.',
-                'Chagua kipindi ambacho kina data ya kifedha ili kuona uchambuzi kamili.',
-                'Kama kampuni haikuwa na shughuli, hii inaweza kuwa ni kipindi cha mapumziko au kipindi kabla ya kuanza kwa shughuli.'
-            ],
-            conclusion: `Kwa ujumla, hakuna data ya kifedha iliyorekodiwa katika kipindi cha ${data.period}. Haiwezekani kutoa uchambuzi wa kina wa kifedha bila data. Tafadhali chagua kipindi kingine au hakikisha data imesajiliwa.`
+            health: { status: 'HAKUNA DATA', icon: '⚪', color: '#94a3b8' },
+            summary: `${msg} Fedha taslimu zilizopo sasa (cash + bank) ni ${fmt(es.liquidFunds)}; hizi ni salio la sasa, si la kipindi hiki.`,
+            cashFlow: 'Hakuna miamala iliyorekodiwa katika kipindi hiki.',
+            payroll: 'Hakuna payroll katika kipindi hiki.',
+            companyPayments: 'Hakuna malipo ya kampuni katika kipindi hiki.',
+            fundTransfers: 'Hakuna uhamisho wa fedha katika kipindi hiki.',
+            sales: 'Hakuna oda katika kipindi hiki.',
+            resources: `Jumla ya mali zilizosajiliwa (TZS) ni ${fmt(es.netWorth)}.`,
+            warnings: [{ icon: '⚪', type: 'no-data', title: 'Hakuna Data ya Kipindi Hiki', message: `Hakuna shughuli iliyorekodiwa katika ${d.period}. Chagua kipindi kingine au hakikisha data imesajiliwa.` }],
+            recommendations: ['Chagua kipindi chenye shughuli ili kuona uchambuzi kamili.'],
+            conclusion: `Hakuna data ya kutosha kutoa uchambuzi wa ${d.period}.`
         };
     }
-        let health, healthIcon, healthColor;
-    
-    // 🆕 Kama hakuna inflow/outflow kabisa
-    if (es.totalInflow === 0 && es.totalOutflow === 0) {
-        health = 'Hakuna miamala';
-        healthIcon = '⚪';
-        healthColor = '#94a3b8';
-    } else if (es.netChange > 0) {
-        health = 'Nzuri na inaridhisha';
-        healthIcon = '🟢';
-        healthColor = '#16a34a';
-    } else if (es.netChange === 0) {
-        health = 'Iko Sawa';
-        healthIcon = '🟡';
-        healthColor = '#d97706';
-    } else {
-        health = 'Hali ya Kifedha inahitaji uangalifu';
-        healthIcon = '🔴';
-        healthColor = '#dc2626';
-    }
-        let summary;
-    if (es.totalInflow === 0 && es.totalOutflow === 0) {
-        summary = `Katika kipindi cha ${data.period}, hakuna shughuli zozote za kifedha zilizorekodiwa. Kampuni ilikuwa na jumla ya mali (Net Worth) yenye thamani ya ${fmt(es.netWorth)}, ambayo ni mali za sasa na sio za kipindi hiki. Hali ya kifedha ya kipindi hiki: ${health} ${healthIcon}`;
-    } else {
-        summary = `Katika kipindi cha ${data.period}, kampuni ilikuwa na jumla ya mali (Net Worth) yenye thamani ya ${fmt(es.netWorth)}. Hali ya kifedha ya kampuni inaonekana kuwa ${health} ${healthIcon} kwa kuzingatia mwenendo wa mapato na matumizi.`;
-    }
-    let cashFlowText = '';
-    if (es.totalInflow > 0 || es.totalOutflow > 0) {
-        if (es.netChange > 0) {
-            cashFlowText = `Mapato (Inflow) yalifikia ${fmt(es.totalInflow)} wakati matumizi (Outflow) yalikuwa ${fmt(es.totalOutflow)}. Hii inaonyesha faida halisi ya ${fmt(Math.abs(es.netChange))}, ikimaanisha kwamba kampuni ilipata zaidi ya ilivyotumia. Mwenendo huu ni chanya na unaonyesha uimara wa kifedha wa kampuni.`;
-        } else if (es.netChange < 0) {
-            cashFlowText = `Mapato (Inflow) yalifikia ${fmt(es.totalInflow)} wakati matumizi (Outflow) yalikuwa ${fmt(es.totalOutflow)}. Hii inaonyesha upungufu wa ${fmt(Math.abs(es.netChange))}, ikimaanisha kwamba matumizi yalizidi mapato. Inashauriwa kuangalia kwa makini sehemu za matumizi ili kubaini sababu za upungufu huu.`;
-        } else {
-            cashFlowText = `Mapato (Inflow) yalifikia ${fmt(es.totalInflow)} na matumizi (Outflow) yalikuwa ${fmt(es.totalOutflow)}. Hii inaonyesha usawa kamili kati ya mapato na matumizi, ambayo ni hali nzuri kwa utulivu wa kifedha.`;
-        }
-        cashFlowText += ` Jumla ya transactions ${data.transactionsCount} zilirekodiwa katika kipindi hiki.`;
-        } else {
-        cashFlowText = `Hakuna miamala (transactions) iliyorekodiwa katika kipindi hiki. Hii inaashiria kwamba kampuni haikuwa na shughuli za kifedha wakati huu. Kama kuna shughuli zilizofanyika, tafadhali hakikisha zimesajiliwa kwenye mfumo.`;
-    }
 
-    // ============================================================
-    // 4. PAYROLL NARRATIVE
-    // ============================================================
-    let payrollText = '';
-    if (data.payroll.totalPayrolls > 0) {
-        const paidPct = data.payroll.totalAmount > 0 
-            ? ((data.payroll.paidAmount / data.payroll.totalAmount) * 100).toFixed(1) 
-            : 0;
-        payrollText = `Katika kipindi hiki, kulikuwa na ${data.payroll.totalPayrolls} payroll run zilizofanyika, zikihusisha wafanyakazi ${data.payroll.totalEmployees}. Jumla ya mishahara iliyotengenezwa ilikuwa ${fmt(data.payroll.totalAmount)}, ambapo ${fmt(data.payroll.paidAmount)} (${paidPct}%) tayari imelipwa. `;
-        if (data.payroll.pendingAmount > 0) {
-            payrollText += `Kuna kiasi cha ${fmt(data.payroll.pendingAmount)} ambacho bado hakijalipwa na kinahitaji kushughulikiwa. `;
-        } else {
-            payrollText += `Mishahara yote imelipwa kikamilifu. `;
+    const issues = d.rec.summary.discrepancyCount;
+    let health, icon, color;
+    if (d.cash.transactionCount === 0) { health = 'Hakuna miamala'; icon = '⚪'; color = '#94a3b8'; }
+    else if (es.netChange < 0) { health = 'Hali ya Kifedha inahitaji uangalifu'; icon = '🔴'; color = '#dc2626'; }
+    else if (issues > 0) { health = 'Inahitaji ukaguzi wa rekodi'; icon = '🟡'; color = '#d97706'; }
+    else if (es.netChange > 0) { health = 'Nzuri na inaridhisha'; icon = '🟢'; color = '#16a34a'; }
+    else { health = 'Iko Sawa'; icon = '🟡'; color = '#d97706'; }
+
+    const summary = `Katika kipindi cha ${d.period}, fedha taslimu (cash + bank) zilianza na ${fmt(d.cash.openingBalance)} na kuishia na ${fmt(d.cash.closingBalance)}. Hali: ${health} ${icon}.` +
+        (issues > 0 ? ` Kuna tofauti ${issues} kwenye ulinganisho wa rekodi zinazohitaji kuchunguzwa.` : '');
+
+    // --- Cash flow ---
+    let cashFlow;
+    if (d.cash.transactionCount > 0) {
+        cashFlow = `Fedha zilizoingia kutoka nje ya kampuni ni ${fmt(es.totalInflow)} na zilizotoka ni ${fmt(es.totalOutflow)}, kwa hiyo mabadiliko ya fedha taslimu ni ${es.netChange >= 0 ? 'ongezeko' : 'upungufu'} la ${fmt(Math.abs(es.netChange))}. Hii ni mtiririko wa fedha (cash flow), si faida ya biashara.`;
+        if (d.cash.salesInflow > 0 || d.cash.manualInflow > 0 || d.cash.otherInflow > 0) {
+            cashFlow += ` Chanzo cha mapato: mauzo ${fmt(d.cash.salesInflow)}`;
+            if (d.cash.manualInflow > 0) cashFlow += `, amana za mkono ${fmt(d.cash.manualInflow)}`;
+            if (d.cash.otherInflow > 0) cashFlow += `, nyinginezo ${fmt(d.cash.otherInflow)}`;
+            cashFlow += '.';
+        }
+        const it = d.cash.internalTransfers;
+        if (it && (it.inflow > 0 || it.outflow > 0)) {
+            cashFlow += ` Uhamisho wa ndani kati ya akaunti (${fmt(it.outflow)}) haujahesabiwa kama mapato wala matumizi.`;
         }
     } else {
-        payrollText = `Hakuna payroll iliyofanyika katika kipindi hiki. `;
+        cashFlow = 'Hakuna miamala iliyorekodiwa katika kipindi hiki.';
     }
 
-    // ============================================================
-    // 5. COMPANY PAYMENTS NARRATIVE
-    // ============================================================
-    let paymentsText = '';
-    if (data.companyPayments.totalPayments > 0) {
-        const paidPct = data.companyPayments.totalAmount > 0 
-            ? ((data.companyPayments.paidAmount / data.companyPayments.totalAmount) * 100).toFixed(1) 
-            : 0;
-        paymentsText = `Malipo ya kampuni (Company Payments) yalifikia ${data.companyPayments.totalPayments} records zenye jumla ya ${fmt(data.companyPayments.totalAmount)}. Kati ya hizi, ${fmt(data.companyPayments.paidAmount)} (${paidPct}%) zimelipwa kikamilifu. `;
-        if (data.companyPayments.pendingAmount > 0) {
-            paymentsText += `Kuna ${fmt(data.companyPayments.pendingAmount)} ambayo inasubiri malipo au uidhinishaji. Inashauriwa kuharakisha mchakato wa malipo haya ili kuepuka usumbufu kwa wauzaji (vendors). `;
-        } else {
-            paymentsText += `Malipo yote yamekamilika. `;
-        }
-    } else {
-        paymentsText = `Hakuna malipo ya kampuni yaliyorekodiwa katika kipindi hiki. `;
+    // --- Payroll ---
+    let payroll = 'Hakuna payroll iliyoundwa katika kipindi hiki.';
+    if (d.payroll.totalPayrolls > 0 || d.payroll.paidAmount > 0) {
+        payroll = `Payroll ${d.payroll.totalPayrolls} ziliundwa (wafanyakazi ${d.payroll.totalEmployees}) zenye jumla ya ${fmt(d.payroll.totalAmount)}. Mishahara iliyolipwa ndani ya kipindi: ${fmt(d.payroll.paidAmount)}.`;
+        if (d.payroll.pendingAmount > 0) payroll += ` ${fmt(d.payroll.pendingAmount)} inasubiri uidhinishaji au malipo.`;
+        if (d.payroll.rejectedAmount > 0) payroll += ` ${fmt(d.payroll.rejectedAmount)} ilikataliwa.`;
     }
 
-    // ============================================================
-    // 6. FUND TRANSFERS NARRATIVE
-    // ============================================================
-    let transfersText = '';
-    if (data.fundTransfers.totalTransfers > 0) {
-        const completedPct = data.fundTransfers.totalAmount > 0 
-            ? ((data.fundTransfers.completedAmount / data.fundTransfers.totalAmount) * 100).toFixed(1) 
-            : 0;
-        transfersText = `Uhamisho wa fedha kati ya akaunti (Fund Transfers) ulifikia ${data.fundTransfers.totalTransfers} records zenye jumla ya ${fmt(data.fundTransfers.totalAmount)}. ${fmt(data.fundTransfers.completedAmount)} (${completedPct}%) umekamilika. `;
-        if (data.fundTransfers.pendingAmount > 0) {
-            transfersText += `Kuna ${fmt(data.fundTransfers.pendingAmount)} ambao haujakamilika na unahitaji ufuatiliaji. `;
-        } else {
-            transfersText += `Uhamisho wote umekamilika kikamilifu. `;
-        }
-    } else {
-        transfersText = `Hakuna uhamisho wa fedha uliofanyika katika kipindi hiki. `;
+    // --- Company payments ---
+    let companyPayments = 'Hakuna malipo ya kampuni yaliyoundwa katika kipindi hiki.';
+    if (d.companyPayments.totalPayments > 0 || d.companyPayments.paidAmount > 0) {
+        companyPayments = `Malipo ya kampuni ${d.companyPayments.totalPayments} yaliundwa yenye jumla ya ${fmt(d.companyPayments.totalAmount)}. Yaliyolipwa ndani ya kipindi: ${fmt(d.companyPayments.paidAmount)}.`;
+        if (d.companyPayments.pendingAmount > 0) companyPayments += ` ${fmt(d.companyPayments.pendingAmount)} inasubiri uidhinishaji au malipo.`;
+        if (d.companyPayments.rejectedAmount > 0) companyPayments += ` ${fmt(d.companyPayments.rejectedAmount)} ilikataliwa.`;
     }
 
-    // ============================================================
-    // 7. SALES & RECONCILIATION NARRATIVE
-    // ============================================================
-    let salesText = '';
-    if (data.sales.totalOrders > 0) {
-        salesText = `Kampuni ilipokea oda ${data.sales.totalOrders} zenye jumla ya mauzo ${fmt(data.sales.totalSales)}, ambapo ${data.sales.paidOrders} zililipwa kikamilifu. Malipo yaliyopokelewa yalikuwa ${fmt(data.sales.totalPaymentsReceived)}. `;
-        
-        if (Math.abs(data.sales.difference) < 1) {
-            salesText += `Ulinganisho (reconciliation) unaonyesha kwamba mauzo na malipo yanayohusiana yanalingana kikamilifu, hakuna tofauti yoyote. Hii ni hali nzuri sana kwa udhibiti wa kifedha. ✅`;
-        } else if (data.sales.difference > 0) {
-            salesText += `Kuna tofauti ya ${fmt(data.sales.difference)} ambapo mauzo yanazidi malipo yaliyopokelewa. Hii inaweza kumaanisha kwamba kuna oda ambazo hazijalipwa bado au malipo hayajasajiliwa. Inashauriwa kufuatilia oda zilizosalia. ⚠️`;
-        } else {
-            salesText += `Kuna tofauti ya ${fmt(Math.abs(data.sales.difference))} ambapo malipo yaliyopokelewa yanazidi mauzo. Hii inaweza kumaanisha kuwa kuna malipo ya awali (advance payments) au malipo ya oda za nyuma yaliyorekodiwa. Inashauriwa kuangalia rekodi za malipo. ⚠️`;
-        }
-    } else {
-        salesText = `Hakuna oda zilizopokelewa katika kipindi hiki. `;
+    // --- Transfers ---
+    let fundTransfers = 'Hakuna uhamisho wa fedha katika kipindi hiki.';
+    if (d.fundTransfers.totalTransfers > 0 || d.fundTransfers.completedAmount > 0) {
+        fundTransfers = `Uhamisho ${d.fundTransfers.totalTransfers} uliombwa wenye jumla ya ${fmt(d.fundTransfers.totalAmount)}; uliotekelezwa ndani ya kipindi ni ${fmt(d.fundTransfers.completedAmount)}. Hii ni mwendo wa fedha kati ya akaunti za kampuni, haiathiri jumla ya fedha.`;
+        if (d.fundTransfers.pendingAmount > 0) fundTransfers += ` ${fmt(d.fundTransfers.pendingAmount)} bado inasubiri hatua.`;
     }
 
-    // ============================================================
-    // 8. RESOURCES NARRATIVE
-    // ============================================================
-    let resourcesText = '';
-    if (data.resourcesByCategory && data.resourcesByCategory.length > 0) {
-        const top = data.resourcesByCategory[0];
-        const topPct = es.netWorth > 0 ? ((top.amount / es.netWorth) * 100).toFixed(1) : 0;
-        resourcesText = `Mali za kampuni zimegawanyika katika makundi ${data.resourcesByCategory.length}. Kundi kubwa zaidi ni "${top.category}" lenye thamani ya ${fmt(top.amount)} (${topPct}% ya mali zote). `;
-        
-        if (data.resourcesByCategory.length > 1) {
-            const second = data.resourcesByCategory[1];
-            resourcesText += `Kundi la pili kwa ukubwa ni "${second.category}" lenye thamani ya ${fmt(second.amount)}. `;
-        }
-        
-        resourcesText += `Mgawanyo huu unaonyesha mseto wa mali (diversification) wa kampuni, ambao ni muhimu kwa usalama wa kifedha.`;
-    } else {
-        resourcesText = `Hakuna mali (resources) zilizorekodiwa bado. `;
+    // --- Sales ---
+    let sales = 'Hakuna oda wala malipo ya mauzo katika kipindi hiki.';
+    if (d.sales.totalOrders > 0 || d.sales.paidOrders > 0) {
+        sales = `Oda ${d.sales.totalOrders} ziliundwa. Oda ${d.sales.paidOrders} zililipwa katika kipindi hiki zenye thamani ya ${fmt(d.sales.totalSales)}; malipo yaliyorekodiwa ni ${fmt(d.sales.totalPaymentsReceived)}.`;
+        if (Math.abs(d.sales.difference) <= TOL) sales += ' Mauzo na malipo vinalingana. ✅';
+        else sales += ` Kuna tofauti ya ${fmt(Math.abs(d.sales.difference))} kati ya thamani ya oda na malipo yaliyorekodiwa. ⚠️`;
+        if (d.sales.unpaidCreatedCount > 0) sales += ` Oda ${d.sales.unpaidCreatedCount} (${fmt(d.sales.unpaidCreatedValue)}) zilizoundwa bado hazijalipwa.`;
     }
 
-    // ============================================================
-    // 9. WARNINGS / ALERTS
-    // ============================================================
+    // --- Resources ---
+    let resources = 'Hakuna mali zilizosajiliwa bado.';
+    if (d.resourcesByCategory && d.resourcesByCategory.length) {
+        const top = d.resourcesByCategory[0];
+        const pct = es.netWorth > 0 ? ((top.amount / es.netWorth) * 100).toFixed(1) : 0;
+        resources = `Jumla ya mali zilizosajiliwa (TZS) ni ${fmt(es.netWorth)}, kati yake fedha taslimu ni ${fmt(es.liquidFunds)}. Kundi kubwa ni "${top.category}" (${pct}%).`;
+        if (d.resourcesByCategory.length === 1 || Number(pct) >= 80) resources += ' Mali zimejikita zaidi kwenye kundi moja.';
+    }
+
+    // --- Warnings ---
     const warnings = [];
-    
-    if (es.totalInflow === 0 && es.totalOutflow === 0) {
-        warnings.push({
-            icon: '⚪',
-            type: 'no-data',
-            title: 'Hakuna Data ya Kipindi Hiki',
-            message: `Hakuna shughuli yoyote ya kifedha iliyorekodiwa katika kipindi cha ${data.period}. Hii inaweza kumaanisha kwamba kampuni haikuwa na shughuli, au data haijasajiliwa bado. Tafadhali hakikisha data imesajiliwa au chagua kipindi kingine.`
-        });
+    if (es.netChange < 0) warnings.push({ icon: '🔴', type: 'cash-flow', title: 'Matumizi Yanazidi Mapato', message: `Matumizi yalizidi mapato kwa ${fmt(Math.abs(es.netChange))} katika kipindi hiki.` });
+    if (d.payroll.pendingAmount > 0) warnings.push({ icon: '🟡', type: 'payroll', title: 'Mishahara Inasubiri', message: `${fmt(d.payroll.pendingAmount)} ya mishahara iko kwenye mchakato wa uidhinishaji/malipo.` });
+    if (d.companyPayments.pendingAmount > 0) warnings.push({ icon: '🟡', type: 'payments', title: 'Malipo ya Kampuni Yanasubiri', message: `${fmt(d.companyPayments.pendingAmount)} inasubiri uidhinishaji au malipo.` });
+    if (d.fundTransfers.pendingAmount > 0) warnings.push({ icon: '🟡', type: 'transfers', title: 'Uhamisho Haujakamilika', message: `${fmt(d.fundTransfers.pendingAmount)} bado inasubiri hatua.` });
+    if (issues > 0) {
+        const hi = d.rec.discrepancies.filter((x) => x.severity === 'high').length;
+        warnings.push({ icon: '⚠️', type: 'reconciliation', title: 'Tofauti Kwenye Ulinganisho', message: `Tofauti ${issues} zimepatikana (${hi} kubwa). Fungua Reconciliation Report kuona orodha kamili.` });
     }
-    if (es.netChange < 0) {
-        warnings.push({
-            icon: '🔴',
-            type: 'cash-flow',
-            title: 'Matumizi Yanazidi Mapato',
-            message: `Katika kipindi hiki, matumizi yalizidi mapato kwa ${fmt(Math.abs(es.netChange))}. Inashauriwa kupunguza matumizi yasiyo ya lazima au kuongeza vyanzo vya mapato.`
-        });
-    }
+    if (!warnings.length) warnings.push({ icon: '✅', type: 'success', title: 'Hakuna Tahadhari', message: 'Hakuna tahadhari inayohitaji hatua ya haraka katika kipindi hiki.' });
 
-    if (data.payroll.pendingAmount > 0) {
-        warnings.push({
-            icon: '🟡',
-            type: 'payroll',
-            title: 'Mishahara Haijalipwa Kikamilifu',
-            message: `Kuna ${fmt(data.payroll.pendingAmount)} ya mishahara ambayo haijalipwa. Inashauriwa kuharakisha malipo ili kuepuka malalamiko ya wafanyakazi.`
-        });
-    }
-
-    if (data.companyPayments.pendingAmount > 0) {
-        warnings.push({
-            icon: '🟡',
-            type: 'payments',
-            title: 'Malipo ya Kampuni Yanasubiri',
-            message: `Kuna ${fmt(data.companyPayments.pendingAmount)} ya malipo ya kampuni ambayo inasubiri. Inashauriwa kuharakisha uidhinishaji wa malipo haya.`
-        });
-    }
-
-    if (data.fundTransfers.pendingAmount > 0) {
-        warnings.push({
-            icon: '🟡',
-            type: 'transfers',
-            title: 'Uhamisho wa Fedha Haujakamilika',
-            message: `Kuna ${fmt(data.fundTransfers.pendingAmount)} ya uhamisho wa fedha ambao haujakamilika. Inashauriwa kufuatilia ili kukamilisha uhamisho huu.`
-        });
-    }
-
-    if (Math.abs(data.sales.difference) > 1) {
-        warnings.push({
-            icon: '⚠️',
-            type: 'reconciliation',
-            title: 'Tofauti Kwenye Ulinganisho',
-            message: `Kuna tofauti ya ${fmt(Math.abs(data.sales.difference))} kati ya mauzo na malipo yaliyopokelewa. Inashauriwa kufanya uchunguzi wa kina ili kubaini chanzo cha tofauti hii.`
-        });
-    }
-
-    if (warnings.length === 0) {
-        warnings.push({
-            icon: '✅',
-            type: 'success',
-            title: 'Hakuna Tahadhari',
-            message: 'Hali zote za kifedha zinaonekana kuwa nzuri. Hakuna tahadhari yoyote inayohitaji uangalifu wa haraka.'
-        });
-    }
-
-    // ============================================================
-    // 10. RECOMMENDATIONS
-    // ============================================================
+    // --- Recommendations (zinatokana na tahadhari halisi) ---
     const recommendations = [];
+    if (es.netChange < 0) recommendations.push('Kagua kategoria za matumizi zilizochangia upungufu wa fedha taslimu.');
+    if (d.payroll.pendingAmount > 0) recommendations.push('Hakikisha mishahara inayosubiri inaidhinishwa na kulipwa kwa wakati.');
+    if (d.companyPayments.pendingAmount > 0) recommendations.push('Kamilisha uidhinishaji wa malipo ya wauzaji yanayosubiri.');
+    if (d.sales.unpaidCreatedCount > 0) recommendations.push('Fuatilia oda ambazo hazijalipwa.');
+    if (issues > 0) recommendations.push('Chunguza tofauti za ulinganisho kabla ya kutumia namba hizi kwa maamuzi.');
+    if (!recommendations.length) recommendations.push('Endelea kufuatilia ripoti hizi mara kwa mara.');
 
-    if (es.totalInflow === 0 && es.totalOutflow === 0) {
-        recommendations.push('Hakikisha kwamba shughuli zote za kifedha zinasajiliwa kwenye mfumo.');
-        recommendations.push('Chagua kipindi ambacho kina data ya kifedha ili kuona uchambuzi kamili.');
-        recommendations.push('Kama kampuni haikuwa na shughuli, hii inaweza kuwa ni kipindi cha mapumziko au kipindi kabla ya kuanza kwa shughuli.');
-    } 
-    else if (es.netChange < 0) {
-        recommendations.push('Punguza matumizi yasiyo ya lazima ili kuongeza usawa wa kifedha.');
-        recommendations.push('Tafuta vyanzo vipya vya mapato ili kuongeza inflow.');
-    } 
-    else if (es.netChange > 0) {
-        recommendations.push('Weka akiba ya ziada kutokana na faida inayopatikana ili kuimarisha akiba ya kampuni.');
-        recommendations.push('Fikiria kuwekeza katika maeneo yenye faida ili kuongeza mali za kampuni.');
-    }
+    const real = warnings.filter((w) => w.type !== 'success');
+    const conclusion = real.length
+        ? `Kuna tahadhari ${real.length} zinazohitaji kushughulikiwa katika ${d.period}.`
+        : `Hakuna tahadhari kubwa katika ${d.period}; rekodi za mauzo, malipo na ledger zinalingana.`;
 
-    if (data.payroll.pendingAmount > 0) {
-        recommendations.push('Hakikisha mishahara yote inalipwa kwa wakati ili kudumisha morali ya wafanyakazi.');
-    }
-
-    if (data.companyPayments.pendingAmount > 0) {
-        recommendations.push('Kamilisha malipo yote yanayosubiri ili kudumisha mahusiano mazuri na wauzaji.');
-    }
-
-    if (Math.abs(data.sales.difference) > 1) {
-        recommendations.push('Fanya ukaguzi wa mara kwa mara (audit) ili kubaini na kurekebisha tofauti za kifedha.');
-    }
-
-    if (recommendations.length === 0) {
-        recommendations.push('Endelea kufuatilia mwenendo wa kifedha kwa ukaribu ili kudumisha utulivu.');
-        recommendations.push('Fikiria kuwekeza zaidi katika maeneo yenye faida ili kuongeza mali za kampuni.');
-    }
-
-    // ============================================================
-    // 11. CONCLUSION
-    // ============================================================
-        let conclusion = '';
-    
-    // 🆕 Kama hakuna data
-    if (es.totalInflow === 0 && es.totalOutflow === 0) {
-        conclusion = `Kwa ujumla, hakuna data ya kifedha iliyorekodiwa katika kipindi cha ${data.period}. Haiwezekani kutoa uchambuzi kamili wa kifedha bila data. Tafadhali chagua kipindi kingine ambacho kina shughuli za kifedha, au hakikisha data imesajiliwa.`;
-    }
-    // Kama kuna data nzuri
-    else if (es.netChange > 0 && warnings.filter(w => w.type !== 'success' && w.type !== 'no-data').length === 0) {
-        conclusion = `Kwa ujumla, kampuni iko katika hali nzuri ya kifedha katika kipindi hiki. Mapato yanazidi matumizi, malipo yanafanyika kwa wakati, na hakuna tahadhari kubwa. Hii inaonyesha usimamizi mzuri wa fedha na uimara wa kifedha wa kampuni. Endeleeni kudumisha mwenendo huu mzuri. 💪`;
-    } else if (warnings.filter(w => w.type !== 'success').length > 0) {
-        conclusion = `Kwa ujumla, kampuni iko katika hali ya kifedha inayohitaji uangalifu wa kiasi. Kuna tahadhari ${warnings.filter(w => w.type !== 'success').length} zinazohitaji kushughulikiwa. Hata hivyo, kwa kuchukua hatua stahiki kwa wakati, kampuni inaweza kuimarisha hali yake ya kifedha. Mapendekezo yaliyotolewa hapo juu yanaweza kusaidia katika kuboresha hali hii.`;
-    } else {
-        conclusion = `Kwa ujumla, kampuni iko katika hali ya kifedha tulivu. Hakuna tahadhari kubwa zinazohitajika. Endeleeni kufuatilia mwenendo wa kifedha kwa ukaribu ili kuhakikisha utulivu wa muda mrefu.`;
-    }
-    // ============================================================
-    // RETURN NARRATIVE
-    // ============================================================
     return {
-        health: { status: health, icon: healthIcon, color: healthColor },
-        summary,
-        cashFlow: cashFlowText,
-        payroll: payrollText,
-        companyPayments: paymentsText,
-        fundTransfers: transfersText,
-        sales: salesText,
-        resources: resourcesText,
-        warnings,
-        recommendations,
-        conclusion
+        health: { status: health, icon, color },
+        summary, cashFlow, payroll, companyPayments, fundTransfers, sales, resources,
+        warnings, recommendations, conclusion
     };
 }
 
 // ================================================================
-// 8. DASHBOARD STATS — Kila Kitu kwa Dashboard
+// DASHBOARD STATS
 // GET /api/finance-reports/dashboard
 // ================================================================
 async function getDashboardStats(req, res) {
     try {
-        const now = new Date();
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-        const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        const p = eatParts();
+        const monthStart = eatStart(p.y, p.m, 1);
+        const monthEnd = eatEnd(p.y, p.m + 1, 0);
+        const weekStart = eatStart(p.y, p.m, p.d - 6);
 
-        // 1. RESOURCES
-        const resources = await prisma.financialResource.findMany({
-            where: { status: 'active' }
-        });
-        const totalResources = resources.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const [bal, monthTxns, weekTxns, paidOrdersAll, ordersTotal, pendingOrders,
+            payrolls, companyPayments, fundTransfers,
+            recentOrders, recentCompanyPayments, recentPayrolls] = await Promise.all([
+            getBalances(monthStart, monthEnd),
+            prisma.transaction.findMany({ where: { createdAt: { gte: monthStart, lte: monthEnd } } }),
+            prisma.transaction.findMany({ where: { createdAt: { gte: weekStart } } }),
+            prisma.order.findMany({
+                where: { paymentVerifiedAt: { not: null }, status: { not: 'rejected' } },
+                select: { grandTotal: true, totalAmount: true, paymentVerifiedAt: true }
+            }),
+            prisma.order.count(),
+            prisma.order.count({ where: { status: { in: ['pending', 'ready-for-finance', 'awaiting-payment', 'postpaid-approved'] } } }),
+            prisma.payroll.findMany({ where: { createdAt: { gte: monthStart, lte: monthEnd } } }),
+            prisma.companyPayment.findMany({ where: { createdAt: { gte: monthStart, lte: monthEnd } } }),
+            prisma.fundTransfer.findMany({ where: { createdAt: { gte: monthStart, lte: monthEnd } } }),
+            prisma.order.findMany({ take: 5, orderBy: { createdAt: 'desc' }, select: { orderId: true, customerName: true, totalAmount: true, grandTotal: true, status: true, createdAt: true } }),
+            prisma.companyPayment.findMany({ take: 5, orderBy: { createdAt: 'desc' }, select: { id: true, reference: true, vendor: true, amount: true, status: true, createdAt: true } }),
+            prisma.payroll.findMany({ take: 5, orderBy: { createdAt: 'desc' }, select: { id: true, payrollId: true, month: true, year: true, totalAmount: true, status: true, createdAt: true } })
+        ]);
 
-        // 2. TRANSACTIONS (Mwezi huu)
-        const transactions = await prisma.transaction.findMany({
-            where: {
-                createdAt: { gte: monthStart, lte: monthEnd }
-            }
-        });
-        const monthInflow = transactions
-            .filter(t => t.type === 'INFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-        const monthOutflow = transactions
-            .filter(t => t.type === 'OUTFLOW')
-            .reduce((sum, t) => sum + Number(t.amount), 0);
+        const month = ledgerTotals(monthTxns);
+        const monthPaid = paidOrdersAll.filter((o) => inRange(o.paymentVerifiedAt, monthStart, monthEnd));
 
-        // 3. ORDERS
-        const allOrders = await prisma.order.findMany({
-            select: {
-                id: true, orderId: true, status: true,
-                totalAmount: true, createdAt: true,
-                customerName: true, phone: true
-            }
-        });
-        const totalOrders = allOrders.length;
-        const paidOrders = allOrders.filter(o => o.status === 'paid').length;
-        const pendingOrders = allOrders.filter(o => 
-            o.status === 'pending' || o.status === 'ready-for-finance'
-        ).length;
-        const totalSales = allOrders
-            .filter(o => o.status === 'paid' || o.status === 'completed' || o.status === 'delivered')
-            .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
-
-        // 4. PAYROLLS
-        const payrolls = await prisma.payroll.findMany({
-            where: { createdAt: { gte: monthStart, lte: monthEnd } }
-        });
-        const totalPayrolls = payrolls.length;
-        const totalPayrollAmount = payrolls.reduce((sum, p) => sum + Number(p.totalAmount || 0), 0);
-        const pendingPayrolls = payrolls.filter(p => 
-            p.status === 'pending-manager' || p.status === 'pending-ceo' || p.status === 'approved'
-        ).length;
-
-        // 5. COMPANY PAYMENTS
-        const companyPayments = await prisma.companyPayment.findMany({
-            where: { createdAt: { gte: monthStart, lte: monthEnd } }
-        });
-        const totalCompanyPayments = companyPayments.length;
-        const totalCompanyPaymentAmount = companyPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-        const pendingCompanyPayments = companyPayments.filter(p => 
-            p.status === 'pending-manager' || p.status === 'pending-ceo' || p.status === 'approved'
-        ).length;
-
-        // 6. FUND TRANSFERS
-        const fundTransfers = await prisma.fundTransfer.findMany({
-            where: { createdAt: { gte: monthStart, lte: monthEnd } }
-        });
-        const totalFundTransfers = fundTransfers.length;
-        const totalTransferAmount = fundTransfers.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-        // 7. RESOURCES BY CATEGORY (Pie Chart)
-        const categoryMap = {};
-        resources.forEach(r => {
-            const cat = r.category || 'other';
-            if (!categoryMap[cat]) categoryMap[cat] = 0;
-            categoryMap[cat] += Number(r.amount || 0);
-        });
-        const resourcesByCategory = Object.entries(categoryMap).map(([category, amount]) => ({
-            category, amount
-        }));
-
-        // 8. CASH FLOW TREND (Last 7 days)
+        // Grafu ya siku 7 (EAT) — inatumia query yake, haitegemei mwezi
         const last7Days = [];
-        for (let i = 6; i >= 0; i--) {
-            const dayStart = new Date(now);
-            dayStart.setDate(dayStart.getDate() - i);
-            dayStart.setHours(0, 0, 0, 0);
-            const dayEnd = new Date(dayStart);
-            dayEnd.setHours(23, 59, 59, 999);
-
-            const dayTxns = transactions.filter(t => {
-                const d = new Date(t.createdAt);
-                return d >= dayStart && d <= dayEnd;
-            });
-            const dayInflow = dayTxns
-                .filter(t => t.type === 'INFLOW')
-                .reduce((sum, t) => sum + Number(t.amount), 0);
-            const dayOutflow = dayTxns
-                .filter(t => t.type === 'OUTFLOW')
-                .reduce((sum, t) => sum + Number(t.amount), 0);
-
+        for (let i = 6; i >= 0; i -= 1) {
+            const s = eatStart(p.y, p.m, p.d - i), e = eatEnd(p.y, p.m, p.d - i);
+            const t = ledgerTotals(weekTxns.filter((x) => inRange(x.createdAt, s, e)));
             last7Days.push({
-                date: dayStart.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-                inflow: dayInflow,
-                outflow: dayOutflow
+                date: s.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: TZ }),
+                inflow: t.totalInflow,
+                outflow: t.totalOutflow
             });
         }
 
-        // 9. PAYMENTS BY TYPE (Bar Chart)
         const paymentTypeMap = {};
-        companyPayments.forEach(p => {
-            const type = p.type || 'other';
-            if (!paymentTypeMap[type]) paymentTypeMap[type] = 0;
-            paymentTypeMap[type] += Number(p.amount || 0);
-        });
-        const paymentsByType = Object.entries(paymentTypeMap).map(([type, amount]) => ({
-            type, amount
-        }));
-
-        // 10. RECENT ACTIVITIES (5 za kila)
-        const recentOrders = await prisma.order.findMany({
-            take: 5,
-            orderBy: { createdAt: 'desc' },
-            select: {
-                orderId: true, customerName: true, totalAmount: true,
-                status: true, createdAt: true
-            }
+        companyPayments.filter((x) => x.status !== 'rejected' && x.status !== 'draft').forEach((x) => {
+            const k = x.type || 'other';
+            paymentTypeMap[k] = (paymentTypeMap[k] || 0) + num(x.amount);
         });
 
-        const recentCompanyPayments = await prisma.companyPayment.findMany({
-            take: 5,
-            orderBy: { createdAt: 'desc' },
-            select: {
-                id: true, reference: true, vendor: true, amount: true,
-                status: true, createdAt: true
-            }
-        });
-
-        const recentPayrolls = await prisma.payroll.findMany({
-            take: 5,
-            orderBy: { createdAt: 'desc' },
-            select: {
-                id: true, payrollId: true, month: true, year: true,
-                totalAmount: true, status: true, createdAt: true
-            }
-        });
-
-        // 11. RESPONSE
         res.json({
             kpi: {
-                totalResources,
-                monthInflow,
-                monthOutflow,
-                netChange: monthInflow - monthOutflow,
-                totalSales,
-                totalOrders,
-                paidOrders,
+                totalResources: bal.totalAll,
+                liquidBalance: bal.liquidNow,
+                monthInflow: month.totalInflow,
+                monthOutflow: month.totalOutflow,
+                netChange: month.totalInflow - month.totalOutflow,
+                totalSales: sumBy(paidOrdersAll, orderPayable),   // muda wote, oda zilizolipwa
+                monthSales: sumBy(monthPaid, orderPayable),
+                totalOrders: ordersTotal,
+                paidOrders: paidOrdersAll.length,
+                monthPaidOrders: monthPaid.length,
                 pendingOrders
             },
             modules: {
                 payroll: {
-                    total: totalPayrolls,
-                    amount: totalPayrollAmount,
-                    pending: pendingPayrolls
+                    total: payrolls.length,
+                    amount: sumBy(payrolls.filter((x) => x.status !== 'rejected'), (x) => num(x.totalAmount)),
+                    pending: payrolls.filter((x) => WAITING.includes(x.status)).length
                 },
                 companyPayments: {
-                    total: totalCompanyPayments,
-                    amount: totalCompanyPaymentAmount,
-                    pending: pendingCompanyPayments
+                    total: companyPayments.length,
+                    amount: sumBy(companyPayments.filter((x) => x.status !== 'rejected'), (x) => num(x.amount)),
+                    pending: companyPayments.filter((x) => WAITING.includes(x.status)).length
                 },
                 fundTransfers: {
-                    total: totalFundTransfers,
-                    amount: totalTransferAmount
+                    total: fundTransfers.length,
+                    amount: sumBy(fundTransfers.filter((x) => x.status !== 'rejected'), (x) => num(x.amount))
                 }
             },
             charts: {
                 cashFlowTrend: last7Days,
-                resourcesByCategory,
-                paymentsByType
+                resourcesByCategory: groupByCategory(bal.tzs).map((c) => ({ category: c.category, amount: c.amount })),
+                paymentsByType: Object.entries(paymentTypeMap).map(([type, amount]) => ({ type, amount }))
             },
-            recent: {
-                orders: recentOrders,
-                companyPayments: recentCompanyPayments,
-                payrolls: recentPayrolls
-            }
+            recent: { orders: recentOrders, companyPayments: recentCompanyPayments, payrolls: recentPayrolls }
         });
-
     } catch (err) {
         console.error('❌ getDashboardStats error:', err);
         res.status(500).json({ error: 'Failed to load dashboard stats: ' + err.message });
@@ -1311,5 +994,5 @@ module.exports = {
     getFinancialSummaryReport,
     getReconciliationReport,
     getOverallReport,
-    getDashboardStats  // 🆕
+    getDashboardStats
 };

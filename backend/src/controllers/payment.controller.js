@@ -68,87 +68,18 @@ async function getPayment(req, res) {
 }
 
 // ================================================================
-// MARK PAYMENT AS PAID
+// MARK PAYMENT AS PAID — IMEZIMWA
 // PUT /api/payments/:id/mark-paid
-// Integration: Ledger service (OUTFLOW)
+// ================================================================
+// Rekodi ya Payment inaundwa na order.controller.verifyPayment ikiwa tayari
+// na status 'paid', na pesa inaingizwa kwenye ledger (INFLOW) wakati huo.
+// Function ya zamani ilirekodi OUTFLOW kwa malipo ya mteja (kosa la
+// kihasibu). Malipo ya kampuni kwa wauzaji yanapitia /api/company-payments.
 // ================================================================
 async function markAsPaid(req, res) {
-    try {
-        const { id } = req.params;
-        const { actionBy, paymentReference } = req.body;
-
-        // Pata payment ya kwanza
-        const existing = await prisma.payment.findUnique({
-            where: { id: parseInt(id) }
-        });
-
-        if (!existing) {
-            return res.status(404).json({ error: 'Payment not found.' });
-        }
-
-        if (existing.status === 'paid') {
-            return res.status(400).json({ error: 'Payment is already marked as paid.' });
-        }
-
-        // Update payment
-        const payment = await prisma.payment.update({
-            where: { id: parseInt(id) },
-            data: {
-                status: 'paid',
-                verifiedAt: new Date(),
-                paymentReference: paymentReference || existing.paymentReference,
-                notes: `Marked as paid by ${actionBy || 'Finance Officer'}`
-            },
-            include: {
-                verifier: {
-                    select: {
-                        id: true,
-                        fullName: true,
-                        role: true
-                    }
-                }
-            }
-        });
-
-        // ================================================================
-        // 🆕 INTEGRATION HOOK: Record Transaction (OUTFLOW)
-        // ================================================================
-        try {
-            const { recordTransaction, getMainCashResource } = require('../services/ledger.service');
-            const mainCash = await getMainCashResource();
-
-            if (mainCash) {
-                await recordTransaction({
-                    resourceId: mainCash.id,
-                    type: 'OUTFLOW',
-                    amount: payment.amount,
-                    source: 'PAYMENT',
-                    sourceId: payment.id,
-                    sourceModel: 'Payment',
-                    reference: payment.paymentReference || `PAY-${payment.id}`,
-                    description: `Payment for order ${payment.orderId}`,
-                    createdBy: actionBy || 'Finance Officer'
-                });
-                console.log(`💸 Ledger: Payment OUTFLOW recorded — TSh ${Number(payment.amount).toLocaleString()}`);
-            } else {
-                console.warn('⚠️ Main Cash resource not found. Ledger skipped.');
-            }
-        } catch (ledgerErr) {
-            console.error('⚠️ Ledger error (payment still saved):', ledgerErr.message);
-        }
-
-        res.json({
-            message: 'Payment marked as paid successfully!',
-            payment
-        });
-
-    } catch (err) {
-        console.error('❌ Mark as paid error:', err);
-        if (err.code === 'P2025') {
-            return res.status(404).json({ error: 'Payment not found.' });
-        }
-        res.status(500).json({ error: 'Failed to mark payment as paid: ' + err.message });
-    }
+    return res.status(410).json({
+        error: 'This action is disabled. Customer payments are recorded as paid when the order payment is verified. Use Company Payments for supplier/vendor payments.'
+    });
 }
 
 // ================================================================

@@ -6,6 +6,7 @@
 // ================================================================
 
 const { prisma } = require('../config/database');
+const { recordTransaction, getMainCashResource } = require('../services/ledger.service');
 async function listCompanyPayments(req, res) {
     try {
         const payments = await prisma.companyPayment.findMany({
@@ -142,6 +143,30 @@ async function updateCompanyPayment(req, res) {
         const { id } = req.params;
         const data = req.body;
 
+        const existing = await prisma.companyPayment.findUnique({ where: { id: parseInt(id) } });
+        if (!existing) {
+            return res.status(404).json({ error: 'Company payment not found.' });
+        }
+
+        // 🔒 Malipo yaliyolipwa hayabadilishwi
+        if (existing.status === 'paid') {
+            return res.status(400).json({ error: 'This payment is already paid and cannot be edited.' });
+        }
+
+        // 🔒 'paid' lazima ipite mark-paid (inapunguza salio + ledger)
+        if (data.status === 'paid' || data.paidAt !== undefined || data.paidBy !== undefined) {
+            return res.status(400).json({ error: 'Use the "Mark as paid" action to pay. Paid status cannot be set by edit.' });
+        }
+
+        // 🔒 Kiasi hakibadilishwi baada ya kuidhinishwa
+        if (data.amount !== undefined && existing.status === 'approved'
+            && parseFloat(data.amount) !== Number(existing.amount)) {
+            return res.status(400).json({ error: 'Amount cannot be changed after approval.' });
+        }
+        if (data.amount !== undefined && !(parseFloat(data.amount) > 0)) {
+            return res.status(400).json({ error: 'Amount must be greater than 0' });
+        }
+
         const payment = await prisma.companyPayment.update({
             where: { id: parseInt(id) },
             data: {
@@ -162,9 +187,7 @@ async function updateCompanyPayment(req, res) {
                 ...(data.ceoApprovedBy !== undefined && { ceoApprovedBy: data.ceoApprovedBy }),
                 ...(data.rejectedAt !== undefined && { rejectedAt: data.rejectedAt ? new Date(data.rejectedAt) : null }),
                 ...(data.rejectedBy !== undefined && { rejectedBy: data.rejectedBy }),
-                ...(data.rejectionReason !== undefined && { rejectionReason: data.rejectionReason }),
-                ...(data.paidAt !== undefined && { paidAt: data.paidAt ? new Date(data.paidAt) : null }),
-                ...(data.paidBy !== undefined && { paidBy: data.paidBy })
+                ...(data.rejectionReason !== undefined && { rejectionReason: data.rejectionReason })
             }
         });
 
@@ -185,6 +208,10 @@ async function updateCompanyPayment(req, res) {
 async function deleteCompanyPayment(req, res) {
     try {
         const { id } = req.params;
+        const existing = await prisma.companyPayment.findUnique({ where: { id: parseInt(id) } });
+        if (existing && existing.status === 'paid') {
+            return res.status(400).json({ error: 'Paid payments cannot be deleted.' });
+        }
         await prisma.companyPayment.delete({
             where: { id: parseInt(id) }
         });
@@ -200,63 +227,66 @@ async function deleteCompanyPayment(req, res) {
 async function markCompanyPaymentPaid(req, res) {
     try {
         const { id } = req.params;
-        const { actionBy } = req.body;
+        const actor = (req.user && req.user.fullName) || req.body.actionBy || 'Finance Officer';
 
-        const existing = await prisma.companyPayment.findUnique({
-            where: { id: parseInt(id) }
-        });
-
-        if (!existing) {
-            return res.status(404).json({ error: 'Company payment not found.' });
-        }
-
-        if (existing.status === 'paid') {
-            return res.status(400).json({ error: 'Already marked as paid.' });
-        }
-
+        const existing = await prisma.companyPayment.findUnique({ where: { id: parseInt(id) } });
+        if (!existing) return res.status(404).json({ error: 'Company payment not found.' });
+        if (existing.status === 'paid') return res.status(400).json({ error: 'Already marked as paid.' });
         if (existing.status !== 'approved') {
             return res.status(400).json({ error: 'Only approved payments can be marked as paid.' });
         }
 
-        // 🆕 Punguza Balance ya Account
+        const amount = Number(existing.amount);
+
+        // Resource ya kutoa pesa: ya akaunti ya Operations; Main Cash ni fallback tu
+        let target = null;
         if (existing.accountId) {
-            const account = await prisma.companyAccount.findUnique({
-                where: { id: existing.accountId }
-            });
+            const account = await prisma.companyAccount.findUnique({ where: { id: existing.accountId } });
+            if (!account) return res.status(404).json({ error: 'Linked account not found.' });
 
-            if (account) {
-                const currentBalance = parseFloat(account.balance || 0);
-                const newBalance = currentBalance - parseFloat(existing.amount);
-
-                if (newBalance < 0) {
-                    return res.status(400).json({ 
-                        error: `Insufficient balance. Available: ${currentBalance.toLocaleString()}, Required: ${existing.amount.toLocaleString()}` 
-                    });
-                }
-
-                await prisma.companyAccount.update({
-                    where: { id: existing.accountId },
-                    data: { balance: newBalance }
+            const balance = Number(account.balance || 0);
+            if (amount > balance) {
+                return res.status(400).json({
+                    error: `Insufficient balance. Available: ${balance.toLocaleString()}, Required: ${amount.toLocaleString()}`
                 });
-                console.log(`💰 Balance updated: ${account.name} ${currentBalance} → ${newBalance}`);
             }
+            target = await prisma.financialResource.findUnique({ where: { accountId: existing.accountId } });
+            if (!target) console.warn(`⚠️ Account ${account.name} has no linked financial resource — falling back to Main Cash.`);
+        }
+        if (!target) target = await getMainCashResource();
+        if (!target) return res.status(500).json({ error: 'No financial resource available to record this payment.' });
+
+        // Ledger (OUTFLOW + salio la resource + salio la akaunti) na status — atomic
+        let payment;
+        try {
+            payment = await prisma.$transaction(async (tx) => {
+                await recordTransaction({
+                    resourceId: target.id,
+                    type: 'OUTFLOW',
+                    amount,
+                    source: 'PAYMENT',
+                    sourceId: existing.id,
+                    sourceModel: 'CompanyPayment',
+                    reference: existing.reference,
+                    description: `Payment to ${existing.vendor}`,
+                    createdBy: actor
+                }, tx);
+
+                return tx.companyPayment.update({
+                    where: { id: parseInt(id) },
+                    data: { status: 'paid', paidAt: new Date(), paidBy: actor }
+                });
+            });
+        } catch (ledgerErr) {
+            console.error('❌ Company payment not recorded:', ledgerErr.message);
+            return res.status(400).json({ error: `Payment not recorded: ${ledgerErr.message}` });
         }
 
-        // Update payment status
-        const payment = await prisma.companyPayment.update({
-            where: { id: parseInt(id) },
-            data: {
-                status: 'paid',
-                paidAt: new Date(),
-                paidBy: actionBy || 'Finance Officer'
-            }
-        });
-
-        // 🆕 Update Procurement Request kama ipo
+        // Procurement request (haizuii malipo ikishindwa)
         if (existing.procurementRequestId) {
             try {
                 await prisma.$executeRaw`
-                    UPDATE procurement_requests 
+                    UPDATE procurement_requests
                     SET status = 'paid', paid_at = NOW(), updated_at = NOW()
                     WHERE id = ${existing.procurementRequestId}
                 `;
@@ -266,32 +296,7 @@ async function markCompanyPaymentPaid(req, res) {
             }
         }
 
-        // Ledger (OUTFLOW)
-        try {
-            const { recordTransaction, getMainCashResource } = require('../services/ledger.service');
-            const mainCash = await getMainCashResource();
-            if (mainCash) {
-                await recordTransaction({
-                    resourceId: mainCash.id,
-                    type: 'OUTFLOW',
-                    amount: payment.amount,
-                    source: 'PAYMENT',
-                    sourceId: payment.id,
-                    sourceModel: 'CompanyPayment',
-                    reference: payment.reference,
-                    description: `Payment to ${payment.vendor}`,
-                    createdBy: actionBy || 'Finance Officer'
-                });
-            }
-        } catch (ledgerErr) {
-            console.error('⚠️ Ledger error:', ledgerErr.message);
-        }
-
-        res.json({
-            message: 'Payment marked as paid successfully!',
-            payment
-        });
-
+        res.json({ message: 'Payment marked as paid successfully!', payment });
     } catch (err) {
         console.error('❌ Mark as paid error:', err);
         res.status(500).json({ error: 'Failed to mark payment as paid: ' + err.message });

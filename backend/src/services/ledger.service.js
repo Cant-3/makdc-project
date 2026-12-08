@@ -1,32 +1,34 @@
 // ================================================================
-// MAK DC INVESTMENT — LEDGER SERVICE
+// MAK DC INVESTMENT — LEDGER SERVICE (TOLEO LILILOREKEBISHWA)
 // ================================================================
 // Service ya kati ya kurekodi kila transaction ya fedha.
-// Inatumiwa na: Sales, Payments, Payroll, Accounts
+// Mabadiliko:
+//  - recordTransaction(params, client?) inakubali Prisma transaction client
+//    (tx) ili mhusika aweze kuiweka ndani ya prisma.$transaction yake
+//    (order + payment + ledger zote zinafanikiwa au zote zinashindwa).
+//  - Resource ikiwa imeunganishwa na akaunti (accountId), salio la
+//    companyAccount linabadilishwa kwa kiasi hicho hicho (increment/decrement)
+//    ndani ya transaction hiyo hiyo. Wahusika WASIBADILISHE
+//    companyAccount.balance au financialResource.amount kwa mkono tena.
+//  - Uhamisho wa fedha (fundTransfer) hauhusiki: unaandika legs zake wenyewe.
 // ================================================================
 
 const { prisma } = require('../config/database');
 
-// ================================================================
-// CONSTANTS
-// ================================================================
 const MAIN_CASH_RESOURCE_ID = 'MAIN-CASH-001';
 
-// ================================================================
-// RECORD TRANSACTION
-// ================================================================
 /**
- * Rekodi transaction mpya na update resource balance
  * @param {Object} params
- * @param {number} params.resourceId - ID ya FinancialResource
- * @param {string} params.type - 'INFLOW' | 'OUTFLOW'
- * @param {number} params.amount - Kiasi
- * @param {string} params.source - 'SALES' | 'PAYMENT' | 'PAYROLL' | 'ACCOUNT' | 'MANUAL'
- * @param {string|number} params.sourceId - ID ya chanzo
- * @param {string} params.sourceModel - Model ya chanzo
- * @param {string} params.reference - Reference number
- * @param {string} params.description - Maelezo
- * @param {string} params.createdBy - Jina la mtumiaji
+ * @param {number} params.resourceId  ID ya FinancialResource (id ya database)
+ * @param {'INFLOW'|'OUTFLOW'} params.type
+ * @param {number} params.amount
+ * @param {string} params.source  'SALES' | 'PAYMENT' | 'PAYROLL' | 'ACCOUNT' | 'MANUAL' ...
+ * @param {string|number} [params.sourceId]
+ * @param {string} [params.sourceModel]
+ * @param {string} params.reference
+ * @param {string} [params.description]
+ * @param {string} params.createdBy
+ * @param {Object} [client]  Prisma tx client (hiari)
  */
 async function recordTransaction({
     resourceId,
@@ -38,47 +40,35 @@ async function recordTransaction({
     reference,
     description = null,
     createdBy
-}) {
-    // Validation
+}, client = null) {
     if (!resourceId) throw new Error('resourceId is required');
     if (!type || !['INFLOW', 'OUTFLOW'].includes(type)) {
         throw new Error('type must be INFLOW or OUTFLOW');
     }
-    if (!amount || amount <= 0) throw new Error('amount must be greater than 0');
+    if (!amount || Number(amount) <= 0) throw new Error('amount must be greater than 0');
     if (!source) throw new Error('source is required');
     if (!reference) throw new Error('reference is required');
     if (!createdBy) throw new Error('createdBy is required');
 
-    return await prisma.$transaction(async (tx) => {
-        // 1. Pata resource
+    const run = async (tx) => {
         const resource = await tx.financialResource.findUnique({
             where: { id: parseInt(resourceId) }
         });
-        
-        if (!resource) {
-            throw new Error(`Resource with ID ${resourceId} not found`);
-        }
-        if (resource.status !== 'active') {
-            throw new Error('Resource is not active');
-        }
-        
-        // 2. Hesabu balance mpya
+        if (!resource) throw new Error(`Resource with ID ${resourceId} not found`);
+        if (resource.status !== 'active') throw new Error('Resource is not active');
+
         const balanceBefore = Number(resource.amount);
         const numAmount = Number(amount);
         const balanceAfter = type === 'INFLOW'
             ? balanceBefore + numAmount
             : balanceBefore - numAmount;
-        
+
         if (balanceAfter < 0) {
             throw new Error(`Insufficient balance. Available: TSh ${balanceBefore.toLocaleString()}, Required: TSh ${numAmount.toLocaleString()}`);
         }
-        
-        // 3. Unda transaction ID maalum
-        const timestamp = Date.now();
-        const random = Math.random().toString(36).slice(2, 6).toUpperCase();
-        const transactionId = `TXN-${timestamp}-${random}`;
-        
-        // 4. Unda transaction
+
+        const transactionId = `TXN-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
         const transaction = await tx.transaction.create({
             data: {
                 transactionId,
@@ -96,39 +86,38 @@ async function recordTransaction({
                 createdBy
             }
         });
-        
-        // 5. Update resource balance
+
         await tx.financialResource.update({
             where: { id: parseInt(resourceId) },
             data: { amount: balanceAfter }
         });
-        
-        // 6. Log
+
+        // Linganisha akaunti ya kampuni (kama resource imeunganishwa nayo)
+        if (resource.accountId) {
+            await tx.companyAccount.update({
+                where: { id: resource.accountId },
+                data: { balance: type === 'INFLOW' ? { increment: numAmount } : { decrement: numAmount } }
+            });
+        }
+
         console.log(`✅ Ledger: ${type} TSh ${numAmount.toLocaleString()} → ${resource.name} (${reference})`);
-        
         return transaction;
-    });
+    };
+
+    return client ? run(client) : prisma.$transaction(run);
 }
 
 // ================================================================
-// 🆕 GET MAIN CASH RESOURCE (Kwa resourceId maalum)
+// MAIN CASH
 // ================================================================
-/**
- * Pata "Main Cash" resource (default)
- * Inatafuta kwa resourceId: 'MAIN-CASH-001'
- * Kama haipo, inaunda moja automatically
- */
 async function getMainCashResource() {
     try {
-        // 1. Jaribu kutafuta kwa resourceId maalum
         let resource = await prisma.financialResource.findUnique({
             where: { resourceId: MAIN_CASH_RESOURCE_ID }
         });
-        
-        // 2. Kama haipo, unda
+
         if (!resource) {
             console.log('📝 Ledger: Creating default Main Cash (MAIN-CASH-001)...');
-            
             resource = await prisma.financialResource.create({
                 data: {
                     resourceId: MAIN_CASH_RESOURCE_ID,
@@ -142,10 +131,8 @@ async function getMainCashResource() {
                     createdBy: 'System'
                 }
             });
-            
             console.log(`✅ Ledger: Main Cash created (ID: ${resource.id})`);
         }
-        
         return resource;
     } catch (error) {
         console.error('❌ getMainCashResource error:', error.message);
@@ -153,37 +140,24 @@ async function getMainCashResource() {
     }
 }
 
-// ================================================================
-// 🆕 GET RESOURCE BY CATEGORY (Optional)
-// ================================================================
 async function getResourceByCategory(category) {
     try {
-        return await prisma.financialResource.findFirst({
-            where: { category, status: 'active' }
-        });
+        return await prisma.financialResource.findFirst({ where: { category, status: 'active' } });
     } catch (error) {
         console.error('❌ getResourceByCategory error:', error.message);
         return null;
     }
 }
 
-// ================================================================
-// 🆕 GET RESOURCE BY ACCOUNT ID (Optional)
-// ================================================================
 async function getResourceByAccount(accountId) {
     try {
-        return await prisma.financialResource.findUnique({
-            where: { accountId: parseInt(accountId) }
-        });
+        return await prisma.financialResource.findUnique({ where: { accountId: parseInt(accountId) } });
     } catch (error) {
         console.error('❌ getResourceByAccount error:', error.message);
         return null;
     }
 }
 
-// ================================================================
-// EXPORTS
-// ================================================================
 module.exports = {
     recordTransaction,
     getMainCashResource,

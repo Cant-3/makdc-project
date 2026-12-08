@@ -469,23 +469,24 @@ async function getProcurementTrend(req, res) {
 // 🆕 DEPARTMENT REPORTS (CEO INBOX)
 // ================================================================
 
+// Wanaoona ripoti za idara zote; wengine wanaona ripoti walizowasilisha wenyewe tu
+const REPORT_VIEW_ALL_ROLES = ['CEO', 'SuperAdmin', 'Manager'];
+const reportUserId = (user) => Number((user && (user.userId ?? user.id)) || 0);
+const canViewAllReports = (user) => !!user && REPORT_VIEW_ALL_ROLES.includes(user.role);
+
 async function submitDepartmentReport(req, res) {
     try {
         const { department, title, period, summary, metrics } = req.body;
         const user = req.user;
+        const userId = reportUserId(user);
 
-        // 🆕 DEBUG: Angalia kama data inafika vizuri
-        console.log("=== DEBUG SUBMIT REPORT ===");
-        console.log("User from JWT:", user);
-        console.log("Body received:", req.body);
-        console.log("===========================");
+        // Hakuna fallback ya userId = 1: ripoti isirekodiwe kwa mtu asiye sahihi
+        if (!userId) {
+            return res.status(401).json({ error: 'Unable to identify the submitting user.' });
+        }
 
-        // Tengeneza report number
         const deptCode = (department || 'GEN').substring(0, 3).toUpperCase();
         const reportNumber = `RPT-${deptCode}-${Date.now().toString().slice(-6)}`;
-
-        // 🆕 FIX: Hakikisha userId inapatikana (inategemea JWT yako inasave nini)
-        const userId = user.id || user.userId || 1; 
 
         const newReport = await prisma.departmentReport.create({
             data: {
@@ -496,27 +497,26 @@ async function submitDepartmentReport(req, res) {
                 summary: summary || '',
                 metrics: metrics || {},
                 submittedBy: user.fullName || 'Unknown User',
-                submittedById: Number(userId), // 🆕 HAKIKISHA NI NAMBA
+                submittedById: userId,
                 status: 'unread'
             }
         });
 
         res.status(201).json({ message: 'Report submitted successfully', report: newReport });
     } catch (error) {
-        console.error('❌ Submit report error:', error); // 🆕 ANGALIA HII KWENYE TERMINAL
-        res.status(500).json({ 
-            error: 'Failed to submit report',
-            details: error.message // Hii itatuambia kosa halisi
-        });
+        console.error('❌ Submit report error:', error.message);
+        res.status(500).json({ error: 'Failed to submit report' });
     }
 }
 
 async function getDepartmentReports(req, res) {
     try {
         const { department, status } = req.query;
-        let whereClause = {};
+        const whereClause = {};
         if (department) whereClause.department = department;
         if (status) whereClause.status = status;
+        // 🔒 Wasio na ruhusa ya kuona zote wanaona zao tu
+        if (!canViewAllReports(req.user)) whereClause.submittedById = reportUserId(req.user);
 
         const reports = await prisma.departmentReport.findMany({
             where: whereClause,
@@ -536,6 +536,10 @@ async function getDepartmentReportById(req, res) {
             where: { id: parseInt(req.params.id) }
         });
         if (!report) return res.status(404).json({ error: 'Report not found' });
+        // 🔒 Usiwaonyeshe ripoti za wengine
+        if (!canViewAllReports(req.user) && report.submittedById !== reportUserId(req.user)) {
+            return res.status(404).json({ error: 'Report not found' });
+        }
         res.json(report);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch report details' });

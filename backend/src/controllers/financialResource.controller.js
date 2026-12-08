@@ -522,14 +522,19 @@ exports.autoSetupMainCash = async (req, res) => {
         const ordersWithReceipts = await prisma.order.findMany({
             where: {
                 receiptNumber: { not: null },
-                status: 'paid'
+                status: { in: ['paid', 'delivered', 'completed'] },
+                // Malipo ya akaunti za benki/mobile yanarekodiwa kwenye resource ya akaunti
+                // yao (si Main Cash): backfill hii ni ya malipo ya CASH tu.
+                paymentAccountId: null
             },
             select: {
                 id: true,
                 orderId: true,
                 receiptNumber: true,
+                paymentReference: true,
                 customerName: true,
                 totalAmount: true,
+                grandTotal: true,
                 receiptIssuedAt: true
             }
         });
@@ -543,16 +548,25 @@ exports.autoSetupMainCash = async (req, res) => {
         let totalBackfilled = 0;
         
         for (const order of ordersWithReceipts) {
+            // Angalia kwa orderId (chanzo cha uhakika) AU reference zozote zinazowezekana.
+            // Hapo awali ilitafuta kwa receiptNumber tu, wakati malipo ya cash ya zamani
+            // yalirekodiwa kwa paymentReference/orderId — hivyo kila 'auto-setup'
+            // ilizalisha INFLOW ya pili ya oda hiyo hiyo.
+            const refs = [order.receiptNumber, order.orderId];
+            if (order.paymentReference) refs.push(order.paymentReference);
             const existingTxn = await prisma.transaction.findFirst({
                 where: {
-                    reference: order.receiptNumber,
-                    source: 'SALES'
+                    source: 'SALES',
+                    OR: [
+                        { sourceId: order.orderId },
+                        { reference: { in: refs } }
+                    ]
                 }
             });
             
             if (existingTxn) {
                 console.log(`⏭️  Transaction already exists for ${order.receiptNumber}`);
-                totalBackfilled += Number(order.totalAmount);
+                totalBackfilled += Number(order.grandTotal || order.totalAmount);
                 continue;
             }
             
@@ -561,7 +575,7 @@ exports.autoSetupMainCash = async (req, res) => {
             });
             
             const balanceBefore = Number(current.amount);
-            const amount = Number(order.totalAmount);
+            const amount = Number(order.grandTotal || order.totalAmount);
             const balanceAfter = balanceBefore + amount;
             
             await prisma.transaction.create({
