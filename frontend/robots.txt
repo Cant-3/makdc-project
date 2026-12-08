@@ -13,4 +13,4 @@ Disallow: /engineer
 Disallow: /lawyer
 Disallow: /news-detail
 
-Sitemap: https://makdcinvestments.co.tz
+Sitemap: https://makdcinvestments.co.tz/sitemap.xml
