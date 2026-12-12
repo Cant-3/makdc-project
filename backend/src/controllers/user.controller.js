@@ -6,7 +6,7 @@
 
 const bcrypt = require('bcryptjs');
 const { prisma } = require('../config/database');
-const { issueActivation } = require('../services/activation.service');
+const { issueActivation, issuePasswordReset } = require('../services/activation.service');
 
 // ================================================================
 // LIST ALL USERS
@@ -222,6 +222,10 @@ async function updateUser(req, res) {
         if (employeeId !== undefined) updateData.employeeId = employeeId;
         if (status) updateData.status = status;
         if (password) updateData.passwordHash = await bcrypt.hash(password, 8);
+        // Admin akiweka password au kuzima akaunti, link ya reset na ombi vinakufa
+        if (!isPending && (password || status === 'Inactive')) {
+            Object.assign(updateData, { activationTokenHash: null, activationExpiresAt: null, resetRequestedAt: null });
+        }
 
         // Update user
         const user = await prisma.user.update({
@@ -433,7 +437,81 @@ async function resendActivation(req, res) {
     }
 }
 
+// ================================================================
+// MAOMBI YA PASSWORD (SuperAdmin)
+// ================================================================
+async function listPasswordRequests(req, res) {
+    try {
+        const users = await prisma.user.findMany({
+            where: { resetRequestedAt: { not: null }, status: { not: 'Inactive' } },
+            select: { id: true, fullName: true, email: true, role: true, department: true, resetRequestedAt: true },
+            orderBy: { resetRequestedAt: 'asc' }
+        });
+        res.json(users.map(({ resetRequestedAt, ...u }) => ({ ...u, userId: u.id, createdAt: resetRequestedAt })));
+    } catch (err) {
+        console.error('❌ List password requests error:', err);
+        res.status(500).json({ error: 'Failed to fetch password requests.' });
+    }
+}
+
+// Pending anapata link ya activation; Active anapata link ya reset
+async function sendResetLink(req, res) {
+    try {
+        const user = await prisma.user.findUnique({ where: { id: parseInt(req.params.id) || 0 } });
+        if (!user) return res.status(404).json({ error: 'User not found.' });
+        if (user.status === 'Inactive') return res.status(400).json({ error: 'This account is disabled.' });
+
+        const result = user.status === 'Pending' ? await issueActivation(user) : await issuePasswordReset(user);
+
+        await prisma.auditLog.create({
+            data: {
+                userId: req.user.userId,
+                action: 'password_reset_link_sent',
+                entityType: 'user',
+                entityId: String(user.id),
+                details: { email: user.email, emailSent: result.emailSent },
+                ipAddress: req.ip || 'unknown'
+            }
+        });
+
+        // Email ikishindikana ombi linabaki ili ujaribu tena
+        if (!result.emailSent) {
+            return res.status(502).json({ error: 'The email could not be sent. Check the email service and try again.' });
+        }
+        await prisma.user.update({ where: { id: user.id }, data: { resetRequestedAt: null } });
+        res.json({ message: `Link sent to ${user.email}.`, expiresAt: result.expiresAt });
+    } catch (err) {
+        console.error('❌ Send reset link error:', err);
+        res.status(500).json({ error: 'Failed to send the link.' });
+    }
+}
+
+async function dismissPasswordRequest(req, res) {
+    try {
+        const id = parseInt(req.params.id) || 0;
+        const { count } = await prisma.user.updateMany({ where: { id }, data: { resetRequestedAt: null } });
+        if (!count) return res.status(404).json({ error: 'User not found.' });
+
+        await prisma.auditLog.create({
+            data: {
+                userId: req.user.userId,
+                action: 'password_reset_dismissed',
+                entityType: 'user',
+                entityId: String(id),
+                ipAddress: req.ip || 'unknown'
+            }
+        });
+        res.json({ message: 'Request dismissed.' });
+    } catch (err) {
+        console.error('❌ Dismiss password request error:', err);
+        res.status(500).json({ error: 'Failed to dismiss the request.' });
+    }
+}
+
 module.exports = {
+    listPasswordRequests,
+    sendResetLink,
+    dismissPasswordRequest,
     resendActivation,
     listUsers,
     getUser,

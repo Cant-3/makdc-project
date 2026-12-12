@@ -162,6 +162,15 @@
 
         const token = new URLSearchParams(location.search).get('token') || '';
 
+        // Link ya kubadilisha password (?mode=reset) inatumia maneno tofauti
+        const isReset = new URLSearchParams(location.search).get('mode') === 'reset';
+        if (isReset) {
+            document.title = 'Reset Your Password — MAK DC Investment Company Limited';
+            document.querySelector('.hdr p').textContent = '🔐 Password Reset';
+            document.getElementById('activateBtn').textContent = '✅ Save New Password';
+            document.querySelector('#successPane h3').textContent = 'Password Changed';
+        }
+
         // ============================================================
         // 1. VERIFY TOKEN
         // ============================================================
@@ -213,7 +222,7 @@
             }
 
             btn.disabled = true;
-            btn.textContent = '⏳ Activating account…';
+            btn.textContent = isReset ? '⏳ Saving…' : '⏳ Activating account…';
 
             try {
                 const res = await fetch(`${API_BASE}/auth/activate`, {
@@ -231,7 +240,7 @@
                 msgEl.innerHTML = '<div class="alert err"></div>';
                 msgEl.firstChild.textContent = '⚠ ' + err.message;
                 btn.disabled = false;
-                btn.textContent = '✅ Activate Account & Save Password';
+                btn.textContent = isReset ? '✅ Save New Password' : '✅ Activate Account & Save Password';
             }
         }
 

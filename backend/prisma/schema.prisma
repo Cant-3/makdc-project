@@ -22,6 +22,7 @@ model User {
   // 🆕 ACTIVATION (token ya mara moja, tunahifadhi hash yake tu)
   activationTokenHash String?   @unique @map("activation_token_hash")
   activationExpiresAt DateTime? @map("activation_expires_at")
+  resetRequestedAt    DateTime? @map("reset_requested_at") // ombi la "forgot password" linalosubiri
   lastLogin    DateTime? @map("last_login")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")

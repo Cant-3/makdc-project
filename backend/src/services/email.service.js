@@ -827,6 +827,41 @@ async function sendActivationEmail({ toEmail, toName, role, token, expiresAt, da
     }
 }
 
+// ---------------- KUBADILISHA PASSWORD ILIYOSAHAULIKA ----------------
+async function sendPasswordResetEmail({ toEmail, toName, token, hours = 24 }) {
+    const address = String(toEmail || '').trim();
+    if (!EMAIL_RE.test(address)) return { ok: false, error: 'invalid email' };
+    const url = `${SITE}/activate.html?token=${encodeURIComponent(token)}&mode=reset`;
+    const title = 'Weka password mpya';
+    const body = paragraph(`Ndugu <b>${esc(toName || 'Mtumishi')}</b>,`)
+        + paragraph('Super Admin amekutumia link ya kuweka <b>password mpya</b> ya mfumo wa MAK DC Investment.')
+        + notice('warning', `⏳ Link ni halali kwa saa ${hours} tu`, 'Inatumika mara moja tu.')
+        + paragraph('Kama hukuomba kubadilisha password, usibofye link; mjulishe Super Admin.')
+        + `<p style="margin:16px 0 0;color:#94a3b8;font-size:12px;word-break:break-all;">Kama kitufe hakifunguki, nakili link hii kwenye browser: ${esc(url)}</p>`;
+
+    return send(`Password reset -> ${address}`, {
+        from: FROM_SYSTEM,
+        to: [address],
+        subject: '🔑 Weka password mpya — MAK DC Investment',
+        html: layout({ preheader: title, badge: 'Password', badgeColor: '#01579B', title, body, action: { url, text: 'Weka Password Mpya' } })
+    });
+}
+
+// Taarifa kwa Super Admin kwamba kuna ombi jipya
+async function sendPasswordRequestAlert({ toList, fullName, email }) {
+    const to = uniqueEmails(toList);
+    if (!to.length) return { ok: false, error: 'no recipients' };
+    const title = 'Ombi la kubadilisha password';
+    const body = paragraph(`<b>${esc(fullName)}</b> (${esc(email)}) amesahau password na anaomba link mpya.`)
+        + paragraph('Fungua dashboard, sehemu ya <b>Password Requests</b>, kisha tuma link au ondoa ombi.');
+    return send(`Password request: ${email}`, {
+        from: FROM_SYSTEM,
+        to,
+        subject: `🔑 Ombi la password: ${fullName}`,
+        html: layout({ preheader: title, badge: 'Password', badgeColor: '#d97706', title, body, action: { url: `${SITE}/super-admin-dashboard.html`, text: 'Fungua Dashboard' } })
+    });
+}
+
 // ---------------- UKAGUZI WA MFUMO ----------------
 async function emailHealth() {
     const keys = ['CEO_EMAIL', 'MANAGER_EMAIL', 'FINANCE_EMAIL', 'SALES_EMAIL', 'PROCUREMENT_EMAIL', 'LAWYER_EMAIL', 'QA_EMAIL', 'PRODUCTION_EMAIL'];
@@ -893,6 +928,8 @@ module.exports = {
     sendCustomerFeedbackReceipt,
     sendInternalMailEmailAlert,
     sendActivationEmail,
+    sendPasswordResetEmail,
+    sendPasswordRequestAlert,
     sendDecisionAlert,
     recipients,
     emailHealth,

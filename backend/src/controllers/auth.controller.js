@@ -9,6 +9,7 @@ const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/database');
 const { JWT_CONFIG } = require('../config/constants');
 const { hashToken } = require('../services/activation.service');
+const emailService = require('../services/email.service');
 
 // ================================================================
 // LOGIN — User signs in
@@ -63,7 +64,8 @@ async function login(req, res) {
         // 6. Update lastLogin
         await prisma.user.update({
             where: { id: user.id },
-            data: { lastLogin: new Date() }
+            // Ameingia mwenyewe, kwa hiyo ombi la password (kama lipo) halihitajiki tena
+            data: { lastLogin: new Date(), resetRequestedAt: null }
         });
 
         // 7. Create audit log
@@ -168,7 +170,7 @@ async function changePassword(req, res) {
 
         await prisma.user.update({
             where: { id: user.id },
-            data: { passwordHash: newHash }
+            data: { passwordHash: newHash, activationTokenHash: null, activationExpiresAt: null, resetRequestedAt: null }
         });
 
         await prisma.auditLog.create({
@@ -194,11 +196,12 @@ async function changePassword(req, res) {
 // ================================================================
 const INVALID_LINK = 'This activation link is invalid or has expired. Ask the Super Admin to resend it.';
 
-async function findPendingByToken(token) {
+// Token ni ya activation (Pending) au ya kubadilisha password (Active)
+async function findByToken(token) {
     if (!token || typeof token !== 'string' || token.length < 32) return null;
     const user = await prisma.user.findUnique({ where: { activationTokenHash: hashToken(token) } });
     if (!user) return null;
-    if (user.status !== 'Pending') return null;
+    if (user.status !== 'Pending' && user.status !== 'Active') return null;
     if (!user.activationExpiresAt || user.activationExpiresAt < new Date()) return null;
     return user;
 }
@@ -206,7 +209,7 @@ async function findPendingByToken(token) {
 // GET /api/auth/activate/:token — hakiki token kabla ya kuonyesha fomu
 async function checkActivation(req, res) {
     try {
-        const user = await findPendingByToken(req.params.token);
+        const user = await findByToken(req.params.token);
         if (!user) return res.status(400).json({ error: INVALID_LINK });
         res.json({ valid: true, fullName: user.fullName, email: user.email, role: user.role, department: user.department || null });
     } catch (err) {
@@ -224,7 +227,7 @@ async function activateAccount(req, res) {
             return res.status(400).json({ error: 'Password must be at least 6 characters.' });
         }
 
-        const user = await findPendingByToken(token);
+        const user = await findByToken(token);
         if (!user) return res.status(400).json({ error: INVALID_LINK });
 
         const passwordHash = await bcrypt.hash(String(password), 10);
@@ -236,14 +239,15 @@ async function activateAccount(req, res) {
                 passwordHash,
                 status: 'Active',
                 activationTokenHash: null,
-                activationExpiresAt: null
+                activationExpiresAt: null,
+                resetRequestedAt: null
             }
         });
 
         await prisma.auditLog.create({
             data: {
                 userId: user.id,
-                action: 'user_activated',
+                action: user.status === 'Active' ? 'password_reset_completed' : 'user_activated',
                 entityType: 'user',
                 entityId: String(user.id),
                 ipAddress: req.ip || 'unknown',
@@ -251,9 +255,50 @@ async function activateAccount(req, res) {
             }
         });
 
-        res.json({ message: 'Account activated! You can now sign in.' });
+        res.json({ message: user.status === 'Active' ? 'Password changed! You can now sign in.' : 'Account activated! You can now sign in.' });
     } catch (err) {
         console.error('❌ Activate account error:', err);
+        res.status(500).json({ error: 'Server error. Please try again.' });
+    }
+}
+
+// ================================================================
+// FORGOT PASSWORD — ombi kwa Super Admin
+// POST /api/auth/forgot-password
+// ================================================================
+async function forgotPassword(req, res) {
+    // Jibu ni lile lile iwe email ipo au haipo
+    const done = { message: 'If this email is registered, the administrator has received your request.' };
+    try {
+        const email = String((req.body || {}).email || '').toLowerCase().trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ error: 'Enter a valid email address.' });
+        }
+
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user || user.status === 'Inactive' || user.resetRequestedAt) return res.json(done);
+
+        await prisma.user.update({ where: { id: user.id }, data: { resetRequestedAt: new Date() } });
+        await prisma.auditLog.create({
+            data: {
+                userId: user.id,
+                action: 'password_reset_requested',
+                entityType: 'user',
+                entityId: String(user.id),
+                ipAddress: req.ip || 'unknown'
+            }
+        });
+
+        // Email kwa Super Admin haisubiriwi, ombi tayari limehifadhiwa
+        prisma.user.findMany({ where: { role: 'SuperAdmin', status: 'Active' }, select: { email: true } })
+            .then(admins => emailService.sendPasswordRequestAlert({
+                toList: admins.map(a => a.email), fullName: user.fullName, email: user.email
+            }))
+            .catch(err => console.error('❌ Password request alert:', err.message));
+
+        res.json(done);
+    } catch (err) {
+        console.error('❌ Forgot password error:', err);
         res.status(500).json({ error: 'Server error. Please try again.' });
     }
 }
@@ -262,6 +307,7 @@ async function activateAccount(req, res) {
 // EXPORTS
 // ================================================================
 module.exports = {
+    forgotPassword,
     checkActivation,
     activateAccount,
     login,

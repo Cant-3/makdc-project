@@ -440,6 +440,7 @@ function loadTabData(tabName) {
     switch(tabName) {
         case 'overview': loadOverview(); break;
         case 'users': loadUsers(); break;
+        case 'password-requests': loadPasswordRequests(); break;
         case 'leadership': loadLeadership(); break;
         case 'content': loadSiteContent(); break;
         case 'audit': loadAuditLogs(); break;
@@ -1088,6 +1089,7 @@ function renderUsersTable(users) {
                             <td>${statusHtml}</td>
                             <td style="white-space:nowrap;">
                                 ${isPending ? `<button type="button" class="btn-icon" onclick="resendActivation(${user.id}, '${esc(user.email)}')" title="Resend activation email" style="background:rgba(245,158,11,0.12);color:#b45309;border:1px solid rgba(245,158,11,0.35);margin-right:4px;">📧</button>` : ''}
+                                ${user.status === 'Active' ? `<button type="button" class="btn-icon" onclick="sendResetLink(${user.id})" title="Send password reset link" style="margin-right:4px;">🔑</button>` : ''}
                                 <button type="button" class="btn-icon view" onclick="openViewUserModal(${user.id})" title="View Profile" style="background:rgba(59,130,246,0.1);color:#3b82f6;border:1px solid rgba(59,130,246,0.2);margin-right:4px;">👁️</button>
                                 <button type="button" class="btn-icon edit" onclick="openEditUserModal(${user.id})" title="Edit">✏</button>
                                 <button type="button" class="btn-icon delete" onclick="deleteUser(${user.id}, '${esc(user.fullName)}')" title="Delete">🗑</button>
