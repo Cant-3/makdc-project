@@ -48,7 +48,11 @@ async function login(req, res) {
         if (!passwordMatch) {
             return res.status(401).json({ error: 'Invalid email or password.' });
         }
-
+        if (user.resetRequestedAt && user.role !== 'SuperAdmin') {
+            return res.status(403).json({
+                error: 'Your account is locked because a password reset was requested. Use the link sent to your email, or contact Super Admin.'
+            });
+        }
         // 5. Generate JWT token
         const token = jwt.sign(
             {

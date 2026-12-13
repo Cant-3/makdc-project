@@ -443,7 +443,11 @@ async function resendActivation(req, res) {
 async function listPasswordRequests(req, res) {
     try {
         const users = await prisma.user.findMany({
-            where: { resetRequestedAt: { not: null }, status: { not: 'Inactive' } },
+            where: {
+                resetRequestedAt: { not: null },
+                status: { not: 'Inactive' },
+                OR: [{ status: 'Pending' }, { activationTokenHash: null }, { activationExpiresAt: { lt: new Date() } }]
+            },
             select: { id: true, fullName: true, email: true, role: true, department: true, resetRequestedAt: true },
             orderBy: { resetRequestedAt: 'asc' }
         });
@@ -478,7 +482,9 @@ async function sendResetLink(req, res) {
         if (!result.emailSent) {
             return res.status(502).json({ error: 'The email could not be sent. Check the email service and try again.' });
         }
-        await prisma.user.update({ where: { id: user.id }, data: { resetRequestedAt: null } });
+        if (user.status === 'Pending') {
+            await prisma.user.update({ where: { id: user.id }, data: { resetRequestedAt: null } });
+        }
         res.json({ message: `Link sent to ${user.email}.`, expiresAt: result.expiresAt });
     } catch (err) {
         console.error('❌ Send reset link error:', err);
