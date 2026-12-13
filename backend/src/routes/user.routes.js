@@ -1,12 +1,8 @@
-// ================================================================
-// MAK DC INVESTMENT — USER ROUTES
-// ================================================================
-
 const express = require('express');
 const router = express.Router();
 
 const userController = require('../controllers/user.controller');
-const { authenticate, requireSuperAdmin, requireAnyRole } = require('../middleware/auth');
+const { authenticate, requireRole, requireSuperAdmin, requireAnyRole } = require('../middleware/auth');
 const {
     createUserSchema,
     updateUserSchema,
@@ -14,52 +10,23 @@ const {
     validate
 } = require('../validators/user.validator');
 
-// ================================================================
-// ALL USER ROUTES REQUIRE AUTHENTICATION
-// ================================================================
 router.use(authenticate);
 
-// ================================================================
-// IMPORTANT: PUT /me MUST come BEFORE /:id
-// Otherwise Express will treat "me" as an id
-// ================================================================
-
-// ⭐ UPDATE OWN PROFILE — Any logged-in user
-router.put('/me', 
-    validate(updateOwnProfileSchema),
-    userController.updateOwnProfile
-); 
+router.put('/me', validate(updateOwnProfileSchema), userController.updateOwnProfile);
 router.get('/', requireAnyRole, userController.listUsers);
 
-// ================================================================
-// SUPER ADMIN ONLY ROUTES
-// ================================================================
+// Maombi ya password: Super Admin pekee (lazima yawe juu ya /:id)
+const onlySuperAdmin = requireRole('SuperAdmin');
+router.get('/password-requests', onlySuperAdmin, userController.listPasswordRequests);
+router.post('/password-requests/:id/send-link', onlySuperAdmin, userController.sendResetLink);
+router.delete('/password-requests/:id', onlySuperAdmin, userController.dismissPasswordRequest);
+router.post('/:id/send-reset-link', onlySuperAdmin, userController.sendResetLink);
 
-// POST /api/users — Create user
-router.post('/', 
-    requireSuperAdmin, 
-    validate(createUserSchema), 
-    userController.createUser
-);
-
-// POST /api/users/:id/resend-activation — Tuma tena link ya activation
+router.post('/', requireSuperAdmin, validate(createUserSchema), userController.createUser);
 router.post('/:id/resend-activation', requireSuperAdmin, userController.resendActivation);
 
-// ================================================================
-// DYNAMIC ROUTES (with :id) — MUST BE LAST
-// ================================================================
-
-// GET /api/users/:id
 router.get('/:id', requireSuperAdmin, userController.getUser);
-
-// PUT /api/users/:id
-router.put('/:id', 
-    requireSuperAdmin, 
-    validate(updateUserSchema), 
-    userController.updateUser
-);
-
-// DELETE /api/users/:id
+router.put('/:id', requireSuperAdmin, validate(updateUserSchema), userController.updateUser);
 router.delete('/:id', requireSuperAdmin, userController.deleteUser);
 
 module.exports = router;
