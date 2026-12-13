@@ -280,7 +280,7 @@ async function forgotPassword(req, res) {
         }
 
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user || user.status === 'Inactive' || user.resetRequestedAt) return res.json(done);
+        if (!user || user.role === 'SuperAdmin' || user.status === 'Inactive' || user.resetRequestedAt) return res.json(done);
 
         await prisma.user.update({ where: { id: user.id }, data: { resetRequestedAt: new Date() } });
         await prisma.auditLog.create({
