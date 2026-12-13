@@ -725,15 +725,12 @@ async function verifyPayment(req, res) {
                         verifiedBy: req.user.userId,
                         verifiedAt,
                         receiptNumber,
-                        receiptUrl: hasReceiptFile ? JSON.stringify({
-                            name: receiptAttachment.name,
-                            type: receiptAttachment.type,
-                            size: receiptAttachment.size,
-                            data: receiptAttachment.data
-                        }) : null,
-                        notes: hasReceiptFile ? `Receipt attached: ${receiptAttachment.name}` : 'Receipt issued automatically'
+                        notes: hasReceiptFile
+                            ? `Receipt attached: ${receiptAttachment.name}`
+                            : 'Receipt issued automatically'
                     }
                 });
+
 
                 return updated;
             }, { timeout: 20000, maxWait: 10000 });

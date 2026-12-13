@@ -978,42 +978,44 @@
         background: linear-gradient(90deg, var(--gold), var(--blue-deep));
     }
 
-    /* ===== PRODUCTS MARQUEE ===== */
-    .product-marquee-wrap {
-        position: relative;
-        margin-top: 50px;
-        overflow: hidden;
-        padding: 8px 0;
-        mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-    }
-
-    .product-marquee-track {
-        display: flex;
-        gap: 24px;
-        width: max-content;
-        animation: marqueeScroll 60s linear infinite;
-        will-change: transform;
-    }
-
-    .product-marquee-wrap:hover .product-marquee-track {
-        animation-play-state: paused;
-    }
-
-    @keyframes marqueeScroll {
-        from { transform: translateX(0); }
-        to { transform: translateX(-50%); }
-    }
-
-    .product-marquee-track .card {
-        flex: 0 0 340px;
-        width: 340px;
-    }
-
-    @media (max-width: 768px) {
-        .product-marquee-track { animation-duration: 40s; }
-        .product-marquee-track .card { flex: 0 0 calc(100vw - 60px); width: calc(100vw - 60px); }
-    }
+    /* ===== PRODUCT CATALOG ===== */
+    #products { background: #f4f8fc; }
+    .pc-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin: 40px 0 14px; padding: 12px; background: #fff; border: 1px solid #e3edf6; border-radius: 22px; box-shadow: 0 12px 30px rgba(1, 87, 155, .07); }
+    .pc-count { margin: 0 6px 18px; font-size: 13px; font-weight: 700; color: #64748b; min-height: 18px; }
+    .pc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pc-chip { padding: 9px 18px; border-radius: 99px; border: 1px solid #d5e3f0; background: #fff; color: #334155; font: 700 13px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+    .pc-chip[aria-pressed="true"] { background: #01579B; border-color: #01579B; color: #fff; }
+    .pc-search { flex: 0 1 280px; padding: 11px 18px; border-radius: 99px; border: 1px solid #d5e3f0; background: #fff; font: 500 14px 'Plus Jakarta Sans', sans-serif; }
+    .pc-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+    .pc-item { flex: 0 1 270px; min-width: min(100%, 250px); animation: pcIn .45s ease both; display: flex; flex-direction: column; background: #fff; border: 1px solid #e3edf6; border-radius: 18px; overflow: hidden; transition: transform .25s, box-shadow .25s; }
+    .pc-item:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(1, 87, 155, .14); }
+    .pc-photo { position: relative; aspect-ratio: 4 / 3; border: 0; padding: 0; background: #e8f1f9; cursor: zoom-in; overflow: hidden; }
+    .pc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+    .pc-item:hover .pc-photo img { transform: scale(1.06); }
+    .pc-tag { position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 99px; background: #d4af37; color: #0f172a; font-size: 11px; font-weight: 800; }
+    .pc-body { display: flex; flex-direction: column; flex: 1; gap: 6px; padding: 16px 18px 18px; }
+    .pc-cat { font-size: 12px; font-weight: 700; color: #0288D1; }
+    .pc-body h3 { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.35; }
+    .pc-desc { font-size: 13px; color: #64748b; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pc-price { font-size: 19px; line-height: 1.2; font-weight: 800; color: #01579B; }
+    .pc-price small { display: block; font-size: 12px; color: #64748b; font-weight: 600; }
+    .pc-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid #eef3f8; }
+    .pc-body > .pc-desc { margin-bottom: 8px; }
+    .pc-order { padding: 11px 18px; border: 0; border-radius: 12px; background: #0288D1; color: #fff; font: 800 14px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+    .pc-order:hover { background: #01579B; }
+    .pc-note { flex: 1 0 100%; text-align: center; padding: 50px 20px; color: #64748b; font-weight: 600; }
+    .pc-more { display: block; margin: 30px auto 0; padding: 13px 30px; border-radius: 99px; border: 2px solid #01579B; background: transparent; color: #01579B; font-weight: 800; cursor: pointer; }
+    .pc-more[hidden] { display: none; }
+    .pc-view { margin: auto; width: min(560px, 92vw); max-height: 90vh; border: 0; border-radius: 20px; padding: 0; }
+    .pc-view::backdrop { background: rgba(15, 23, 42, .7); }
+    .pc-view img { width: 100%; max-height: 45vh; object-fit: contain; background: #e8f1f9; display: block; }
+    .pc-view .pc-desc { display: block; }
+    .pc-close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); cursor: pointer; }
+    .pc-view .pc-order { margin-top: 10px; }
+    .pc-item button:focus-visible, .pc-chip:focus-visible { outline: 3px solid #d4af37; outline-offset: -3px; }
+    @keyframes pcIn { from { opacity: 0; transform: translateY(14px); } }
+    @media (prefers-reduced-motion: reduce) { .pc-item { animation: none; } }
+    @media (max-width: 600px) { .pc-search { flex-basis: 100%; } .pc-item { flex-basis: 100%; } }
 
     /* ===== SLIDER (News only) ===== */
     .slider-wrapper { position: relative; margin-top: 50px; }
@@ -1611,6 +1613,44 @@
         border: 2px solid var(--gold);
     }
     </style>
+<style id="visual-refresh">
+    /* MUONEKANO MPYA: ukitaka kurudi ule wa zamani, futa block hii yote */
+    html body .section { padding-top: 88px; padding-bottom: 88px; }
+    html body #about { background: #fff !important; padding: 88px 6vw !important; }
+    html body #products, html body #projects { background: linear-gradient(160deg, #0f172a 0%, #01579B 100%); }
+    #products .pc-count, #products .pc-note { color: #e0f2fe; }
+    #products .pc-more { color: #fff; border-color: #d4af37; }
+    #products .pc-bar:has(.pc-chips:empty) .pc-search { background: #fff; }
+    html body #news { background: #fff; }
+    html body #vision { background: #fff; }
+    #vision .sec-title { color: #0f172a; }
+    #vision .sec-title em { color: #0288D1; }
+    #vision .sec-kicker { color: #01579B; }
+    #vision .vm-grid > * { margin-top: 0; margin-bottom: 0; transform: none; box-shadow: 0 14px 34px rgba(1, 87, 155, .09); transition: transform .3s, box-shadow .3s; }
+    #vision .vm-grid > *:hover { transform: translateY(-6px); box-shadow: 0 22px 44px rgba(1, 87, 155, .16); }
+
+    /* Vichwa vya sehemu: safi, bila mapambo mengi */
+    html body .sec-kicker-line, html body .sec-divider, html body .sec-kicker .diamond { display: none; }
+    html body .sec-kicker { padding: 7px 16px; border-radius: 99px; background: rgba(2, 136, 209, .1); }
+    html body .section-dark:not(#vision) .sec-kicker { background: rgba(212, 175, 55, .16); }
+    html body .sec-title { font-size: clamp(28px, 4vw, 44px); line-height: 1.18; text-wrap: balance; }
+    html body .sec-title em::after { display: none; }
+    html body .sec-subtitle { max-width: 640px; margin-left: auto; margin-right: auto; }
+
+    /* Hero */
+    html body .hero-overlay { background: linear-gradient(100deg, rgba(10, 17, 40, .9) 0%, rgba(1, 71, 127, .72) 55%, rgba(2, 136, 209, .3) 100%); }
+    html body .hero-title .outline { -webkit-text-fill-color: #f3d15e; -webkit-text-stroke: 0; }
+    .hero-title .line-inner { padding-bottom: .1em; }
+    .hero-actions > * { border-radius: 99px; }
+
+    .about-testimonial-wrapper { background: #f8fbfe; box-shadow: 0 16px 40px rgba(1, 87, 155, .07); }
+    html body .site-footer { background: #0f172a; border-top: 4px solid #d4af37; }
+    .pc-bar:has(.pc-chips:empty) { justify-content: center; background: transparent; border: 0; box-shadow: none; }
+
+    @media (max-width: 768px) {
+        html body .section, html body #about { padding-top: 60px !important; padding-bottom: 60px !important; }
+    }
+</style>
 </head>
 <body>
 
@@ -1795,7 +1835,7 @@
                     <span class="sec-kicker-line"></span>
                 </div>
                 <h2 class="sec-title">Everything your project <em>needs to stand strong.</em></h2>
-                <p class="sec-subtitle">Browse our catalog of high-quality construction materials. Hover to pause the scroll — click "Order Now" to place an order through our Customer Portal.</p>
+                <p class="sec-subtitle">Browse our catalog of high-quality construction materials. Choose a category or search, then click "Order Now" to order through our Customer Portal.</p>
                 <div class="sec-divider">
                     <span class="sec-divider-line"></span>
                     <span class="sec-divider-diamond">✦</span>
@@ -1803,14 +1843,14 @@
                 </div>
             </div>
 
-            <div class="product-marquee-wrap">
-                <div class="product-marquee-track" id="productGrid">
-                    <div class="loading-state">
-                        <div class="spinner"></div>
-                        <div style="margin-top: 14px; font-weight: 600;">⏳ Loading products...</div>
-                    </div>
-                </div>
+            <div class="pc-bar">
+                <div class="pc-chips" id="pcChips"></div>
+                <input type="search" class="pc-search" id="pcSearch" placeholder="Search products…" aria-label="Search products">
             </div>
+            <p class="pc-count" id="pcCount"></p>
+            <div class="pc-grid" id="productGrid" aria-live="polite"><div class="pc-note">⏳ Loading products...</div></div>
+            <button type="button" class="pc-more" id="pcMore" hidden></button>
+            <dialog class="pc-view" id="pcView"></dialog>
         </div>
     </section>
 
@@ -2149,38 +2189,78 @@
                 console.error('Content load error:', err); 
             }
         })();
-        // --- 3. PRODUCTS API (MARQUEE AUTO-SCROLL) ---
+        // --- 3. PRODUCTS CATALOG ---
         (async function loadProducts() {
-            const grid = document.getElementById('productGrid');
+            const $ = id => document.getElementById(id);
+            const grid = $('productGrid'), chips = $('pcChips'), search = $('pcSearch'), more = $('pcMore'), view = $('pcView');
             if (!grid) return;
+            const PAGE = 8;
+            let all = [], shown = [], category = 'All', expanded = false;
+            const note = text => { grid.innerHTML = `<div class="pc-note">${text}</div>`; };
+            const image = p => escapeHtml(p.image || 'https://images.unsplash.com/photo-1590069261209-f8e9b8642343');
+            const price = p => `<div class="pc-price">TSh ${Number(p.price).toLocaleString()} <small>/ ${escapeHtml((p.unit || 'piece').replace('per ', ''))}</small></div>`;
+
+            function render() {
+                const q = search.value.trim().toLowerCase();
+                shown = all.filter(p => (category === 'All' || p.category === category)
+                    && `${p.name} ${p.description || ''}`.toLowerCase().includes(q));
+                more.hidden = expanded || shown.length <= PAGE;
+                more.textContent = `Show all ${shown.length} products`;
+                $('pcCount').textContent = `${shown.length} ${shown.length === 1 ? 'product' : 'products'}`;
+                if (!shown.length) return note('No product matches your search.');
+                grid.innerHTML = shown.slice(0, expanded ? shown.length : PAGE).map((p, i) => `
+                    <article class="pc-item">
+                        <button type="button" class="pc-photo" data-view="${i}" aria-label="View ${escapeHtml(p.name)}">
+                            <img src="${image(p)}" alt="${escapeHtml(p.name)}" loading="lazy">
+                            ${p.tag ? `<span class="pc-tag">${escapeHtml(p.tag)}</span>` : ''}
+                        </button>
+                        <div class="pc-body">
+                            ${p.category ? `<span class="pc-cat">${escapeHtml(p.category)}</span>` : ''}
+                            <h3>${escapeHtml(p.name)}</h3>
+                            <p class="pc-desc">${escapeHtml(p.description || '')}</p>
+                            <div class="pc-foot">
+                                ${price(p)}
+                                <button type="button" class="pc-order" data-order="${i}">Order Now</button>
+                            </div>
+                        </div>
+                    </article>`).join('');
+            }
+
+            grid.addEventListener('click', e => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.dataset.order) return orderProductNow(shown[btn.dataset.order].name);
+                const p = shown[btn.dataset.view];
+                view.innerHTML = `<button type="button" class="pc-close" aria-label="Close">✕</button>
+                    <img src="${image(p)}" alt="${escapeHtml(p.name)}">
+                    <div class="pc-body"><h3>${escapeHtml(p.name)}</h3><p class="pc-desc">${escapeHtml(p.description || '')}</p>${price(p)}
+                    <button type="button" class="pc-order">Order Now</button></div>`;
+                view.querySelector('.pc-order').onclick = () => orderProductNow(p.name);
+                view.querySelector('.pc-close').onclick = () => view.close();
+                view.showModal();
+            });
+            view.addEventListener('click', e => { if (e.target === view) view.close(); });
+            chips.addEventListener('click', e => {
+                const chip = e.target.closest('.pc-chip');
+                if (!chip) return;
+                category = chip.textContent;
+                expanded = false;
+                chips.querySelectorAll('.pc-chip').forEach(c => c.setAttribute('aria-pressed', c === chip));
+                render();
+            });
+            search.addEventListener('input', () => { if (all.length) { expanded = false; render(); } });
+            more.addEventListener('click', () => { expanded = true; render(); });
+
             try {
                 const response = await fetch(`${CONFIG.API_URL}/products`);
                 if (!response.ok) throw new Error('Fetch failed');
-                const products = await response.json();
-                if (!products || products.length === 0) {
-                    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">📦</span><div class="empty-title">No Products Available</div></div>`;
-                    return;
-                }
-                const cardsHtml = products.map(p => `
-                    <div class="card">
-                        <div class="card-image" style="background-image: url('${p.image || 'https://images.unsplash.com/photo-1590069261209-f8e9b8642343'}');">
-                            ${p.tag ? `<span class="card-tag">${escapeHtml(p.tag)}</span>` : ''}
-                        </div>
-                        <div class="card-body">
-                            <h3>${escapeHtml(p.name)}</h3>
-                            <p>${escapeHtml(p.description || '')}</p>
-                            <div class="card-price">TSh ${Number(p.price).toLocaleString()} <small>/ ${escapeHtml((p.unit || 'piece').replace('per ', ''))}</small></div>
-                            <button class="card-btn" onclick="orderProductNow('${p.name.replace(/'/g, "\\'")}')"><span>📝 Order Now</span></button>
-                        </div>
-                    </div>
-                `).join('');
-                grid.innerHTML = cardsHtml + cardsHtml;
-                const totalWidth = products.length * (340 + 24);
-                const speed = 60; 
-                const duration = Math.max(20, totalWidth / speed);
-                grid.style.animationDuration = duration + 's';
+                all = await response.json();
+                if (!all || !all.length) return note('📦 No products available at the moment.');
+                const cats = [...new Set(all.map(p => p.category).filter(Boolean))];
+                if (cats.length > 1) chips.innerHTML = ['All', ...cats].map(c => `<button type="button" class="pc-chip" aria-pressed="${c === 'All'}">${escapeHtml(c)}</button>`).join('');
+                render();
             } catch (err) {
-                grid.innerHTML = `<div class="empty-state"><span class="empty-icon">❌</span><div class="empty-title">Failed to Load Products</div></div>`;
+                note('Products could not be loaded. Please refresh the page.');
             }
         })();
         function orderProductNow(name) { window.location.href = `customer-portal.html?product=${encodeURIComponent(name)}`; }
