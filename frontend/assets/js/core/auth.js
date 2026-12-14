@@ -129,7 +129,7 @@ const Auth = {
         return true;
     },
 
-    requireRole(...allowedRoles) {
+        requireRole(...allowedRoles) {
         if (!this.requireLogin()) return false;
         const user = this.getUser();
         if (!allowedRoles.includes(user.role)) {
@@ -140,3 +140,26 @@ const Auth = {
         return true;
     }
 };
+
+    // ================================================================
+    // AUTO-LOAD MAK DC STAFF PWA, OFFLINE SYNC & PUSH NOTIFICATIONS
+    // ================================================================
+    (function () {
+        const loadScriptOnce = (src) => {
+            if (document.querySelector(`script[src*="${src}"]`)) return;
+            const s = document.createElement('script');
+            s.src = src;
+            document.body.appendChild(s);
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                loadScriptOnce('/assets/js/staff-pwa.js');
+                loadScriptOnce('/staff-offline-sync.js');
+            });
+        } else {
+            loadScriptOnce('/assets/js/staff-pwa.js');
+            loadScriptOnce('/staff-offline-sync.js');
+        }
+    })
+();

@@ -1,6 +1,6 @@
 {
-  "name": "MAK DC Investment — Staff ERP",
-  "short_name": "MAK DC Staff",
+  "name": "MAK DC Investment — Staff Access Portal",
+  "short_name": "MDICL STAFF PORTAL",
   "description": "Authorized Staff Enterprise Portal for MAK DC Investment Company Limited",
   "start_url": "/login",
   "scope": "/",
