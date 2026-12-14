@@ -1689,6 +1689,9 @@ function renderAllOrders(orders) {
         if ((order.status === 'paid' || order.status === 'postpaid-approved') && !isSelfPickupOrder(order)) {
             actions += ` <button onclick="openDeliveryModal('${order.orderId}')" style="padding:5px 10px;background:linear-gradient(135deg,#0288D1,#01579B);color:white;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">🚚 Deliver</button>`;
         }
+        if (['paid', 'postpaid-approved', 'delivered', 'completed'].includes(order.status)) {
+            actions += ` <button onclick="window.open('delivery-note.html?order=${encodeURIComponent(order.orderId)}','_blank')" style="padding:5px 10px;background:#fff;color:#01579B;border:1px solid #01579B;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;">📄 Delivery Note</button>`;
+        }
         if (order.receiptNumber) {
             actions += ` <span class="receipt-badge">🧾 ${order.receiptNumber}</span>`;
         }
@@ -1824,7 +1827,7 @@ function renderPaidOrdersForDelivery(orders) {
         extra: o => o.status === 'postpaid-approved'
             ? `<span class="ol-pill tone-blue">📅 Post-paid Credit</span><span class="ol-sub">${o.deliveryDate ? 'Delivery: ' + shortDate(o.deliveryDate) : 'Approved for credit delivery'}</span>`
             : receiptCell(o, 'Delivery', o.deliveryDate || o.expectedDate),
-        actions: o => `<button class="ol-btn ol-btn-primary" onclick="openDeliveryModal('${o.orderId}')">Set Delivery</button>`
+        actions: o => `<button class="ol-btn ol-btn-primary" onclick="openDeliveryModal('${o.orderId}')">Set Delivery</button> <button class="ol-btn" onclick="window.open('delivery-note.html?order=${encodeURIComponent(o.orderId)}','_blank')">📄 Delivery Note</button>`
     });
 }
 
@@ -1833,7 +1836,7 @@ function renderDeliveredOrders(orders) {
     renderOrderCards('deliveredOrdersContainer', orders, 'No Delivered Orders', {
         emptyIcon: '✅', tone: 'brand', showAddress: true, extraTitle: 'Risiti',
         extra: o => receiptCell(o, 'Imefika', o.deliveredAt),
-        actions: () => ''
+        actions: o => `<button class="ol-btn" onclick="window.open('delivery-note.html?order=${encodeURIComponent(o.orderId)}','_blank')">📄 Delivery Note</button>`
     });
 }
 

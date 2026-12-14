@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bidhaa — Asali Yetu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="logo">🐝 Asali Yetu</div>
+    <nav class="nav">
+      <a href="index.html">Nyumbani</a>
+      <a href="bidhaa.html" class="active">Bidhaa</a>
+      <a href="elimu.html">Elimu</a>
+      <a href="kuhusu.html">Kuhusu Sisi</a>
+      <a href="mawasiliano.html">Mawasiliano</a>
+    </nav>
+    <a href="admin/login.html" class="btn-admin">Ingia (Admin)</a>
+  </header>
+
+  <section class="page-header">
+    <h1>Bidhaa Zetu za Asali na Nyuki</h1>
+    <p>Bidhaa zote zinatokana na wafugaji wetu waliosajiliwa.</p>
+  </section>
+
+  <!-- FILTER (baadaye tutaunganisha na JS) -->
+  <section class="filters">
+    <label>Aina ya bidhaa:
+      <select id="filter-aina">
+        <option value="zote">Zote</option>
+        <option value="asali">Asali</option>
+        <option value="nta">Nta</option>
+        <option value="propolis">Propolis</option>
+      </select>
+    </label>
+  </section>
+
+  <!-- ORODHA YA BIDHAA -->
+  <section class="bidhaa-zote">
+    <div class="grid">
+      <div class="card">
+        <img src="images/asali-maua.jpg" alt="Asali ya Maua">
+        <h3>Asali ya Maua</h3>
+        <p>Aina: Asali</p>
+        <p>Hifadhi: 50 kg</p>
+        <span class="bei">TSh 15,000 / kilo</span>
+        <button class="btn-primary">Agiza kwa WhatsApp</button>
+      </div>
+      <div class="card">
+        <img src="images/asali-mzinga.jpg" alt="Asali ya Mzinga">
+        <h3>Asali ya Mzinga</h3>
+        <p>Aina: Asali</p>
+        <p>Hifadhi: 30 kg</p>
+        <span class="bei">TSh 18,000 / kilo</span>
+        <button class="btn-primary">Agiza kwa WhatsApp</button>
+      </div>
+      <div class="card">
+        <img src="images/nta.jpg" alt="Nta ya Nyuki">
+        <h3>Nta ya Nyuki</h3>
+        <p>Aina: Nta</p>
+        <p>Hifadhi: 10 kg</p>
+        <span class="bei">TSh 20,000 / kilo</span>
+        <button class="btn-primary">Agiza kwa WhatsApp</button>
+      </div>
+      <div class="card">
+        <img src="images/propolis.jpg" alt="Propolis">
+        <h3>Propolis</h3>
+        <p>Aina: Propolis</p>
+        <p>Hifadhi: 5 kg</p>
+        <span class="bei">TSh 25,000 / kilo</span>
+        <button class="btn-primary">Agiza kwa WhatsApp</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>© 2026 Asali Yetu. Haki zote zimehifadhiwa.</p>
+  </footer>
+
+</body>
+</html>

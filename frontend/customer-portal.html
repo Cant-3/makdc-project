@@ -2079,6 +2079,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid v
 
                     ${paymentHtml}
                     ${receiptHtml}
+                    ${['paid', 'postpaid-approved', 'delivered', 'completed'].includes(order.status) ? `
+                    <div class="receipt-box">
+                        <div><div class="rb-label">🚚 Delivery Note</div><div class="rb-number">DN-${order.orderId}</div></div>
+                        <button class="rb-btn" onclick="openDeliveryNote('${order.orderId}')">📄 View / Print</button>
+                    </div>` : ''}
                     ${deliveryConfirmHtml}
                 </div>
             `;
@@ -2203,6 +2208,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid v
                 const fakeEvent = { preventDefault: () => {} };
                 trackOrder(fakeEvent);
             }
+        }
+
+        function openDeliveryNote(orderId) {
+            sessionStorage.setItem('dn_phone', currentTrackPhone);
+            window.open('delivery-note.html?order=' + encodeURIComponent(orderId), '_blank');
         }
 
         async function downloadCustomerReceipt(orderId) {

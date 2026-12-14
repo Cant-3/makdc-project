@@ -115,6 +115,15 @@
   to = "/:splat"
   status = 301
   force = true
+[[redirects]]
+  from = "/staff-manifest.json"
+  to = "/staff-manifest.json"
+  status = 200
+
+[[redirects]]
+  from = "/staff-sw.js"
+  to = "/staff-sw.js"
+  status = 200
 
 [[redirects]]
   from = "/*"
